@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "balance": "vitest run tests/balance.test.ts"
+    "balance": "vitest run tests/balance.test.ts",
+    "publish:pages": "vite build && cp dist/index.html docs/index.html"
   },
   "license": "UNLICENSED",
   "devDependencies": {

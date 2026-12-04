@@ -3,6 +3,7 @@
 **魔王城ドタバタ経営記** — クセ者だらけの魔物たちを雇い、ボロボロの魔王城を立て直し、夕方ごとに攻めてくる勇者を撃退する、ブラウザで遊べる経営シミュレーション × 城塞防衛ゲーム。
 
 - PC・スマホのブラウザで動きます（インストール不要）。
+- 遊ぶ：https://shinpoyo.github.io/mao/ （GitHub Pages）
 - 絵・BGM・効果音はすべてプログラムで生成しています（外部素材なし）。
 - ビルドすると 1つの HTML ファイル（約420KB）になります。
 
@@ -37,6 +38,7 @@ npm run typecheck  # 型チェック
 npm test           # テスト（シミュレーション・Botの通しプレイ）
 npm run balance    # 自動プレイBotでバランス統計を出力（RUNS, DIFFS, SKILL で調整）
 npm run build      # dist/index.html（単一ファイル）を生成
+npm run publish:pages  # ビルドして docs/index.html にコピー（GitHub Pages 用）
 ```
 
 バランス確認の例：`DIFFS=easy,normal,hard RUNS=16 npm run balance`
