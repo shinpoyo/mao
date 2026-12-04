@@ -208,7 +208,7 @@ export function autoAssign(st: GameState): CmdResult {
   }
   // 余った戦闘向きの魔物は玉座の警備へ
   for (const m of free()) {
-    if ((m.species === 'dragon' || m.species === 'mimic') && guardCount(st, -1) < 6) {
+    if ((m.species === 'dragon' || m.species === 'mimic' || m.species === 'gargoyle') && guardCount(st, -1) < 6) {
       m.job = { kind: 'guard', room: -1 };
       if (st.phase === 'day' || st.phase === 'morning') decide(st, m);
       n++;

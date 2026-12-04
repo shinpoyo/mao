@@ -1,6 +1,6 @@
 import type { Rng } from './rng';
 
-export type SpeciesKey = 'slime' | 'goblin' | 'dragon' | 'zombie' | 'mimic' | 'imp';
+export type SpeciesKey = 'slime' | 'goblin' | 'dragon' | 'zombie' | 'mimic' | 'imp' | 'gargoyle' | 'mandrake' | 'nekomata';
 export type FacilityKey =
   | 'bed'
   | 'farm'
@@ -216,7 +216,10 @@ export type TroubleKind =
   | 'arm'
   | 'nibble'
   | 'fight'
-  | 'nap';
+  | 'nap'
+  | 'stone'
+  | 'scream'
+  | 'scratch';
 
 export interface Trouble {
   id: number;

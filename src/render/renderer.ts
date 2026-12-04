@@ -24,6 +24,7 @@ import { BACK_BOX, FRAME_BOX, drawBraziers, drawFlags, drawTowerLamps, drawWarpC
 import { INK, circ, ell, rgba, rr } from './colors';
 import type { Anim, Mood, Pose, Tool } from './chars/common';
 import { drawEmote, icon } from './chars/emotes';
+import { SPECIES } from '../sim/data/species';
 import { SPECIES_SCALE, SPECIES_TOP, drawMonster } from './chars/monsters';
 import { GUEST_SCALE, HERO_SCALE, drawGuest, drawHero, drawLord, drawNpc } from './chars/people';
 import { Effects } from './effects';
@@ -78,7 +79,6 @@ const WORK_TOOL: Record<string, Tool> = {
   bed: 'none',
 };
 
-const SPECIES_INTERVAL: Record<string, number> = { dragon: 1.6, zombie: 1.4, mimic: 1.3, slime: 1.2, imp: 1.1, goblin: 1.0 };
 
 const UI_FONT = '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif';
 
@@ -550,7 +550,7 @@ export class Renderer {
         break;
       case 'fight': {
         anim = 'fight';
-        const iv = SPECIES_INTERVAL[m.species] ?? 1.2;
+        const iv = SPECIES[m.species].atkInterval;
         swing = Math.max(0, Math.min(1, (iv - m.cd) / iv));
         mood = 'angry';
         break;
@@ -598,6 +598,18 @@ export class Renderer {
           anim = 'rest';
           mood = 'sleep';
           break;
+        case 'stone':
+          anim = 'statue';
+          mood = 'normal';
+          break;
+        case 'scream':
+          anim = 'idle';
+          mood = 'shock';
+          break;
+        case 'scratch':
+          anim = 'fight';
+          mood = 'smug';
+          break;
         default:
           break;
       }
@@ -644,6 +656,28 @@ export class Renderer {
       ctx.fillStyle = 'rgba(200,190,180,0.4)';
       circ(ctx, m.x - m.facing * 10, fy - 2, 2.5);
       ctx.fill();
+    }
+    // ネコマタの爪とぎ跡
+    if (tr?.kind === 'scratch') {
+      ctx.strokeStyle = 'rgba(255,245,230,0.85)';
+      ctx.lineWidth = 1.6;
+      const bx = m.x + m.facing * 16;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(bx + i * 3.5 * m.facing, fy - 40);
+        ctx.lineTo(bx + (i * 3.5 - 4) * m.facing, fy - 22);
+        ctx.stroke();
+      }
+    }
+    // マンドラゴラの「叫ぶ寸前」の震え線
+    if (tr?.kind === 'scream') {
+      ctx.strokeStyle = 'rgba(200,255,170,0.8)';
+      ctx.lineWidth = 1.5;
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(m.x, fy - 30, 18 + (this.t * 20) % 8, s > 0 ? -0.6 : Math.PI - 0.6, s > 0 ? 0.6 : Math.PI + 0.6);
+        ctx.stroke();
+      }
     }
     // ドラゴンのくしゃみの炎
     if (tr?.kind === 'sneeze') {
@@ -1065,6 +1099,9 @@ export class Renderer {
         nibble: 'food',
         fight: 'fist',
         nap: '!',
+        stone: 'rock',
+        scream: 'scream',
+        scratch: 'claw',
       };
       icon(ctx, kindIcon[tr.kind] ?? '!', r * 0.68, this.t);
       ctx.restore();

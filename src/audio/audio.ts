@@ -33,6 +33,7 @@ const VOICES: Record<string, Voice> = {
 /** 合図として聞き逃したくない音は大きめに（BGMに埋もれないように） */
 const SFX_GAIN: Record<string, number> = {
   trouble: 2.0,
+  scream: 1.3,
   fire: 1.8,
   herodown: 1.6,
   start: 1.5,
@@ -332,6 +333,22 @@ export class GameAudio {
         break;
       case 'groan':
         T(140, 0.9, { wave: 'sawtooth', vol: 0.1, to: 95, cut: 600, q: 8, vib: 4 });
+        break;
+      case 'scream':
+        // マンドラゴラの絶叫：高い声が裏返りながら震える
+        T(880, 0.55, { wave: 'sawtooth', vol: 0.12, to: 1500, vib: 22, cut: 3800 });
+        T(1320, 0.5, { wave: 'square', vol: 0.06, to: 2100, vib: 18, cut: 4200 }, 0.04);
+        N(0.5, { type: 'bandpass', f: 2600, q: 3, vol: 0.12 });
+        break;
+      case 'stone':
+        // ガーゴイルが石に戻る：ゴリッ、ピキッ
+        N(0.18, { type: 'lowpass', f: 500, vol: 0.4 });
+        T(110, 0.2, { wave: 'triangle', vol: 0.2, to: 60 });
+        N(0.05, { type: 'highpass', f: 4000, vol: 0.15 }, 0.2);
+        break;
+      case 'meow':
+        T(700, 0.22, { wave: 'triangle', vol: 0.12, to: 1000, vib: 6 });
+        T(1000, 0.2, { wave: 'triangle', vol: 0.1, to: 620 }, 0.18);
         break;
       case 'giggle':
         for (let i = 0; i < 4; i++) T(hz(midi('A6') - i), 0.05, { wave: 'square', vol: 0.06, cut: 5000 }, i * 0.08);

@@ -19,6 +19,9 @@ export const TROUBLE_INFO: Record<TroubleKind, { title: string; hint: string; du
   nibble: { title: '食料のつまみ食い', hint: 'タップで止める', dur: 9 },
   fight: { title: 'ケンカ', hint: 'タップで仲裁', dur: 10 },
   nap: { title: '居眠り', hint: 'タップで起こす', dur: 9 },
+  stone: { title: '石像に戻って固まった', hint: 'タップで起こす', dur: 11 },
+  scream: { title: '叫びそう！', hint: 'タップでなだめる', dur: 7 },
+  scratch: { title: '爪とぎ中', hint: 'タップでやめさせる', dur: 10 },
 };
 
 const MAX_TROUBLES = 4;
@@ -152,6 +155,39 @@ export function rollTroubles(st: GameState, m: Monster, dtMin: number): void {
       if (st.food >= 3 && rnd(st.rng) < per(p)) {
         startTrouble(st, 'nibble', m, { amount: Math.min(Math.round(st.food), rint(st.rng, 3, 6)), res: 'food' });
         logMsg(st, `${m.name}が食料をつまみ食いしようとしている`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'gargoyle': {
+      // 気を抜くと石像に戻る（仕事中・警備中）
+      const p = 0.03 + 0.05 * unsat + (m.fatigue > 60 ? 0.02 : 0);
+      if ((m.act === 'work' || m.act === 'guard' || m.act === 'idle') && rnd(st.rng) < per(p)) {
+        startTrouble(st, 'stone', m);
+        m.act = 'trouble';
+        emit({ k: 'sfx', name: 'stone' });
+        logMsg(st, `${m.name}が石像に戻って固まってしまった`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'mandrake': {
+      // 周りがにぎやかだと驚いて叫びそうになる
+      const crowd = st.guests.filter((g) => g.floor === m.floor && Math.abs(g.x - m.x) < ROOM_W).length + st.monsters.filter((o) => o.id !== m.id && o.floor === m.floor && Math.abs(o.x - m.x) < ROOM_W).length;
+      const p = (0.02 + 0.04 * unsat) * (1 + Math.min(4, crowd) * 0.2);
+      if (room && rnd(st.rng) < per(p)) {
+        startTrouble(st, 'scream', m, { target: room.id });
+        logMsg(st, `${m.name}がプルプル震えている…叫ぶ寸前だ！`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'nekomata': {
+      const p = 0.03 + 0.04 * unsat;
+      if (room && room.kind === 'facility' && room.build <= 0 && rnd(st.rng) < per(p)) {
+        startTrouble(st, 'scratch', m, { target: room.id, amount: rint(st.rng, 3, 6), res: 'mat' });
+        emit({ k: 'sfx', name: 'meow' });
+        logMsg(st, `${m.name}が${FACILITIES[room.facility!].name}の柱で爪とぎを始めた！`, 'warn');
         return;
       }
       break;
@@ -351,6 +387,51 @@ function expire(st: GameState, t: Trouble, m: Monster): void {
       m.emote = 'zzz';
       m.emoteT = 6;
       return;
+    case 'stone':
+      // 夕方まで動かない…ことはないが、しばらく石のまま
+      m.sat = clamp(m.sat - 2, 0, 100);
+      logMsg(st, `${m.name}は石のまま。しばらく仕事にならない…`, 'bad');
+      finish(st, t, m);
+      m.act = 'rest';
+      m.actT = 90;
+      return;
+    case 'scream': {
+      emit({ k: 'sfx', name: 'scream' });
+      emit({ k: 'shake', amp: 5 });
+      emit({ k: 'float', x: m.x, y: y - 14, text: 'ギャーーー!!', color: '#d8ffb0', big: true });
+      let knocked = 0;
+      for (const o of st.monsters) {
+        if (o.id === m.id || o.floor !== m.floor || Math.abs(o.x - m.x) > ROOM_W * 1.2 || busy(st, o)) continue;
+        if (o.act === 'walk' || o.act === 'warp' || o.act === 'leave') continue;
+        o.act = 'rest';
+        o.actT = 40;
+        o.sat = clamp(o.sat - 3, 0, 100);
+        o.emote = 'ko';
+        o.emoteT = 4;
+        knocked++;
+      }
+      let fled = 0;
+      for (const g of st.guests) {
+        if (g.floor !== m.floor || Math.abs(g.x - m.x) > ROOM_W * 1.2 || g.act === 'leave') continue;
+        g.act = 'leave';
+        g.happy = 0;
+        g.paid = true;
+        g.tFloor = 0;
+        g.tx = -400;
+        fled++;
+      }
+      if (fled > 0) addRep(st, -Math.min(4, fled));
+      logMsg(st, `${m.name}が叫んだ！ 魔物${knocked}体が気絶${fled > 0 ? `、お客様${fled}人が逃げ帰った` : ''}`, 'bad');
+      break;
+    }
+    case 'scratch': {
+      const r = roomById(st, t.target);
+      if (r) r.dirt = clamp(r.dirt + 70, 0, 100);
+      addMat(st, -Math.min(Math.floor(st.mat), t.amount), '爪とぎの修理');
+      m.sat = clamp(m.sat + 4, 0, 100);
+      logMsg(st, `${m.name}が柱をボロボロにした… 修理に資材${t.amount}`, 'bad');
+      break;
+    }
   }
   finish(st, t, m);
 }
@@ -441,6 +522,22 @@ export function tapTrouble(st: GameState, troubleId: number): boolean {
     case 'nap':
       m.sat = clamp(m.sat - 2, 0, 100);
       emit({ k: 'float', x: m.x, y, text: 'はっ!', color: '#ffe58a', big: true });
+      break;
+    case 'stone':
+      emit({ k: 'puff', x: m.x, y: y + 20, color: '#b9b4c4', n: 10 });
+      emit({ k: 'float', x: m.x, y, text: 'ピキピキ…はっ!', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}をたたき起こした`, 'good');
+      break;
+    case 'scream':
+      m.sat = clamp(m.sat + 3, 0, 100);
+      emit({ k: 'hearts', x: m.x, y });
+      emit({ k: 'float', x: m.x, y: y - 10, text: 'よしよし…', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}をなだめた。叫ばずにすんだ`, 'good');
+      break;
+    case 'scratch':
+      m.sat = clamp(m.sat - 1, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: 'こらっ!', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}の爪とぎをやめさせた`, 'good');
       break;
   }
   finish(st, t, m);

@@ -165,6 +165,8 @@ function finishVisit(st: GameState, g: Guest): void {
     if (r.facility === 'kitchen' && hasResearch(st, 'gourmet')) price *= 1.35;
     // インプの接客はチップが増える
     if (workersOf(st, r.id).some((w) => w.species === 'imp' && w.act === 'work')) price *= 1.12;
+    // ネコマタの接客はもっと増える
+    if (workersOf(st, r.id).some((w) => w.species === 'nekomata' && w.act === 'work')) price *= 1.2;
     const smell = smellyNear(st, r);
     if (smell > 0) {
       price *= 1 - 0.45 * smell;

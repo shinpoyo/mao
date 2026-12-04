@@ -15,8 +15,9 @@ const PLAN: FacilityKey[][] = [
 ];
 
 const CREW: SpeciesKey[] = [
-  'dragon', 'mimic', 'imp', 'goblin', 'zombie', 'slime', 'imp', 'goblin',
-  'slime', 'zombie', 'dragon', 'slime', 'goblin', 'mimic', 'imp', 'zombie',
+  'dragon', 'mimic', 'imp', 'goblin', 'nekomata', 'slime', 'mandrake', 'gargoyle',
+  'slime', 'zombie', 'dragon', 'nekomata', 'goblin', 'mimic', 'imp', 'mandrake',
+  'zombie', 'gargoyle',
 ];
 
 const LOOP_FROM = 9 * 60 + 30;

@@ -22,7 +22,8 @@ export type Anim =
   | 'sit'
   | 'panic'
   | 'down'
-  | 'cast';
+  | 'cast'
+  | 'statue';
 
 export type Tool = 'hoe' | 'ladle' | 'brush' | 'book' | 'hammer' | 'pick' | 'fist' | 'coin' | 'keys' | 'spear' | 'flask' | 'none';
 

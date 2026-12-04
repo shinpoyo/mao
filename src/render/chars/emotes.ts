@@ -129,6 +129,54 @@ export function icon(ctx: CanvasRenderingContext2D, kind: string, r: number, t: 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   switch (kind) {
+    case 'rock': {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.7, r * 0.5);
+      ctx.lineTo(-r * 0.55, -r * 0.3);
+      ctx.lineTo(-r * 0.1, -r * 0.65);
+      ctx.lineTo(r * 0.5, -r * 0.45);
+      ctx.lineTo(r * 0.72, r * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = '#9a96a8';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = r * 0.1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.1, -r * 0.6);
+      ctx.lineTo(r * 0.05, -r * 0.1);
+      ctx.lineTo(-r * 0.15, r * 0.2);
+      ctx.stroke();
+      break;
+    }
+    case 'scream': {
+      const k = 1 + Math.sin(t * 14) * 0.08;
+      ell(ctx, 0, r * 0.1, r * 0.42 * k, r * 0.55 * k);
+      ctx.fillStyle = '#5a2030';
+      ctx.fill();
+      ctx.strokeStyle = '#3f9a3a';
+      ctx.lineWidth = r * 0.14;
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * r * 0.62, -r * 0.45);
+        ctx.lineTo(s * r * 0.85, -r * 0.1);
+        ctx.lineTo(s * r * 0.62, r * 0.2);
+        ctx.lineTo(s * r * 0.85, r * 0.55);
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'claw': {
+      ctx.strokeStyle = '#c0405a';
+      ctx.lineWidth = r * 0.16;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * r * 0.38 + r * 0.25, -r * 0.65);
+        ctx.quadraticCurveTo(i * r * 0.38 + r * 0.05, 0, i * r * 0.38 - r * 0.25, r * 0.65);
+        ctx.stroke();
+      }
+      break;
+    }
     case 'heart':
       heartPath(ctx, 0, 0.5, r * 0.85);
       ctx.fillStyle = '#ff5a8a';

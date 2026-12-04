@@ -1,4 +1,4 @@
-// 魔物6種の描画（スライム・ゴブリン・ゾンビ・インプ・ミミック・ドラゴン）。
+// 魔物9種の描画（スライム・ゴブリン・ゾンビ・インプ・ミミック・ドラゴン・ガーゴイル・マンドラゴラ・ネコマタ）。
 import type { SpeciesKey } from '../../sim/types';
 import { INK, circ, ell, shade } from '../colors';
 import { Painter, arm, blush, eyes, leg, mouth, tool, walkPhase, type Pose } from './common';
@@ -18,6 +18,9 @@ export const SPECIES_SCALE: Record<SpeciesKey, number> = {
   imp: 0.9,
   mimic: 0.95,
   dragon: 1.45,
+  gargoyle: 1.05,
+  mandrake: 0.9,
+  nekomata: 0.95,
 };
 
 /** 頭のてっぺんの高さ（ローカル単位、吹き出し位置用） */
@@ -28,6 +31,9 @@ export const SPECIES_TOP: Record<SpeciesKey, number> = {
   imp: 46,
   mimic: 34,
   dragon: 52,
+  gargoyle: 54,
+  mandrake: 53,
+  nekomata: 46,
 };
 
 const SLIME_COLORS = ['#5ec8f0', '#5ec8f0', '#5ec8f0', '#56d0c0', '#7ad98a', '#f59ac8', '#b8a2f7', '#5ec8f0', '#7cb8ff', '#ffb070'];
@@ -36,6 +42,16 @@ const GOB_TUNIC = ['#a0663a', '#7a8a3a', '#8a4a5a', '#5a6a8a', '#946a3a'];
 const ZOM_SKIN = ['#a9c48f', '#9bb8a0', '#b3b88a', '#a2bfa8'];
 const ZOM_SHIRT = ['#6f86a3', '#8a6f6f', '#6f8a73', '#857a9a'];
 const IMP_SKIN = ['#d94a5a', '#9a5ad9', '#e0703a', '#d9508a'];
+const GARG_STONE = ['#8f8aa0', '#7f8c86', '#a89a82', '#6e7088', '#9a8f9e'];
+const MANDRAKE_ROOT = ['#f1e2c6', '#f0a25a', '#b65a8a', '#e9d6f0', '#e8c890'];
+const NEKO_FUR: [string, string][] = [
+  ['#fbf6ec', '#f0a050'], // 三毛
+  ['#3a3442', '#2a2430'], // 黒
+  ['#f2a65a', '#d07a30'], // 茶トラ
+  ['#a8a8b6', '#7a7a8c'], // 灰
+  ['#fbf6ec', '#3a3442'], // 白黒
+];
+const NEKO_HAPPI = ['#3f6fbf', '#c8404a', '#3f8f5a', '#7a4fb0'];
 const DRAGON_SKIN = ['#e0533d', '#e0533d', '#4fae5a', '#4a86d6', '#8a5ad0', '#4f4a5e', '#e07a2d'];
 
 export function slimeColor(variant: number, rare: boolean): string {
@@ -57,6 +73,12 @@ export function monsterColor(look: MonLook): string {
       return '#a5652e';
     case 'dragon':
       return look.rare ? '#f2c43a' : DRAGON_SKIN[v % DRAGON_SKIN.length];
+    case 'gargoyle':
+      return look.rare ? '#d8c27a' : GARG_STONE[v % GARG_STONE.length];
+    case 'mandrake':
+      return look.rare ? '#ffd447' : MANDRAKE_ROOT[v % MANDRAKE_ROOT.length];
+    case 'nekomata':
+      return look.rare ? '#ffe9a0' : NEKO_FUR[v % NEKO_FUR.length][0];
   }
 }
 
@@ -67,7 +89,7 @@ export function drawMonster(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.scale(s * pose.facing, s);
   const p = new Painter(ctx, { ...pose, seed: pose.seed ?? look.variant });
   const lying = pose.anim === 'ko' || pose.anim === 'sleep';
-  if (lying && look.species !== 'slime' && look.species !== 'mimic') {
+  if (lying && look.species !== 'slime' && look.species !== 'mimic' && look.species !== 'mandrake') {
     ctx.translate(-4, -2);
     ctx.rotate(-Math.PI / 2 * 0.92);
     ctx.translate(0, 8);
@@ -90,6 +112,15 @@ export function drawMonster(ctx: CanvasRenderingContext2D, x: number, y: number,
       break;
     case 'dragon':
       dragon(p, look);
+      break;
+    case 'gargoyle':
+      gargoyle(p, look);
+      break;
+    case 'mandrake':
+      mandrake(p, look);
+      break;
+    case 'nekomata':
+      nekomata(p, look);
       break;
   }
   if (look.rare && look.species !== 'slime' && !lying) crown(p, look.species);
@@ -932,4 +963,471 @@ function wing(p: Painter, color: string, s: number): void {
   ctx.moveTo(-6 * s, -14 * s);
   ctx.lineTo(-18 * s, -3 * s);
   ctx.stroke();
+}
+
+// ---------------------------------------------------------------- ガーゴイル
+function gargoyle(p: Painter, look: MonLook): void {
+  const ctx = p.ctx;
+  const a = p.pose.anim;
+  const t = p.t;
+  const statue = a === 'statue';
+  const base = look.rare ? '#d8c27a' : GARG_STONE[look.variant % GARG_STONE.length];
+  const stone = statue ? shade(base, 0.12) : base;
+  const dark = shade(stone, -0.22);
+  const mv = moving(p) && !statue;
+  const wp = walkPhase(p, a === 'run' || a === 'panic' ? 11 : 7);
+  const legA = mv ? Math.sin(wp) * 0.45 : 0;
+  const sit = a === 'eat' || a === 'bathe' || a === 'sit' || a === 'rest' || statue;
+  let bob = mv ? -Math.abs(Math.sin(wp)) * 1.2 : statue ? 0 : Math.sin(t * 1.6) * 0.3;
+  if (sit) bob = 3;
+  ctx.save();
+  ctx.translate(lungeX(p), 0);
+  // 翼（奥）：歩くときと戦うときは少し広げる
+  const spread = statue ? 0 : a === 'fight' ? 0.35 + Math.sin(t * 9) * 0.1 : mv ? 0.12 : 0.04 + Math.sin(t * 1.3) * 0.03;
+  ctx.save();
+  ctx.translate(-6, -30 + bob);
+  ctx.rotate(-0.35 - spread);
+  ctx.scale(0.95, 0.95);
+  wing(p, dark, 1);
+  ctx.restore();
+  // 太い脚（しゃがみ気味）
+  if (sit) {
+    leg(p, -5, -8, 8, 6, -1.3, dark, shade(dark, -0.15));
+    leg(p, 5, -8, 8, 6, -1.2, stone, shade(dark, -0.15));
+  } else {
+    leg(p, -5, -12, 11, 6, legA, dark, shade(dark, -0.15));
+    leg(p, 5, -12, 11, 6, -legA, stone, shade(dark, -0.15));
+  }
+  // しっぽ
+  ctx.beginPath();
+  ctx.moveTo(-8, -12 + bob);
+  ctx.quadraticCurveTo(-20, -8 + bob, -22, -18 + bob + (statue ? 0 : Math.sin(t * 2) * 2));
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4.4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.strokeStyle = p.c(dark);
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(0, bob);
+  // 胴：ずんぐりした石の塊
+  ctx.beginPath();
+  ctx.moveTo(-11, -12);
+  ctx.quadraticCurveTo(-13, -30, -4, -33);
+  ctx.lineTo(6, -33);
+  ctx.quadraticCurveTo(13, -30, 11, -12);
+  ctx.closePath();
+  p.fill(stone, 1.7);
+  // 胸のレリーフ
+  ctx.beginPath();
+  ctx.moveTo(-4, -27);
+  ctx.quadraticCurveTo(1, -22, 6, -27);
+  ctx.moveTo(-3, -21);
+  ctx.quadraticCurveTo(1, -17, 5, -21);
+  ctx.strokeStyle = p.c(dark);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // ひび
+  ctx.beginPath();
+  ctx.moveTo(7, -16);
+  ctx.lineTo(4, -19);
+  ctx.lineTo(6, -22);
+  ctx.strokeStyle = 'rgba(42,29,46,0.45)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  // 奥の腕
+  arm(p, -7, -29, 10, 4.6, statue ? 0.5 : mv ? -legA : 0.3, dark, dark);
+  // 頭
+  const hy = -40;
+  // ツノ
+  for (const [hx, dir] of [[-5, -1], [6, 1]] as const) {
+    ctx.beginPath();
+    ctx.moveTo(hx - 2.5, hy - 5);
+    ctx.quadraticCurveTo(hx + dir * 4, hy - 13, hx + dir * 7, hy - 14);
+    ctx.quadraticCurveTo(hx + dir * 3, hy - 9, hx + 2.5, hy - 5);
+    ctx.closePath();
+    p.fill(shade(stone, -0.32), 1.2);
+  }
+  // とがった耳
+  ctx.beginPath();
+  ctx.moveTo(-8, hy - 2);
+  ctx.lineTo(-15, hy - 7);
+  ctx.lineTo(-9, hy + 3);
+  ctx.closePath();
+  p.fill(dark, 1.3);
+  ctx.beginPath();
+  ctx.roundRect(-9, hy - 8, 19, 16, 6);
+  p.fill(stone, 1.7);
+  // 鼻づら（少し前に出た口）
+  ctx.beginPath();
+  ctx.roundRect(4, hy - 1, 9, 8, 3.5);
+  p.fill(shade(stone, 0.08), 1.4);
+  circ(ctx, 11, hy + 1, 0.9);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  // 眉の出っ張り
+  ctx.beginPath();
+  ctx.moveTo(-6, hy - 4);
+  ctx.lineTo(9, hy - 4.5);
+  ctx.strokeStyle = p.c(dark);
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  // 目：ふだんは琥珀色に光る、石化中は閉じる
+  if (statue || a === 'sleep' || a === 'rest') {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    for (const ex of [-2, 5]) {
+      ctx.beginPath();
+      ctx.moveTo(ex - 2, hy - 1);
+      ctx.lineTo(ex + 2, hy - 1);
+      ctx.stroke();
+    }
+  } else if (p.mood === 'normal' || p.mood === 'determined' || p.mood === 'angry') {
+    const glow = 0.75 + Math.sin(t * 3 + look.variant) * 0.25;
+    for (const ex of [-2, 5]) {
+      ctx.fillStyle = `rgba(255,190,70,${0.35 * glow})`;
+      circ(ctx, ex, hy - 0.5, 4);
+      ctx.fill();
+      ell(ctx, ex, hy - 0.5, 2.2, 1.6);
+      p.fill('#ffc94a', 0.9);
+    }
+  } else eyes(p, -2, 5, hy - 0.5, 2.1);
+  if (a === 'eat') mouth(p, 8, hy + 4.5, 4, 'chew');
+  else if (!statue) mouth(p, 8.5, hy + 4.5, 5, p.mood === 'angry' || a === 'fight' ? 'fang' : 'flat');
+  // 苔（ふつうの石色のときだけ少し）
+  if (look.variant % 3 === 1) {
+    ctx.fillStyle = 'rgba(110,160,90,0.55)';
+    ell(ctx, -6, hy - 7, 3.5, 1.4);
+    ctx.fill();
+    ell(ctx, -8, -14, 2.5, 1.2);
+    ctx.fill();
+  }
+  // 手前の腕
+  const tk = p.pose.tool ?? 'none';
+  let armA = statue ? 0.9 : -0.35 + Math.sin(t * 2) * 0.08;
+  if (a === 'work') armA = -1.2 + Math.sin(t * 4.5) * 0.35;
+  else if (a === 'guard') armA = -0.6;
+  else if (a === 'fight') {
+    const sw = p.pose.swing ?? (t * 1.1) % 1;
+    armA = sw < 0.22 ? -2.5 : -1.2;
+  } else if (mv) armA = legA * 0.8;
+  const hand = arm(p, 7, -29, 10, 4.8, armA, stone, stone);
+  if (a === 'work') tool(p, tk, hand.x, hand.y, armA + 1.3, 0.9);
+  // 石化中は全体に砂ぼこりと「ピキッ」の線
+  if (statue) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-10, -36);
+    ctx.lineTo(-6, -30);
+    ctx.lineTo(-9, -25);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- マンドラゴラ
+function mandrake(p: Painter, look: MonLook): void {
+  const ctx = p.ctx;
+  const a = p.pose.anim;
+  const t = p.t;
+  const root = look.rare ? '#ffd447' : MANDRAKE_ROOT[look.variant % MANDRAKE_ROOT.length];
+  const leafA = '#5fbf4a';
+  const leafB = '#3f9a3a';
+  const shock = p.mood === 'shock';
+  const mv = moving(p);
+  const wp = walkPhase(p, a === 'run' || a === 'panic' ? 15 : 11);
+  const legA = mv ? Math.sin(wp) * 0.7 : 0;
+  const lying = a === 'ko' || a === 'sleep';
+  let bob = mv ? -Math.abs(Math.sin(wp)) * 2 : Math.sin(t * 2.4 + look.variant) * 0.5;
+  const sit = a === 'eat' || a === 'bathe' || a === 'sit' || a === 'rest';
+  if (sit) bob = 3;
+  const tremble = shock ? Math.sin(t * 60) * 1.2 : 0;
+  ctx.save();
+  ctx.translate(lungeX(p) + tremble, 0);
+  if (lying) {
+    // 寝るときは地面に刺さって葉っぱだけゆれる
+    ctx.translate(0, 12);
+  }
+  // 根っこの足（細い2本＋ひげ根）
+  if (!lying) {
+    for (const [hx, ang, col] of [[-3, legA, shade(root, -0.15)], [3, -legA, root]] as const) {
+      ctx.save();
+      ctx.translate(hx, -9);
+      ctx.rotate(sit ? (hx < 0 ? -1.3 : -1.2) : ang);
+      ctx.beginPath();
+      ctx.moveTo(-1.8, 0);
+      ctx.quadraticCurveTo(-1.2, 6, 0, 9.5);
+      ctx.quadraticCurveTo(1.2, 6, 1.8, 0);
+      ctx.closePath();
+      p.fill(col, 1.3);
+      ctx.restore();
+    }
+  }
+  ctx.save();
+  ctx.translate(0, bob);
+  // 奥の腕（根っこ）
+  arm(p, -6, -20, 7, 2.6, mv ? -legA : 0.5 + Math.sin(t * 2) * 0.1, shade(root, -0.18), shade(root, -0.18));
+  // 胴（かぶ型）
+  ctx.beginPath();
+  ctx.moveTo(0, -36);
+  ctx.bezierCurveTo(13, -35, 13, -18, 6, -11);
+  ctx.quadraticCurveTo(0, -6, -6, -11);
+  ctx.bezierCurveTo(-13, -18, -13, -35, 0, -36);
+  ctx.closePath();
+  p.fill(root, 1.7);
+  // しわ
+  ctx.strokeStyle = p.c(shade(root, -0.28));
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-8, -18);
+  ctx.quadraticCurveTo(-5, -17, -3, -19);
+  ctx.moveTo(5, -15);
+  ctx.quadraticCurveTo(7, -16, 8, -18);
+  ctx.stroke();
+  // ひげ根
+  ctx.beginPath();
+  ctx.moveTo(-9, -22);
+  ctx.lineTo(-12, -21);
+  ctx.moveTo(9, -24);
+  ctx.lineTo(12, -24.5);
+  ctx.stroke();
+  // 顔
+  const fy = -27;
+  if (shock) {
+    // 叫ぶ寸前：目をぎゅっと、口を大きく
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-5, fy - 3);
+    ctx.lineTo(-2, fy - 1.5);
+    ctx.lineTo(-5, fy);
+    ctx.moveTo(7, fy - 3);
+    ctx.lineTo(4, fy - 1.5);
+    ctx.lineTo(7, fy);
+    ctx.stroke();
+    ell(ctx, 1, fy + 6, 3.6, 4.6 + Math.sin(t * 20) * 0.6);
+    p.fill('#5a2030', 1.2);
+  } else {
+    eyes(p, -2.5, 4.5, fy - 1, 1.9);
+    blush(p, -5.5, 7.5, fy + 2.5, 1.8);
+    if (a === 'eat') mouth(p, 1, fy + 4.5, 4, 'chew');
+    else mouth(p, 1, fy + 4.5, 5, p.mood === 'sad' || p.mood === 'angry' ? 'frown' : 'smile');
+  }
+  // 葉っぱ（頭の上で元気にゆれる）
+  const sway = Math.sin(t * (mv ? 7 : 2.2) + look.variant) * (shock ? 0.35 : 0.15);
+  const leaves: [number, number, string][] = [
+    [-0.55, 15, leafB],
+    [0.5, 14, leafB],
+    [-0.15, 18, leafA],
+    [0.2, 16, leafA],
+  ];
+  for (const [ang, len, col] of leaves) {
+    ctx.save();
+    ctx.translate(0, -35);
+    ctx.rotate(ang + sway * (ang < 0 ? 1 : -1));
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-5, -len * 0.5, 0, -len);
+    ctx.quadraticCurveTo(5, -len * 0.5, 0, 0);
+    ctx.closePath();
+    p.fill(col, 1.2);
+    ctx.beginPath();
+    ctx.moveTo(0, -1);
+    ctx.lineTo(0, -len * 0.8);
+    ctx.strokeStyle = 'rgba(30,70,30,0.5)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+  // レア：葉っぱの花
+  if (look.rare) {
+    circ(ctx, 2, -52, 3);
+    p.fill('#ff8fb8', 1);
+    circ(ctx, 2, -52, 1.2);
+    ctx.fillStyle = '#ffe066';
+    ctx.fill();
+  }
+  // 手前の腕
+  const tk = p.pose.tool ?? 'none';
+  let armA = -0.4 + Math.sin(t * 2.5) * 0.12;
+  if (shock) armA = -2.6 + Math.sin(t * 30) * 0.2;
+  else if (a === 'work') armA = -1.1 + Math.sin(t * 6) * 0.4;
+  else if (a === 'fight') {
+    const sw = p.pose.swing ?? (t * 1.2) % 1;
+    armA = sw < 0.2 ? -2.4 : -1.3;
+  } else if (mv) armA = legA;
+  const hand = arm(p, 6, -20, 7, 2.6, armA, root, root);
+  if (a === 'work') tool(p, tk, hand.x, hand.y, armA + 1.3, 0.75);
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- ネコマタ
+function nekomata(p: Painter, look: MonLook): void {
+  const ctx = p.ctx;
+  const a = p.pose.anim;
+  const t = p.t;
+  const [fur, patch] = look.rare ? ['#ffe9a0', '#f2b640'] : NEKO_FUR[look.variant % NEKO_FUR.length];
+  const happi = NEKO_HAPPI[(look.variant >> 2) % NEKO_HAPPI.length];
+  const darkFur = fur === '#3a3442';
+  const lineCol = darkFur ? '#d8d0e8' : INK;
+  const mv = moving(p);
+  const wp = walkPhase(p, a === 'run' || a === 'panic' ? 15 : 10);
+  const legA = mv ? Math.sin(wp) * 0.6 : 0;
+  let bob = mv ? -Math.abs(Math.sin(wp)) * 1.6 : Math.sin(t * 2) * 0.4;
+  const sit = a === 'eat' || a === 'bathe' || a === 'sit' || a === 'rest';
+  if (sit) bob = 4;
+  ctx.save();
+  ctx.translate(lungeX(p), 0);
+  // 二股のしっぽ
+  for (const k of [0, 1]) {
+    const w = Math.sin(t * 2.6 + k * 1.7 + look.variant) * 3;
+    ctx.beginPath();
+    ctx.moveTo(-6, -12 + bob);
+    ctx.bezierCurveTo(-16, -12 + bob, -18 - k * 3, -24 + w, -12 - k * 7, -32 + w - k * 2);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.strokeStyle = p.c(k === 0 ? fur : patch);
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    // 先端に小さな鬼火
+    const fx = -12 - k * 7;
+    const fyy = -34 + w - k * 2;
+    ctx.fillStyle = `rgba(140,200,255,${0.5 + Math.sin(t * 6 + k) * 0.2})`;
+    ell(ctx, fx, fyy - 2, 2.4, 3.4);
+    ctx.fill();
+  }
+  // 脚
+  if (sit) {
+    leg(p, -3, -7, 7, 4.4, -1.35, shade(fur, -0.12), shade(fur, -0.12));
+    leg(p, 3, -7, 7, 4.4, -1.25, fur, fur);
+  } else {
+    leg(p, -3, -10, 9.5, 4.4, legA, shade(fur, -0.12), shade(fur, -0.12));
+    leg(p, 3, -10, 9.5, 4.4, -legA, fur, fur);
+  }
+  ctx.save();
+  ctx.translate(0, bob);
+  arm(p, -4, -21, 8, 3.4, mv ? -legA * 0.8 : 0.3, shade(fur, -0.12), shade(fur, -0.12));
+  // 胴：はっぴ
+  ctx.beginPath();
+  ctx.roundRect(-7, -23, 14, 14, 5);
+  p.fill(happi, 1.6);
+  ctx.beginPath();
+  ctx.moveTo(-3, -23);
+  ctx.lineTo(1, -15);
+  ctx.lineTo(5, -23);
+  ctx.strokeStyle = '#fff3dc';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-7, -12);
+  ctx.lineTo(7, -12);
+  ctx.strokeStyle = '#f4d35a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // 頭
+  const hy = -31;
+  for (const ex of [-6, 6]) {
+    ctx.beginPath();
+    ctx.moveTo(ex - 4.5, hy - 4);
+    ctx.lineTo(ex + (ex < 0 ? -1.5 : 1.5), hy - 15 + (ex < 0 ? Math.sin(t * 1.3) * 0.8 : 0));
+    ctx.lineTo(ex + 4.5, hy - 5);
+    ctx.closePath();
+    p.fill(ex < 0 ? patch : fur, 1.4);
+    ctx.beginPath();
+    ctx.moveTo(ex - 2, hy - 5);
+    ctx.lineTo(ex + (ex < 0 ? -1 : 1), hy - 11);
+    ctx.lineTo(ex + 2, hy - 5.5);
+    ctx.closePath();
+    ctx.fillStyle = p.c('#ffb3c4');
+    ctx.fill();
+  }
+  ell(ctx, 1, hy, 11, 9.5);
+  p.fill(fur, 1.7);
+  // 柄（ブチ）
+  if (patch !== fur && !darkFur) {
+    ctx.save();
+    ell(ctx, 1, hy, 11, 9.5);
+    ctx.clip();
+    ell(ctx, -6, hy - 5, 6, 5);
+    ctx.fillStyle = p.c(patch);
+    ctx.fill();
+    ctx.restore();
+    ell(ctx, 1, hy, 11, 9.5);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.7;
+    ctx.stroke();
+  }
+  // 顔
+  const mood = a === 'ko' ? 'dizzy' : a === 'sleep' ? 'sleep' : p.mood;
+  if (mood === 'normal' && !p.blink()) {
+    for (const ex of [-3, 5.5]) {
+      ell(ctx, ex, hy, 2.4, 2.8);
+      p.fill('#9fe06a', 1);
+      ell(ctx, ex + 0.3, hy, 0.7, 2.2);
+      ctx.fillStyle = INK;
+      ctx.fill();
+    }
+  } else {
+    const saved = p.mood;
+    p.mood = mood;
+    eyes(p, -3, 5.5, hy, 2.1, lineCol);
+    p.mood = saved;
+  }
+  // 鼻と口（ω）
+  ctx.fillStyle = '#ff8fa8';
+  ell(ctx, 1.5, hy + 3, 1.3, 0.9);
+  ctx.fill();
+  ctx.strokeStyle = lineCol;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  if (a === 'eat') {
+    ctx.arc(1.5, hy + 5.5, 1.6, 0, Math.PI);
+  } else {
+    ctx.arc(0.3, hy + 4.2, 1.2, 0.1, Math.PI - 0.1);
+    ctx.arc(2.7, hy + 4.2, 1.2, 0.1, Math.PI - 0.1);
+  }
+  ctx.stroke();
+  // ひげ
+  ctx.beginPath();
+  for (const s of [-1, 1]) {
+    const bx = s < 0 ? -5 : 8;
+    ctx.moveTo(bx, hy + 3);
+    ctx.lineTo(bx + s * 7, hy + 1.5);
+    ctx.moveTo(bx, hy + 4.2);
+    ctx.lineTo(bx + s * 7, hy + 5);
+  }
+  ctx.strokeStyle = darkFur ? 'rgba(230,220,240,0.7)' : 'rgba(42,29,46,0.6)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  if (p.mood === 'happy' || p.mood === 'smug') blush(p, -5, 8, hy + 2.5, 1.7);
+  // 手前の腕（招き猫ポーズで客寄せ）
+  const tk = p.pose.tool ?? 'none';
+  let armA = -2.6 + Math.sin(t * 5) * 0.35; // おいでおいで
+  if (mv) armA = legA * 0.9;
+  else if (a === 'work') armA = -1.1 + Math.sin(t * 6) * 0.35;
+  else if (a === 'fight') {
+    const sw = p.pose.swing ?? (t * 1.8) % 1;
+    armA = sw < 0.25 ? -2.7 : -1.0;
+  } else if (sit || a === 'sleep' || a === 'ko') armA = 0.4;
+  const hand = arm(p, 5, -21, 8, 3.4, armA, fur, fur);
+  if (a === 'work' && tk !== 'none') tool(p, tk, hand.x, hand.y, armA + 1.3, 0.8);
+  // 爪（戦闘・爪とぎ）
+  if (a === 'fight') {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(hand.x + 1, hand.y + i * 2);
+      ctx.lineTo(hand.x + 4, hand.y + i * 2.4 - 1);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  ctx.restore();
 }

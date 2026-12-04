@@ -133,7 +133,7 @@ export function planHire(st: GameState): void {
     return score(b) - score(a);
   });
   for (const c of cands) {
-    const isFighter = c.monster.species === 'dragon' || c.monster.species === 'mimic';
+    const isFighter = c.monster.species === 'dragon' || c.monster.species === 'mimic' || c.monster.species === 'gargoyle';
     if (free < (c.monster.species === 'dragon' ? 2 : 1)) break;
     if (slots <= 0 && !isFighter) continue;
     if (st.gold < c.fee + 200 + c.monster.wage * 5) continue;

@@ -53,7 +53,7 @@ src/
   game/     進行役（時間・入力・セーブ・タイトル背景のデモ）
   main.ts   エントリーポイント
 tests/      Vitest のテストと、バランス調整用の自動プレイBot
-dev/        開発用の描画確認ページ（scene.html / chars.html）
+dev/        開発用の描画確認ページ（scene.html / chars.html / newmon.html）
 docs/       設計書（design.md）と作業履歴（worklog.md）
 ```
 

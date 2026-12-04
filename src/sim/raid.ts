@@ -3,6 +3,7 @@ import { B } from './balance';
 import { PRISON_CAP } from './data/facilities';
 import { DIFFICULTY_MUL, HERO_CLASSES, HERO_NAMES } from './data/heroes';
 import { SKILLS, TRAPS } from './data/research';
+import { SPECIES } from './data/species';
 import { emit } from './fx';
 import { colAt, floorY, heroPath, pathPos, roomSpanOnPath, THRONE_FLOOR, THRONE_X, type Path } from './layout';
 import { combatPower, decide, guardSpot, goTo } from './monsters';
@@ -159,6 +160,7 @@ function dmgMonster(st: GameState, m: Monster, amount: number, crit = false): vo
   let d = amount;
   if (m.job.kind === 'guard') d *= 0.9;
   if (m.species === 'slime') d *= 0.9;
+  if (m.species === 'gargoyle') d *= 0.6; // 石の体
   d = Math.max(1, Math.round(d));
   m.hp -= d;
   m.hitT = 0.22;
@@ -589,7 +591,7 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
     const live = party.filter((h) => alive(h));
     if (live.length === 0) break;
     const sp = m.species;
-    m.cd = (sp === 'dragon' ? 1.6 : sp === 'zombie' ? 1.4 : sp === 'mimic' ? 1.3 : sp === 'slime' ? 1.2 : sp === 'imp' ? 1.1 : 1.0) * rrange(st.rng, 0.9, 1.1);
+    m.cd = SPECIES[sp].atkInterval * rrange(st.rng, 0.9, 1.1);
     m.prodAcc++;
     let atk = monsterAtk(st, m, eng.room);
     if (m.traits.includes('coward') && rnd(st.rng) < 0.3) {
@@ -616,7 +618,15 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
       for (const h of live) dmgHero(st, h, atk * 0.85, '#ffb36b');
       continue;
     }
-    emit({ k: 'sfx', name: sp === 'slime' ? 'boing' : sp === 'imp' ? 'zap' : 'punch', vol: 0.45 });
+    if (sp === 'mandrake' && m.prodAcc % 4 === 1) {
+      // 叫び声：勇者全員が少しのあいだ気絶する
+      emit({ k: 'float', x: m.x, y: floorY(m.floor) - 70, text: 'ギャーーー!!', color: '#d8ffb0', big: true });
+      emit({ k: 'sfx', name: 'scream' });
+      emit({ k: 'shake', amp: 3 });
+      for (const h of live) h.sleepT = Math.max(h.sleepT, 1.6);
+      continue;
+    }
+    emit({ k: 'sfx', name: sp === 'slime' ? 'boing' : sp === 'imp' ? 'zap' : sp === 'nekomata' ? 'slash' : 'punch', vol: 0.45 });
     if (sp === 'goblin' && rnd(st.rng) < 0.25) {
       atk *= 1.6;
       emit({ k: 'spell', skill: 'bomb', x: pathPos(path, target.s).x, y: pathPos(path, target.s).y - 20 });
