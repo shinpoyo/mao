@@ -4,6 +4,7 @@ import { deserialize, serialize } from '../src/sim/save';
 import { newGame, startDay, step } from '../src/sim/sim';
 import { setFxEnabled } from '../src/sim/fx';
 import { playGame } from './bot';
+import { makeDemo, tickDemo } from '../src/game/demo';
 
 describe('城の経路', () => {
   it('開放階数ごとに玉座までつながる', () => {
@@ -46,6 +47,15 @@ describe('シミュレーション', () => {
     const back = deserialize(serialize(st))!;
     expect(back.monsters.length).toBe(st.monsters.length);
     expect(back.rng.s).toBe(st.rng.s);
+  });
+
+  it('タイトル背景の城が営業を続けられる', () => {
+    setFxEnabled(false);
+    const st = makeDemo(3);
+    for (let i = 0; i < 30 * 120; i++) tickDemo(st, 1 / 30);
+    expect(st.phase).toBe('day');
+    expect(st.monsters.length).toBeGreaterThan(10);
+    expect(st.guests.length).toBeGreaterThan(0);
   });
 
   it('Botが30日間を通しでプレイできる（クラッシュしない）', () => {

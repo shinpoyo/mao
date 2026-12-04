@@ -170,8 +170,8 @@ export class MonsterView extends View {
       h(
         'div',
         { class: 'statgrid' },
-        stat('労働力', `${m.work}`),
-        stat('戦闘力', `${m.power}`),
+        stat('労働力', m.work.toFixed(1)),
+        stat('戦闘力', m.power.toFixed(1)),
         stat('日給', `${m.wage}G`),
         stat('食事/日', `${Math.round(appetiteOf(m) * 10) / 10}`),
       ),
@@ -284,7 +284,7 @@ export class JobView extends View {
         'button',
         { class: `item${cur({ kind: 'guard', room: -1 }) ? ' sel' : ''}`, type: 'button', onclick: () => pick({ kind: 'guard', room: -1 }) },
         ic('shield'),
-        h('div', { class: 'grow col', style: 'gap:0' }, h('span', { class: 'name', text: '玉座の間の警備' }), h('span', { class: 'meta', text: `魔王様のそばで勇者を迎え撃つ（戦闘力 ${m.power}）` })),
+        h('div', { class: 'grow col', style: 'gap:0' }, h('span', { class: 'name', text: '玉座の間の警備' }), h('span', { class: 'meta', text: `魔王様のそばで勇者を迎え撃つ（戦闘力 ${m.power.toFixed(1)}）` })),
       ),
     );
     list.append(

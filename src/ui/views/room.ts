@@ -293,7 +293,7 @@ export class RoomView extends View {
     box.append(h('div', { class: 'row between' }, h('div', { class: 'h4' }, ic('shield', 'sm'), ` 警備（${guards.length}/${cap}）`), h('span', { class: 'tiny muted', text: '襲撃のとき、ここで勇者を迎え撃つ' })));
     const slots = h('div', { class: 'slots' });
     for (const m of guards) {
-      slots.append(h('button', { class: 'slot filled', type: 'button', onclick: () => this.ui.openMonster(m.id, true) }, portrait(monsterFace(m, 40), 'sm'), h('span', { text: `${m.name}（力${m.power}）` })));
+      slots.append(h('button', { class: 'slot filled', type: 'button', onclick: () => this.ui.openMonster(m.id, true) }, portrait(monsterFace(m, 40), 'sm'), h('span', { text: `${m.name}（力${m.power.toFixed(1)}）` })));
     }
     if (guards.length < cap) slots.append(h('button', { class: 'slot', type: 'button', onclick: () => this.ui.push(new PickerView(this.ui, r.id, 'guard')) }, h('span', { class: 'h4', text: '＋' }), '警備を置く'));
     box.append(slots);
@@ -377,7 +377,7 @@ export class PickerView extends View {
     const list = h('div', { class: 'list' });
     for (const m of ms) {
       const here = m.job.kind === this.mode && m.job.room === r.id;
-      const right = this.mode === 'work' ? aptMark(m, r).mark : `力${m.power}`;
+      const right = this.mode === 'work' ? aptMark(m, r).mark : `力${m.power.toFixed(1)}`;
       list.append(
         monsterRow(st, m, {
           right,

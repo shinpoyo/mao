@@ -74,8 +74,8 @@ export class HireView extends View {
           h(
             'div',
             { class: 'statgrid' },
-            stat('労働力', `${m.work}`),
-            stat('戦闘力', `${m.power}`),
+            stat('労働力', m.work.toFixed(1)),
+            stat('戦闘力', m.power.toFixed(1)),
             stat('日給', `${m.wage}G`),
             stat('食事/日', `${Math.round(appetiteOf(m) * 10) / 10}`),
           ),

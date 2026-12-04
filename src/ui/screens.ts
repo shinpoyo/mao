@@ -115,18 +115,22 @@ export class Screens {
     const card = h(
       'div',
       { class: 'end-card' },
-      h('div', { class: 'modal-kicker', text: 'GAME OVER' }),
-      h('div', { class: 'end-title', text: title }),
-      h('div', { class: 'story', text }),
-      st
-        ? h(
-            'div',
-            { class: 'bigstat' },
-            stat('生きのびた日数', `${st.day}日`),
-            stat('撃退した襲撃', `${st.stats.raidsWon}回`),
-            stat('倒した勇者', `${st.stats.heroesDefeated}人`),
-          )
-        : null,
+      h(
+        'div',
+        { class: 'end-body' },
+        h('div', { class: 'modal-kicker', text: 'GAME OVER' }),
+        h('div', { class: 'end-title', text: title }),
+        h('div', { class: 'story', text }),
+        st
+          ? h(
+              'div',
+              { class: 'bigstat' },
+              stat('生きのびた日数', `${st.day}日`),
+              stat('撃退した襲撃', `${st.stats.raidsWon}回`),
+              stat('倒した勇者', `${st.stats.heroesDefeated}人`),
+            )
+          : null,
+      ),
       h(
         'div',
         { class: 'col' },
@@ -141,9 +145,9 @@ export class Screens {
   ending(e: EndingInfo): void {
     const g = this.ui.g;
     const st = this.ui.st!;
-    const card = h(
+    const body = h(
       'div',
-      { class: 'end-card' },
+      { class: 'end-body' },
       h('div', { class: 'row top' }, h('div', { class: 'grow col', style: 'gap:4px' }, h('div', { class: 'modal-kicker', text: 'ENDING' }), h('div', { class: 'end-title', text: e.title }), h('div', { class: 'h4', text: `スコア ${fmt(e.score)} 点` })), h('div', { class: 'rank', text: e.rank })),
       h('div', { class: 'story', text: e.text }),
       h('div', { class: 'card flat row top' }, h('div', { class: 'portrait round' }, h('img', { src: npcPortrait('honegawa', 64, 'happy'), alt: '' })), h('div', { class: 'small', style: 'font-weight:700;line-height:1.6', text: e.comment })),
@@ -158,8 +162,8 @@ export class Screens {
         stat('倒した勇者', `${st.stats.heroesDefeated}人`),
       ),
       h('div', { class: 'small muted', style: 'font-weight:700', text: 'エンディングは5種類。魔物の満足度・評判・お金のため方で変わります。' }),
-      btn([ic('home', 'sm'), 'タイトルへ'], () => g.toTitle(), 'red big wide'),
     );
+    const card = h('div', { class: 'end-card' }, body, btn([ic('home', 'sm'), 'タイトルへ'], () => g.toTitle(), 'red big wide'));
     this.show(h('div', { class: 'screen end-screen' }, card));
   }
 }

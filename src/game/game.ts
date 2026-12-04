@@ -13,6 +13,7 @@ import { finishRaid, newGame, nextDay, startDay, step } from '../sim/sim';
 import { tapTrouble } from '../sim/troubles';
 import type { Difficulty, GameState, Phase, PendingEvent, ResearchKey, SkillKey } from '../sim/types';
 import { UI } from '../ui/ui';
+import { makeDemo, tickDemo } from './demo';
 import { Input } from './input';
 
 export type Speed = 0 | 1 | 2 | 3;
@@ -41,6 +42,8 @@ export class Game {
   private eventDelay = 0;
   private hidden = false;
   private reduceMotion = false;
+  /** タイトル画面の背景で動いている城 */
+  private demo: GameState | null = null;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement, hot: HotData) {
     this.canvas = canvas;
@@ -135,6 +138,7 @@ export class Game {
 
   private enter(st: GameState): void {
     this.st = st;
+    this.demo = null;
     this.prevPhase = null;
     this.raidResultShown = !!st.raid?.outcomeShown;
     this.raidResultT = 0;
@@ -337,10 +341,17 @@ export class Game {
       this.routeFx(drainFx());
       this.watch(dt);
     } else {
-      drainFx();
+      if (!this.demo) {
+        this.demo = makeDemo(((Date.now() / 1000) | 0) % 9973);
+        drainFx();
+      }
+      tickDemo(this.demo, dt);
+      // 背景なので、音や通知は出さず見た目の演出だけ
+      const vis = drainFx().filter((f) => f.k === 'float' || f.k === 'puff' || f.k === 'hearts' || f.k === 'levelup' || f.k === 'warp' || f.k === 'split' || f.k === 'hit');
+      this.r.addFx(vis, this.demo);
       this.titleCamera(dt);
     }
-    this.r.render(st, dt);
+    this.r.render(st ?? this.demo, dt);
     this.ui.tick(dt);
   }
 
@@ -350,9 +361,10 @@ export class Game {
     cam.follow = null;
     const t = this.r.t;
     const fz = cam.fitZoom();
-    cam.tx = 410 + Math.sin(t * 0.07) * 60;
-    cam.ty = -430 + Math.sin(t * 0.05) * 40;
-    cam.tz = fz * 1.02;
+    // ゆっくり城の中を見て回る
+    cam.tx = 410 + Math.sin(t * 0.045) * 150;
+    cam.ty = -390 + Math.sin(t * 0.031) * 190;
+    cam.tz = fz * 1.2;
     cam.clampTarget();
     void dt;
   }

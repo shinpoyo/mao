@@ -30,6 +30,17 @@ const VOICES: Record<string, Voice> = {
   organ: { wave: 'square', a: 0.01, d: 0.3, s: 0.5, r: 0.2, cut: 1500, gain: 0.07, det: 5, vib: 5 },
 };
 
+/** 合図として聞き逃したくない音は大きめに（BGMに埋もれないように） */
+const SFX_GAIN: Record<string, number> = {
+  trouble: 2.0,
+  fire: 1.8,
+  herodown: 1.6,
+  start: 1.5,
+  levelup: 1.4,
+  solve: 1.25,
+  bossdown: 1.3,
+};
+
 export class GameAudio {
   ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -174,7 +185,7 @@ export class GameAudio {
     this.last.set(name, now);
     const o = this.sfxBus;
     const t = now + 0.005;
-    const v = Math.max(0.05, Math.min(1.5, vol));
+    const v = Math.max(0.05, Math.min(2.2, vol * (SFX_GAIN[name] ?? 1)));
     const T = (f: number, dur: number, opt: Parameters<GameAudio['tone']>[4] = {}, at = 0) => this.tone(o, t + at, f, dur, { ...opt, vol: (opt.vol ?? 0.2) * v });
     const N = (dur: number, opt: Parameters<GameAudio['noiseHit']>[3] = {}, at = 0) => this.noiseHit(o, t + at, dur, { ...opt, vol: (opt.vol ?? 0.3) * v });
     const seq = (notes: string[], gap: number, opt: Parameters<GameAudio['tone']>[4] = {}, dur = gap) =>
