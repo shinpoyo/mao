@@ -1,0 +1,22 @@
+{
+  "name": "kyou-kara-maou",
+  "version": "0.1.0",
+  "private": true,
+  "description": "今日から魔王 — ドタバタ魔王城運営シミュレーション（ブラウザゲーム）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "balance": "vitest run tests/balance.test.ts"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

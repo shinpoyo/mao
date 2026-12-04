@@ -1,0 +1,468 @@
+// 魔物たちの問題行動。頭上に「！」が出て、時間内にタップすれば止められる。
+import { FACILITIES } from './data/facilities';
+import { DIFFICULTY_MUL } from './data/heroes';
+import { emit } from './fx';
+import { colAt, floorY, ROOM_W, roomX0 } from './layout';
+import { chance, pick, rint, rnd } from './rng';
+import { addFood, addGold, addMat, addRep, clamp, hasResearch, logMsg, monsterById, newId, roomAt, roomById } from './state';
+import type { GameState, Monster, Trouble, TroubleKind } from './types';
+
+export const TROUBLE_INFO: Record<TroubleKind, { title: string; hint: string; dur: number }> = {
+  theft: { title: '盗み', hint: 'タップで取り押さえる', dur: 12 },
+  eat_guest: { title: 'お客様を食べようとしている', hint: 'タップで止める', dur: 7 },
+  eat_ally: { title: '仲間を食べようとしている', hint: 'タップで止める', dur: 9 },
+  prank: { title: 'いたずら', hint: 'タップで阻止', dur: 10 },
+  sulk: { title: 'すねて働かない', hint: 'タップでなだめる', dur: 14 },
+  sneeze: { title: '火事！', hint: 'タップで消火', dur: 14 },
+  arm: { title: '腕が取れた', hint: 'タップで縫い付ける（資材2）', dur: 15 },
+  nibble: { title: '食料のつまみ食い', hint: 'タップで止める', dur: 9 },
+  fight: { title: 'ケンカ', hint: 'タップで仲裁', dur: 10 },
+  nap: { title: '居眠り', hint: 'タップで起こす', dur: 9 },
+};
+
+const MAX_TROUBLES = 4;
+
+export function troubleOf(st: GameState, monsterId: number): Trouble | undefined {
+  return st.troubles.find((t) => t.monster === monsterId);
+}
+
+function busy(st: GameState, m: Monster): boolean {
+  return st.troubles.some((t) => t.monster === m.id || t.target === m.id);
+}
+
+function roomOfMonster(st: GameState, m: Monster) {
+  const c = colAt(m.x);
+  if (c < 0 || m.floor >= st.floorsOpen) return undefined;
+  return roomAt(st, m.floor, c);
+}
+
+function startTrouble(st: GameState, kind: TroubleKind, m: Monster, extra: Partial<Trouble> = {}): Trouble {
+  const info = TROUBLE_INFO[kind];
+  const t: Trouble = {
+    id: newId(st),
+    kind,
+    monster: m.id,
+    target: -1,
+    t: info.dur,
+    dur: info.dur,
+    amount: 0,
+    res: 'none',
+    ...extra,
+  };
+  st.troubles.push(t);
+  emit({ k: 'sfx', name: 'trouble' });
+  return t;
+}
+
+/** 10分ごとに各魔物のトラブル発生を抽選 */
+export function rollTroubles(st: GameState, m: Monster, dtMin: number): void {
+  m.troubleCd -= dtMin;
+  if (m.troubleCd > 0) return;
+  m.troubleCd = 10;
+  if (st.clock < 8 * 60 + 25 || st.clock > 17 * 60 + 30) return;
+  if (st.troubles.length >= MAX_TROUBLES || busy(st, m) || m.quitting) return;
+  if (m.act !== 'work' && m.act !== 'idle' && m.act !== 'wander' && m.act !== 'guard') return;
+  if (m.warpT > 0 || m.injured > 0) return;
+  if (st.tutorial >= 0 && st.day === 1 && st.clock < 10 * 60) return; // チュートリアル序盤は控えめに
+  const mul = DIFFICULTY_MUL[st.difficulty].trouble * (st.day === 1 ? 0.6 : 1);
+  const per = (perHour: number) => (perHour / 6) * mul; // 10分あたり
+  const unsat = 1 - m.sat / 100;
+  const room = roomOfMonster(st, m);
+  const sticky = m.traits.includes('sticky');
+
+  // 盗み
+  if (m.species === 'goblin' || sticky) {
+    let p = m.species === 'goblin' ? 0.03 + 0.07 * unsat : 0.03;
+    if (sticky) p *= 2;
+    if (hasResearch(st, 'goblin_watch')) p *= 0.5;
+    if (rnd(st.rng) < per(p)) return startTheft(st, m);
+  }
+  switch (m.species) {
+    case 'mimic': {
+      const manner = hasResearch(st, 'mimic_manner') ? 0.2 : 1;
+      if (room) {
+        const g = st.guests.find(
+          (g) => g.act === 'visit' && g.floor === m.floor && Math.abs(g.x - m.x) < ROOM_W * 0.9 && !st.troubles.some((t) => t.target === g.id),
+        );
+        if (g && rnd(st.rng) < per(0.35 * manner)) {
+          const t = startTrouble(st, 'eat_guest', m, { target: g.id });
+          logMsg(st, `${m.name}がお客様を食べようとしている！`, 'warn');
+          void t;
+          return;
+        }
+        const mate = st.monsters.find(
+          (o) => o.id !== m.id && o.floor === m.floor && Math.abs(o.x - m.x) < 70 && o.act === 'work' && !busy(st, o),
+        );
+        if (mate && rnd(st.rng) < per(0.035 * manner)) {
+          startTrouble(st, 'eat_ally', m, { target: mate.id });
+          logMsg(st, `${m.name}が${mate.name}を食べようとしている！`, 'warn');
+          return;
+        }
+      }
+      break;
+    }
+    case 'imp': {
+      let p = 0.04 + 0.06 * unsat;
+      if (hasResearch(st, 'imp_detector')) p *= 0.6;
+      if (rnd(st.rng) < per(p)) {
+        const kind = pick(st.rng, ['food', 'graffiti', 'gold'] as const);
+        const amount = kind === 'food' ? Math.max(3, Math.round(st.food * 0.08)) : kind === 'gold' ? rint(st.rng, 10, 30) : 40;
+        startTrouble(st, 'prank', m, { amount, res: kind === 'food' ? 'food' : kind === 'gold' ? 'gold' : 'none' });
+        logMsg(st, `${m.name}が何かいたずらを企んでいる…`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'dragon': {
+      if (m.sat < 45 && m.act === 'work' && rnd(st.rng) < per(0.2)) {
+        startTrouble(st, 'sulk', m);
+        m.act = 'trouble';
+        logMsg(st, `${m.name}がすねて仕事を放り出した！`, 'warn');
+        return;
+      }
+      const p = 0.02 + (m.fatigue > 60 ? 0.02 : 0);
+      if (room && room.kind === 'facility' && room.build <= 0 && room.fire <= 0 && rnd(st.rng) < per(p)) {
+        room.fire = TROUBLE_INFO.sneeze.dur;
+        startTrouble(st, 'sneeze', m, { target: room.id });
+        emit({ k: 'sfx', name: 'fire' });
+        emit({ k: 'shake', amp: 4 });
+        logMsg(st, `${m.name}がくしゃみをして${FACILITIES[room.facility!].name}が燃えた！`, 'bad');
+        return;
+      }
+      break;
+    }
+    case 'zombie': {
+      if (!m.armLost && rnd(st.rng) < per(0.025)) {
+        m.armLost = true;
+        startTrouble(st, 'arm', m);
+        emit({ k: 'sfx', name: 'plop' });
+        logMsg(st, `${m.name}の腕がポロッと取れた`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'slime': {
+      const p = 0.025 * (m.hunger < 40 ? 2 : 1);
+      if (st.food >= 3 && rnd(st.rng) < per(p)) {
+        startTrouble(st, 'nibble', m, { amount: Math.min(Math.round(st.food), rint(st.rng, 3, 6)), res: 'food' });
+        logMsg(st, `${m.name}が食料をつまみ食いしようとしている`, 'warn');
+        return;
+      }
+      break;
+    }
+    default:
+      break;
+  }
+  // ケンカ
+  if (m.sat < 30 && room) {
+    const foe = st.monsters.find((o) => o.id !== m.id && o.sat < 45 && o.floor === m.floor && Math.abs(o.x - m.x) < ROOM_W && !busy(st, o) && o.act !== 'walk');
+    if (foe && rnd(st.rng) < per(0.05)) {
+      startTrouble(st, 'fight', m, { target: foe.id });
+      m.act = 'trouble';
+      foe.act = 'trouble';
+      logMsg(st, `${m.name}と${foe.name}がケンカを始めた！`, 'warn');
+      return;
+    }
+  }
+  // 居眠り
+  if (m.traits.includes('lazy') && m.act === 'work' && rnd(st.rng) < per(0.12)) {
+    startTrouble(st, 'nap', m);
+    m.act = 'trouble';
+    return;
+  }
+}
+
+function startTheft(st: GameState, m: Monster): void {
+  let res: 'gold' | 'mat' = 'gold';
+  let amount = clamp(Math.round(st.gold * 0.07), 12, 80);
+  if (st.gold < 20) {
+    res = 'mat';
+    amount = Math.min(Math.floor(st.mat), rint(st.rng, 3, 8));
+    if (amount <= 0) return;
+    addMat(st, -amount, 'ゴブリンの盗み');
+  } else {
+    addGold(st, -amount, '盗まれたお金');
+  }
+  startTrouble(st, 'theft', m, { amount, res });
+  m.act = 'trouble';
+  // こっそり城門の方へ向かう
+  m.tFloor = m.floor;
+  m.tx = 30;
+  logMsg(st, `${m.name}が${res === 'gold' ? `${amount}G` : `資材${amount}`}を袋に詰めてこっそり移動中…`, 'warn');
+}
+
+/** タイマー進行と、時間切れの処理 */
+export function updateTroubles(st: GameState, dtSec: number): void {
+  for (const t of [...st.troubles]) {
+    const m = monsterById(st, t.monster);
+    if (!m) {
+      st.troubles.splice(st.troubles.indexOf(t), 1);
+      continue;
+    }
+    // 盗みの最中は袋を抱えてゆっくり歩く
+    if (t.kind === 'theft' && m.act === 'trouble' && m.warpT <= 0) {
+      const dx = m.tx - m.x;
+      if (Math.abs(dx) > 2) {
+        m.facing = dx > 0 ? 1 : -1;
+        m.x += Math.sign(dx) * Math.min(Math.abs(dx), 26 * dtSec);
+      }
+    }
+    if (t.kind === 'sneeze') {
+      const r = roomById(st, t.target);
+      if (r) r.fire = Math.max(0, t.t);
+    }
+    t.t -= dtSec;
+    if (t.t <= 0) expire(st, t, m);
+  }
+}
+
+function finish(st: GameState, t: Trouble, m: Monster | undefined): void {
+  const i = st.troubles.indexOf(t);
+  if (i >= 0) st.troubles.splice(i, 1);
+  if (m && (m.act === 'trouble' || m.act === 'idle')) {
+    m.act = 'idle';
+    m.actT = 0;
+  }
+  if (t.target >= 0 && (t.kind === 'fight' || t.kind === 'eat_ally')) {
+    const o = monsterById(st, t.target);
+    if (o && o.act === 'trouble') {
+      o.act = 'idle';
+      o.actT = 0;
+    }
+  }
+}
+
+function expire(st: GameState, t: Trouble, m: Monster): void {
+  st.stats.troublesMissed++;
+  const y = floorY(m.floor) - 50;
+  switch (t.kind) {
+    case 'theft': {
+      if (hasResearch(st, 'goblin_watch') && chance(st.rng, 0.5)) {
+        refund(st, t, 1, m);
+        logMsg(st, `監視網が${m.name}の盗みを見つけて取り返した！`, 'good');
+      } else {
+        logMsg(st, `${m.name}に${t.res === 'gold' ? `${t.amount}G` : `資材${t.amount}`}を持ち逃げされた…`, 'bad');
+        m.sat = clamp(m.sat + 4, 0, 100);
+      }
+      break;
+    }
+    case 'eat_guest': {
+      const g = st.guests.find((x) => x.id === t.target);
+      if (g) {
+        g.act = 'leave';
+        g.happy = 0;
+        g.paid = true;
+        g.tFloor = 0;
+        g.tx = -400;
+      }
+      addRep(st, -4);
+      m.sat = clamp(m.sat + 5, 0, 100);
+      emit({ k: 'sfx', name: 'chomp' });
+      emit({ k: 'float', x: m.x, y, text: 'ペッ!', color: '#ffd1d1', big: true });
+      logMsg(st, `${m.name}がお客様をかじった！ 評判が下がった…（ペッと吐き出した）`, 'bad');
+      break;
+    }
+    case 'eat_ally': {
+      const o = monsterById(st, t.target);
+      if (o) {
+        o.injured = Math.max(o.injured, 1);
+        o.sat = clamp(o.sat - 8, 0, 100);
+        logMsg(st, `${m.name}が${o.name}をかじった！ ${o.name}は負傷した`, 'bad');
+      }
+      m.sat = clamp(m.sat + 3, 0, 100);
+      emit({ k: 'sfx', name: 'chomp' });
+      break;
+    }
+    case 'prank': {
+      if (hasResearch(st, 'imp_detector') && chance(st.rng, 0.6)) {
+        logMsg(st, `ウソ発見器が反応！ ${m.name}のいたずらは未遂に終わった`, 'good');
+        break;
+      }
+      if (t.res === 'food') {
+        addFood(st, -t.amount, 'インプのいたずら');
+        logMsg(st, `${m.name}が食料庫の中身を隠した！ 食料-${t.amount}`, 'bad');
+      } else if (t.res === 'gold') {
+        addGold(st, -t.amount, 'インプのいたずら');
+        logMsg(st, `${m.name}が城の金庫で賭け事をした… ${t.amount}G 消えた`, 'bad');
+      } else {
+        const r = roomOfMonster(st, m);
+        if (r) r.dirt = clamp(r.dirt + 60, 0, 100);
+        logMsg(st, `${m.name}が壁に落書きをした！ 部屋が汚れて客が嫌がる`, 'bad');
+      }
+      m.sat = clamp(m.sat + 4, 0, 100);
+      emit({ k: 'sfx', name: 'giggle' });
+      break;
+    }
+    case 'sulk': {
+      m.sat = clamp(m.sat - 6, 0, 100);
+      logMsg(st, `${m.name}はすねたまま昼寝を始めた…`, 'bad');
+      finish(st, t, m);
+      m.act = 'rest';
+      m.actT = 120;
+      return;
+    }
+    case 'sneeze': {
+      const r = roomById(st, t.target);
+      if (r && r.kind === 'facility' && r.facility) {
+        r.fire = 0;
+        const c = FACILITIES[r.facility].cost[0][0];
+        const fee = Math.round(c * 0.2);
+        addGold(st, -fee, '火事の修理費');
+        r.build = 60;
+        r.buildTotal = 60;
+        r.buildKind = 'upgrade';
+        r.dirt = 80;
+        logMsg(st, `${FACILITIES[r.facility].name}が焼け焦げた… 修理費${fee}G（1時間閉鎖）`, 'bad');
+        for (const o of st.monsters) if (o.floor === r.floor && colAt(o.x) === r.col) o.sat = clamp(o.sat - 3, 0, 100);
+      }
+      break;
+    }
+    case 'arm':
+      logMsg(st, `${m.name}の腕は取れたまま… 仕事の効率が落ちている（魔物画面で直せます）`, 'warn');
+      break;
+    case 'nibble':
+      addFood(st, -t.amount, 'スライムのつまみ食い');
+      m.sat = clamp(m.sat + 3, 0, 100);
+      m.hunger = clamp(m.hunger + 30, 0, 100);
+      logMsg(st, `${m.name}が食料を${t.amount}個つまみ食いした`, 'bad');
+      break;
+    case 'fight': {
+      const o = monsterById(st, t.target);
+      m.injured = Math.max(m.injured, 1);
+      m.sat = clamp(m.sat - 5, 0, 100);
+      if (o) {
+        o.injured = Math.max(o.injured, 1);
+        o.sat = clamp(o.sat - 5, 0, 100);
+      }
+      emit({ k: 'sfx', name: 'hit' });
+      logMsg(st, `${m.name}${o ? `と${o.name}` : ''}がケンカで負傷した`, 'bad');
+      break;
+    }
+    case 'nap':
+      finish(st, t, m);
+      m.act = 'rest';
+      m.actT = 50;
+      m.emote = 'zzz';
+      m.emoteT = 6;
+      return;
+  }
+  finish(st, t, m);
+}
+
+function refund(st: GameState, t: Trouble, mul: number, m: Monster): void {
+  const amt = Math.round(t.amount * mul);
+  if (t.res === 'gold') addGold(st, amt, '取り返したお金', m.x, floorY(m.floor) - 50);
+  else if (t.res === 'mat') addMat(st, amt, '取り返した資材');
+  else if (t.res === 'food') addFood(st, amt, '取り返した食料');
+}
+
+/** プレイヤーがタップして解決 */
+export function tapTrouble(st: GameState, troubleId: number): boolean {
+  const t = st.troubles.find((x) => x.id === troubleId);
+  if (!t) return false;
+  const m = monsterById(st, t.monster);
+  if (!m) {
+    finish(st, t, undefined);
+    return false;
+  }
+  st.stats.troublesSolved++;
+  const y = floorY(m.floor) - 56;
+  emit({ k: 'sfx', name: 'solve' });
+  switch (t.kind) {
+    case 'theft': {
+      const bonus = chance(st.rng, 0.5) ? 0.5 : 0;
+      refund(st, t, 1 + bonus, m);
+      m.sat = clamp(m.sat - 4, 0, 100);
+      m.loyal = clamp(m.loyal + 2, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: bonus > 0 ? 'へそくりも没収!' : '取り押さえた!', color: '#ffe58a', big: true });
+      logMsg(st, bonus > 0 ? `${m.name}を取り押さえた！ ついでに隠し財産も見つかった` : `${m.name}を取り押さえて取り返した`, 'good');
+      break;
+    }
+    case 'eat_guest': {
+      const g = st.guests.find((x) => x.id === t.target);
+      if (g) emit({ k: 'hearts', x: g.x, y: floorY(g.floor) - 40 });
+      addRep(st, 0.5);
+      m.sat = clamp(m.sat - 2, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: 'ペッしなさい!', color: '#ffe58a', big: true });
+      logMsg(st, `間一髪！ ${m.name}を止めた。お客様は「スリルがあった」と喜んでいる`, 'good');
+      break;
+    }
+    case 'eat_ally':
+      emit({ k: 'float', x: m.x, y, text: 'ダメ!', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}を止めた。仲間は無事だ`, 'good');
+      break;
+    case 'prank':
+      m.sat = clamp(m.sat - 2, 0, 100);
+      m.loyal = clamp(m.loyal + 1, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: 'バレた!', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}のいたずらを未然に防いだ`, 'good');
+      break;
+    case 'sulk':
+      m.sat = clamp(m.sat + 8, 0, 100);
+      emit({ k: 'hearts', x: m.x, y });
+      logMsg(st, `${m.name}をなだめた。しぶしぶ仕事に戻るようだ`, 'good');
+      break;
+    case 'sneeze': {
+      const r = roomById(st, t.target);
+      if (r) r.fire = 0;
+      emit({ k: 'puff', x: m.x, y, color: '#9fd8ff', n: 16 });
+      emit({ k: 'sfx', name: 'splash' });
+      logMsg(st, `火を消し止めた！`, 'good');
+      break;
+    }
+    case 'arm':
+      if (st.mat >= 2) {
+        addMat(st, -2, '腕の修理');
+        m.armLost = false;
+        emit({ k: 'float', x: m.x, y, text: 'チクチク…', color: '#ffe58a' });
+        logMsg(st, `${m.name}の腕を縫い付けた`, 'good');
+      } else {
+        logMsg(st, '資材が足りなくて腕を縫えない…', 'warn');
+      }
+      break;
+    case 'nibble':
+      emit({ k: 'float', x: m.x, y, text: 'めっ!', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}のつまみ食いを止めた`, 'good');
+      break;
+    case 'fight': {
+      const o = monsterById(st, t.target);
+      m.sat = clamp(m.sat - 2, 0, 100);
+      if (o) o.sat = clamp(o.sat - 2, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: 'やめなさい!', color: '#ffe58a', big: true });
+      logMsg(st, `ケンカを仲裁した`, 'good');
+      break;
+    }
+    case 'nap':
+      m.sat = clamp(m.sat - 2, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: 'はっ!', color: '#ffe58a', big: true });
+      break;
+  }
+  finish(st, t, m);
+  return true;
+}
+
+/** 部屋の中心から一番近いトラブル（タップ判定の補助） */
+export function troubleNear(st: GameState, floor: number, x: number, radius: number): Trouble | undefined {
+  let best: Trouble | undefined;
+  let bd = radius;
+  for (const t of st.troubles) {
+    const m = monsterById(st, t.monster);
+    if (!m) continue;
+    let tx = m.x;
+    let tf = m.floor;
+    if (t.kind === 'sneeze') {
+      const r = roomById(st, t.target);
+      if (r) {
+        tx = roomX0(r.col) + ROOM_W / 2;
+        tf = r.floor;
+      }
+    }
+    if (tf !== floor) continue;
+    const d = Math.abs(tx - x);
+    if (d < bd) {
+      bd = d;
+      best = t;
+    }
+  }
+  return best;
+}

@@ -1,0 +1,72 @@
+// ゲームバランスの数値をまとめた場所。自動プレイBotでの検証結果をもとに調整する。
+
+export const B = {
+  SEC_PER_MIN: 0.15, // 1倍速で、ゲーム内1分 = 0.15秒
+  DAY_START: 8 * 60,
+  DAY_END: 18 * 60,
+  GUEST_LAST: 16 * 60 + 30,
+  GUEST_LEAVE: 17 * 60 + 20,
+  NIGHT_SEC: 3.2, // 夜、魔物が寝床へ向かう演出の秒数
+  DAYS: 30,
+
+  START_GOLD: 420,
+  START_FOOD: 36,
+  START_MAT: 24,
+  START_REP: 18,
+  LORD_HP: 420,
+  MANA_MAX: 100,
+  MANA_REGEN: 5.5, // 襲撃中の毎秒回復
+
+  // 魔物の欲求（ゲーム内1分あたり）
+  HUNGER_PER_MIN: 0.16,
+  FATIGUE_PER_MIN: 0.115,
+  EAT_MIN: 30,
+  BATHE_MIN: 40,
+  REST_MIN: 55,
+  HUNGRY_AT: 48,
+  TIRED_AT: 76,
+
+  // 生産（効率1.0の働き手1人、ゲーム内1時間あたり）
+  FARM_PER_H: 1.35,
+  MINE_PER_H: 1.25,
+  LAB_PER_H: 2.3,
+  TRAPTECH_PER_H: 1.1,
+  TRAIN_XP_PER_H: 9,
+  LEVEL_MUL: [1, 1.28, 1.6],
+
+  // 客
+  GUEST_BASE_PER_H: 0.45,
+  GUEST_PER_REP: 0.021,
+  KITCHEN_PRICE: 9,
+  ONSEN_PRICE: 12,
+  PRICE_LV: [1, 1.35, 1.8],
+  STAFF_BONUS: 0.22,
+
+  // 夜の精算
+  SUBSIDY_BASE: 22,
+  SUBSIDY_PER_REP: 0.65,
+  UPKEEP_PER_ROOM: 3,
+  INTEREST: [0.02, 0.03, 0.04],
+  INTEREST_CAP: [40, 90, 170],
+  CLEAR_COST: 30,
+  FLOOR_COST: [
+    [0, 0],
+    [0, 0],
+    [420, 70],
+    [850, 140],
+    [1500, 240],
+  ] as [number, number][],
+  CANDIDATE_REFRESH: 30,
+
+  // 戦闘
+  THUNDER_BASE: 60,
+  THUNDER_PER_DAY: 6,
+  INFERNO_BASE: 40,
+  INFERNO_PER_DAY: 5,
+  LOOT_GOLD_PER_LV: 22,
+  LOOT_MAT_PER_LV: 3,
+  HERO_HP_PER_LV: 0.2,
+  HERO_ATK_PER_LV: 0.13,
+  MON_LV_MUL: 0.12,
+  XP_PER_LEVEL: 60,
+};

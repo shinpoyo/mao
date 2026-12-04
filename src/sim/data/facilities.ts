@@ -1,0 +1,211 @@
+import type { FacilityKey } from '../types';
+
+export interface FacilityDef {
+  key: FacilityKey;
+  name: string;
+  short: string;
+  desc: string;
+  /** レベルごとの [ゴールド, 資材]。index0 が新築 */
+  cost: [number, number][];
+  slots: number[]; // 働き手の枠
+  guestCap?: number[]; // 同時に入れる客の数
+  beds?: number[];
+  buildMin: number; // 工事時間（ゲーム分）
+  color: string; // 部屋のテーマ色
+  heroEffect: string; // 勇者が通ったときの影響
+}
+
+export const FACILITIES: Record<FacilityKey, FacilityDef> = {
+  bed: {
+    key: 'bed',
+    name: '宿舎',
+    short: '宿',
+    desc: '魔物たちの寝床。ベッドが足りないと床で寝ることになり不満が溜まる。',
+    cost: [
+      [60, 8],
+      [150, 25],
+      [300, 55],
+    ],
+    slots: [0, 0, 0],
+    beds: [4, 6, 8],
+    buildMin: 60,
+    color: '#6b4f8a',
+    heroEffect: '勇者がベッドで少しだけ体力を回復する',
+  },
+  farm: {
+    key: 'farm',
+    name: '畑',
+    short: '畑',
+    desc: '魔界野菜を育てて食料を生産する。魔物の腹を満たす生命線。',
+    cost: [
+      [80, 10],
+      [180, 30],
+      [350, 60],
+    ],
+    slots: [2, 3, 4],
+    buildMin: 60,
+    color: '#5f8a3a',
+    heroEffect: '勇者に作物を踏み荒らされ、食料が減る',
+  },
+  kitchen: {
+    key: 'kitchen',
+    name: '食堂',
+    short: '食',
+    desc: '食料を使って魔物の満足度を回復。魔界の客にも料理を出して稼ぐ。',
+    cost: [
+      [120, 20],
+      [250, 40],
+      [450, 80],
+    ],
+    slots: [1, 2, 3],
+    guestCap: [2, 3, 4],
+    buildMin: 75,
+    color: '#b5652d',
+    heroEffect: '勇者がつまみ食いして回復する（食料も減る）',
+  },
+  onsen: {
+    key: 'onsen',
+    name: '温泉',
+    short: '湯',
+    desc: '魔物の疲労を回復し、ゾンビの臭いも落とす。入浴料で稼げる人気施設。',
+    cost: [
+      [150, 25],
+      [300, 50],
+      [550, 90],
+    ],
+    slots: [1, 2, 2],
+    guestCap: [2, 3, 4],
+    buildMin: 90,
+    color: '#3a7f9a',
+    heroEffect: '勇者がくつろいで回復する（そのぶん足止めにもなる）',
+  },
+  training: {
+    key: 'training',
+    name: '訓練場',
+    short: '訓',
+    desc: '魔物を鍛えてレベルアップさせる。ここにいる魔物は戦闘で張り切る。',
+    cost: [
+      [120, 30],
+      [250, 50],
+      [450, 90],
+    ],
+    slots: [2, 3, 4],
+    buildMin: 75,
+    color: '#9a3a3a',
+    heroEffect: '鍛錬中の魔物が攻撃力アップで迎え撃つ',
+  },
+  lab: {
+    key: 'lab',
+    name: '研究室',
+    short: '研',
+    desc: '新しい罠や魔王スキル、魔物の問題行動を抑える技術を開発する。',
+    cost: [
+      [150, 30],
+      [300, 60],
+      [500, 100],
+    ],
+    slots: [1, 2, 3],
+    buildMin: 90,
+    color: '#4a5a9a',
+    heroEffect: '勇者に荒らされ、研究の進捗が少し失われる',
+  },
+  trapshop: {
+    key: 'trapshop',
+    name: '罠工房',
+    short: '罠',
+    desc: '罠を設置できるようになる。職人が働くほど罠が強くなり、襲撃後に自動で再装填する。',
+    cost: [
+      [130, 35],
+      [260, 60],
+      [450, 100],
+    ],
+    slots: [1, 2, 3],
+    buildMin: 90,
+    color: '#7a6a3a',
+    heroEffect: '特になし（職人たちが迎え撃つ）',
+  },
+  mine: {
+    key: 'mine',
+    name: '鉱山',
+    short: '鉱',
+    desc: '城の地盤を掘って資材を採掘する。たまに宝石も出る。',
+    cost: [
+      [100, 0],
+      [220, 30],
+      [400, 60],
+    ],
+    slots: [2, 3, 4],
+    buildMin: 60,
+    color: '#6a5a4a',
+    heroEffect: '特になし',
+  },
+  treasury: {
+    key: 'treasury',
+    name: '宝物庫',
+    short: '宝',
+    desc: '財宝を保管して毎晩利息を生む。評判も上がる。ただし盗賊に狙われる。',
+    cost: [
+      [200, 40],
+      [400, 80],
+      [700, 120],
+    ],
+    slots: [1, 1, 2],
+    buildMin: 90,
+    color: '#b8942e',
+    heroEffect: '盗賊にお金を盗まれる（ミミックがいれば返り討ち）',
+  },
+  prison: {
+    key: 'prison',
+    name: '牢屋',
+    short: '牢',
+    desc: '倒した勇者を捕虜にする。王国から身代金が届くことがある。',
+    cost: [
+      [150, 40],
+      [300, 70],
+      [500, 100],
+    ],
+    slots: [1, 1, 2],
+    buildMin: 75,
+    color: '#4a4a52',
+    heroEffect: '捕虜が解放され、勇者パーティに加わってしまう',
+  },
+};
+
+export const FACILITY_ORDER: FacilityKey[] = [
+  'bed',
+  'farm',
+  'kitchen',
+  'onsen',
+  'mine',
+  'training',
+  'lab',
+  'trapshop',
+  'treasury',
+  'prison',
+];
+
+export const PRISON_CAP = [2, 3, 4];
+
+/** 隣接ボーナス（左右に並ぶと発動） */
+export interface Synergy {
+  a: FacilityKey;
+  b: FacilityKey;
+  name: string;
+  desc: string;
+  sat: number; // そこで働く/過ごす魔物の満足度（日次）
+  prod: number; // 生産・効果の倍率ボーナス
+  bad?: boolean;
+}
+
+export const SYNERGIES: Synergy[] = [
+  { a: 'kitchen', b: 'onsen', name: '湯上がりの一杯', desc: '食堂と温泉が隣同士。満足度が上がり客の支払いも増える', sat: 4, prod: 0.2 },
+  { a: 'farm', b: 'kitchen', name: '産地直送', desc: '畑と食堂が隣同士。料理がうまくなり食料の生産も上がる', sat: 2, prod: 0.15 },
+  { a: 'training', b: 'onsen', name: '鍛錬の湯', desc: '訓練場と温泉が隣同士。鍛えたあとの回復が早い', sat: 2, prod: 0.2 },
+  { a: 'lab', b: 'trapshop', name: '技術提携', desc: '研究室と罠工房が隣同士。研究と罠の開発がはかどる', sat: 1, prod: 0.2 },
+  { a: 'mine', b: 'trapshop', name: '直送資材', desc: '鉱山と罠工房が隣同士。採掘と工作の効率アップ', sat: 1, prod: 0.15 },
+  { a: 'bed', b: 'onsen', name: '寝湯', desc: '宿舎と温泉が隣同士。よく眠れて疲れが取れる', sat: 3, prod: 0.1 },
+  { a: 'treasury', b: 'prison', name: '鉄壁の守り', desc: '宝物庫と牢屋が隣同士。番人の目が光る', sat: 0, prod: 0.2 },
+  { a: 'bed', b: 'mine', name: '採掘の騒音', desc: '宿舎の隣が鉱山。うるさくて眠れない', sat: -4, prod: 0, bad: true },
+  { a: 'kitchen', b: 'prison', name: '臭い飯', desc: '食堂の隣が牢屋。客の評判が下がる', sat: -2, prod: -0.15, bad: true },
+  { a: 'lab', b: 'training', name: '集中できない', desc: '研究室の隣が訓練場。掛け声がうるさい', sat: -2, prod: -0.15, bad: true },
+];
