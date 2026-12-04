@@ -45,6 +45,7 @@ export interface DayLog {
   avgSat: number;
   raid?: 'win' | 'lose';
   lordHp?: number;
+  troubles: number; // その日のトラブル件数
 }
 
 export interface BotResult {
@@ -198,6 +199,7 @@ export function playGame(opts: BotOpts): BotResult {
     return rngState / 0x7fffffff;
   };
   let guard = 0;
+  let troublesBefore = 0;
   const reaction = new Map<number, number>();
   while (guard++ < 200) {
     if (st.phase === 'morning') {
@@ -262,7 +264,9 @@ export function playGame(opts: BotOpts): BotResult {
       avgSat: Math.round(sat),
       raid: raidResult,
       lordHp: raidResult ? Math.round(st.lordHp) : undefined,
+      troubles: st.stats.troublesSolved + st.stats.troublesMissed - troublesBefore,
     });
+    troublesBefore = st.stats.troublesSolved + st.stats.troublesMissed;
     if ((st.phase as string) === 'gameover') return { outcome: st.gameOver?.kind ?? 'defeat', day: st.day, logs, st };
     if (st.phase === 'settle') {
       handleEvents(st);

@@ -57,6 +57,7 @@ export const B = {
     [1500, 240],
   ] as [number, number][],
   CANDIDATE_REFRESH: 30,
+  TROUBLE_RATE: 1.7, // トラブル発生率の全体倍率（ドタバタ感の要）
 
   // 戦闘
   THUNDER_BASE: 60,

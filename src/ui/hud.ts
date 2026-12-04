@@ -1,0 +1,202 @@
+// 上のHUD：日付・時計・資源・速度。襲撃中は魔王の体力と魔力。
+import type { Speed } from '../game/game';
+import { B } from '../sim/balance';
+import { appetiteOf } from '../sim/monsters';
+import { fmtClock, todaysRaid } from '../sim/state';
+import { btn, fmt, h, ic, meter } from './dom';
+import type { UI } from './ui';
+
+type ResKey = 'gold' | 'food' | 'mat' | 'rep';
+
+const RES_HELP: Record<ResKey, string> = {
+  gold: 'ゴールド：建設・採用・給料に使う。マイナスが3日続くと差し押さえ',
+  food: '食料：魔物たちのごはん。足りないと満足度が下がる',
+  mat: '資材：建設・罠・修理に使う。鉱山で掘れる',
+  rep: '評判：高いほどお客さんと応募者が増える',
+};
+
+export class Hud {
+  el: HTMLElement;
+  private ui: UI;
+  private res = new Map<ResKey, { el: HTMLElement; val: HTMLElement; last: number; pend: number }>();
+  private flushT = 0;
+  private dayEl!: HTMLElement;
+  private clockEl!: HTMLElement;
+  private phaseEl!: HTMLElement;
+  private barEl!: HTMLElement;
+  private clockIc!: HTMLElement;
+  private hp: ReturnType<typeof meter> | null = null;
+  private mana: ReturnType<typeof meter> | null = null;
+  private speedBtns: HTMLButtonElement[] = [];
+  private phaseKey = '';
+
+  constructor(ui: UI) {
+    this.ui = ui;
+    this.el = h('header', { class: 'hud' });
+  }
+
+  rebuild(): void {
+    const st = this.ui.st;
+    if (!st) return;
+    this.phaseKey = st.phase;
+    this.res.clear();
+    this.speedBtns = [];
+    this.hp = null;
+    this.mana = null;
+    const g = this.ui.g;
+
+    this.dayEl = h('span', { class: 'd' });
+    const badge = h('div', { class: 'day-badge', title: '日目' }, this.dayEl, h('span', { class: 'of', text: `/${B.DAYS}日` }));
+    this.clockIc = h('span', { class: 'ic sm' });
+    this.clockEl = h('span');
+    this.phaseEl = h('span', { class: 'phase' });
+    this.barEl = h('i');
+    const clock = h('div', { class: 'clock' }, h('div', { class: 'clock-top' }, this.clockIc, this.clockEl, this.phaseEl), h('div', { class: 'daybar' }, this.barEl));
+    const left = h('div', { class: 'hud-left' }, badge, clock);
+
+    let center: HTMLElement;
+    if (st.phase === 'raid') {
+      this.hp = meter('hp');
+      this.mana = meter('mana');
+      center = h('div', { class: 'lordbars' }, h('div', { class: 'lordbar' }, ic('hp'), this.hp.el), h('div', { class: 'lordbar' }, ic('mana'), this.mana.el));
+    } else {
+      center = h('div', { class: 'res-row' });
+      for (const k of ['gold', 'food', 'mat', 'rep'] as ResKey[]) {
+        const val = h('span');
+        const el = h('div', { class: 'res', role: 'button', tabindex: '0', title: RES_HELP[k], onclick: () => this.ui.toast(RES_HELP[k], 'info') }, ic(k), val);
+        center.append(el);
+        this.res.set(k, { el, val, last: this.value(k), pend: 0 });
+      }
+    }
+
+    const right = h('div', { class: 'hud-right' });
+    if (st.phase === 'morning') {
+      const b = btn([ic('play', 'sm'), '営業開始'], () => g.startDay(), 'red small startbtn', { 'data-tut': 'start' });
+      right.append(b);
+    } else if (st.phase === 'day' || st.phase === 'raid' || st.phase === 'night') {
+      const sp = h('div', { class: 'speed', role: 'group', 'aria-label': '速度' });
+      const opts: [Speed, string, string][] = [
+        [0, 'pause', '一時停止'],
+        [1, 'play', '1倍速'],
+        [2, 'ff', '2倍速'],
+      ];
+      if (st.phase !== 'raid') opts.push([3, 'fff', '3倍速']);
+      for (const [s, icon, label] of opts) {
+        const b = h('button', { type: 'button', 'aria-label': label, title: label, onclick: () => g.setSpeed(s) }, ic(icon));
+        b.dataset.s = String(s);
+        sp.append(b);
+        this.speedBtns.push(b);
+      }
+      right.append(sp);
+    }
+    right.append(h('button', { class: 'iconbtn', type: 'button', 'aria-label': '全体を見る', title: '全体を見る (F)', onclick: () => g.r.cam.fit() }, ic('fit')));
+    right.append(h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'メニュー', title: 'メニュー', onclick: () => this.ui.dialogs.menu() }, ic('gear')));
+
+    this.el.replaceChildren(left, center, right);
+    this.update();
+  }
+
+  private value(k: ResKey): number {
+    const st = this.ui.st!;
+    return k === 'gold' ? st.gold : k === 'food' ? st.food : k === 'mat' ? st.mat : st.reputation;
+  }
+
+  goldPos(): { x: number; y: number } | null {
+    const r = this.res.get('gold');
+    if (!r) return null;
+    const ico = r.el.querySelector('.ic') as HTMLElement | null;
+    const b = (ico ?? r.el).getBoundingClientRect();
+    if (b.width === 0) return null;
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+  }
+
+  bump(k: ResKey): void {
+    const r = this.res.get(k);
+    if (!r) return;
+    r.el.classList.remove('bump');
+    void r.el.offsetWidth;
+    r.el.classList.add('bump');
+  }
+
+  tick(dt: number): void {
+    this.flushT += dt;
+  }
+
+  update(): void {
+    const st = this.ui.st;
+    if (!st) return;
+    if (st.phase !== this.phaseKey) {
+      this.rebuild();
+      return;
+    }
+    this.dayEl.textContent = `${st.day}日目`;
+    const raidToday = !!todaysRaid(st);
+    let label = '';
+    let prog = 0;
+    let icon = 'sun';
+    switch (st.phase) {
+      case 'morning':
+        label = raidToday ? '今夜 勇者襲来' : '朝礼';
+        prog = 0;
+        break;
+      case 'day':
+        label = raidToday ? (st.clock >= 16 * 60 ? 'まもなく襲来' : '18時 襲来') : '営業中';
+        prog = (st.clock - B.DAY_START) / (B.DAY_END - B.DAY_START);
+        break;
+      case 'raid':
+        label = '襲撃中';
+        prog = 1;
+        icon = 'raid';
+        break;
+      case 'night':
+      case 'settle':
+        label = '夜';
+        prog = 1;
+        icon = 'moon';
+        break;
+      default:
+        break;
+    }
+    this.clockEl.textContent = fmtClock(st.clock);
+    if (this.phaseEl.textContent !== label) this.phaseEl.textContent = label;
+    this.phaseEl.style.color = raidToday && (st.phase === 'day' || st.phase === 'morning') ? '#ff9a8a' : '';
+    if (this.clockIc.dataset.k !== icon) {
+      this.clockIc.dataset.k = icon;
+      this.clockIc.replaceChildren(ic(icon, 'sm'));
+    }
+    this.barEl.style.width = `${Math.max(0, Math.min(1, prog)) * 100}%`;
+
+    for (const b of this.speedBtns) b.classList.toggle('on', Number(b.dataset.s) === this.ui.g.speed);
+
+    if (this.hp && this.mana) {
+      this.hp.set(st.lordHp / st.lordHpMax, `${Math.ceil(st.lordHp)} / ${st.lordHpMax}`);
+      this.mana.set(st.mana / st.manaMax, `魔力 ${Math.floor(st.mana)}`);
+    }
+
+    // 資源
+    const flush = this.flushT > 0.7;
+    if (flush) this.flushT = 0;
+    const need = st.monsters.reduce((a, m) => a + appetiteOf(m), 0);
+    for (const [k, r] of this.res) {
+      const v = this.value(k);
+      const shown = k === 'rep' ? Math.round(v) : Math.floor(v);
+      const text = fmt(shown);
+      if (r.val.textContent !== text) r.val.textContent = text;
+      r.pend += v - r.last;
+      r.last = v;
+      if (flush && Math.abs(r.pend) >= (k === 'gold' ? 1 : 1.5)) {
+        // お金は飛んでくるコインでも表現するので、増えたときだけ小さく
+        const d = Math.round(r.pend);
+        if (d !== 0) {
+          const el = h('span', { class: `delta ${d > 0 ? 'plus' : 'minus'}`, text: d > 0 ? `+${fmt(d)}` : `−${fmt(-d)}` });
+          r.el.append(el);
+          window.setTimeout(() => el.remove(), 1100);
+          if (k !== 'gold') this.bump(k);
+        }
+        r.pend = 0;
+      } else if (flush) r.pend *= 0.5;
+      const warn = (k === 'gold' && v < 0) || (k === 'food' && v < need * 0.6 && st.monsters.length > 0);
+      r.el.classList.toggle('warn', warn);
+    }
+  }
+}

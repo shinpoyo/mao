@@ -44,7 +44,7 @@ export function createBaseState(seed: number, difficulty: Difficulty): GameState
     difficulty,
     day: 1,
     phase: 'morning',
-    clock: B.DAY_START,
+    clock: 7 * 60, // 朝礼は7時
     gold: B.START_GOLD,
     food: B.START_FOOD,
     mat: B.START_MAT,

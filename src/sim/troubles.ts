@@ -1,4 +1,5 @@
 // 魔物たちの問題行動。頭上に「！」が出て、時間内にタップすれば止められる。
+import { B } from './balance';
 import { FACILITIES } from './data/facilities';
 import { DIFFICULTY_MUL } from './data/heroes';
 import { emit } from './fx';
@@ -64,7 +65,12 @@ export function rollTroubles(st: GameState, m: Monster, dtMin: number): void {
   if (m.act !== 'work' && m.act !== 'idle' && m.act !== 'wander' && m.act !== 'guard') return;
   if (m.warpT > 0 || m.injured > 0) return;
   if (st.tutorial >= 0 && st.day === 1 && st.clock < 10 * 60) return; // チュートリアル序盤は控えめに
-  const mul = DIFFICULTY_MUL[st.difficulty].trouble * (st.day === 1 ? 0.6 : 1);
+  // チュートリアル中の初日は、昼前に必ずゴブリンが一度やらかす（トラブル対応を体験してもらう）
+  if (st.tutorial >= 0 && st.day === 1 && st.clock >= 10 * 60 + 40 && m.species === 'goblin' && st.stats.troublesSolved + st.stats.troublesMissed === 0 && st.troubles.length === 0) {
+    startTheft(st, m);
+    return;
+  }
+  const mul = B.TROUBLE_RATE * DIFFICULTY_MUL[st.difficulty].trouble * (st.day === 1 ? 0.6 : 1);
   const per = (perHour: number) => (perHour / 6) * mul; // 10分あたり
   const unsat = 1 - m.sat / 100;
   const room = roomOfMonster(st, m);
