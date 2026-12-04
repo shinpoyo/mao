@@ -84,7 +84,7 @@ function count(st: GameState, k: FacilityKey) {
   return st.rooms.filter((r) => r.kind === 'facility' && r.facility === k && r.floor < st.floorsOpen).length;
 }
 
-function planBuild(st: GameState): void {
+export function planBuild(st: GameState): void {
   const wantOrder: FacilityKey[] = [];
   const food = st.food;
   const need = st.monsters.reduce((a, m) => a + 2.5, 0);
@@ -124,7 +124,7 @@ function planBuild(st: GameState): void {
   if (fc && emptyRooms(st).length === 0 && st.gold > fc[0] + 250 && st.mat >= fc[1]) restoreFloor(st);
 }
 
-function planHire(st: GameState): void {
+export function planHire(st: GameState): void {
   const free = bedsTotal(st) - bedNeed(st);
   const slots = facilityRooms(st, undefined, false).reduce((a, r) => a + slotsOf(r) - workersOf(st, r.id).length, 0);
   const cands = [...st.candidates].sort((a, b) => {
@@ -141,7 +141,7 @@ function planHire(st: GameState): void {
   }
 }
 
-function planTraps(st: GameState): void {
+export function planTraps(st: GameState): void {
   if (facilityRooms(st, 'trapshop').length === 0) return;
   const pri: TrapKey[] = ['flame', 'rock', 'sticky', 'spike'];
   for (const r of st.rooms) {
@@ -158,7 +158,7 @@ function planTraps(st: GameState): void {
   rearmAll(st);
 }
 
-function planResearch(st: GameState): void {
+export function planResearch(st: GameState): void {
   if (st.researchCur) return;
   for (const k of RESEARCH_PRI) {
     if (researchAvailable(st, k)) {
@@ -169,7 +169,7 @@ function planResearch(st: GameState): void {
   for (const k of RESEARCH_ORDER) if (researchAvailable(st, k)) return void setResearch(st, k);
 }
 
-function handleEvents(st: GameState): void {
+export function handleEvents(st: GameState): void {
   while (st.events.length > 0) {
     const ev = st.events[0];
     const v = viewEvent(st, ev);

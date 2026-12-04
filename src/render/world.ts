@@ -1,0 +1,478 @@
+// 空・遠景の山・雲・地面などの背景。
+import { CASTLE_W, X_OUT } from '../sim/layout';
+import type { Camera } from './camera';
+import { circ, ell, hash, mix, rgba, seeded, shade } from './colors';
+
+type Sky3 = [string, string, string];
+
+const SKY_KEYS: [number, Sky3][] = [
+  [0, ['#070a1e', '#10163a', '#1f2550']],
+  [4.5, ['#0e1232', '#232858', '#3e3a6a']],
+  [6.2, ['#33427e', '#b0719a', '#ffae7a']],
+  [7.6, ['#4f8fd6', '#86bdec', '#d6ecf6']],
+  [12, ['#3f8ee2', '#74b2ee', '#c6e4f8']],
+  [15.8, ['#4f83cc', '#94acdc', '#efd7b2']],
+  [17.3, ['#3f4d98', '#c77e86', '#ffae5c']],
+  [18.4, ['#23245e', '#9a3f66', '#ff7242']],
+  [19.6, ['#151640', '#3e2556', '#7d3f62']],
+  [21, ['#0b0e2a', '#171a3e', '#272a52']],
+  [24, ['#070a1e', '#10163a', '#1f2550']],
+];
+
+export const RAID_SKY: Sky3 = ['#1a0820', '#6e1834', '#f0503a'];
+
+export interface Atmos {
+  hour: number;
+  sky: Sky3;
+  /** 0=昼 1=真夜中。夜の暗さ */
+  night: number;
+  raid: boolean;
+  /** 地平線の色（山や霞の色合わせ用） */
+  horizon: string;
+}
+
+export function skyAt(hour: number): Sky3 {
+  const h = ((hour % 24) + 24) % 24;
+  for (let i = 1; i < SKY_KEYS.length; i++) {
+    const [h1, c1] = SKY_KEYS[i];
+    const [h0, c0] = SKY_KEYS[i - 1];
+    if (h <= h1) {
+      const t = (h - h0) / (h1 - h0);
+      return [mix(c0[0], c1[0], t), mix(c0[1], c1[1], t), mix(c0[2], c1[2], t)];
+    }
+  }
+  return SKY_KEYS[0][1];
+}
+
+export function nightness(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  if (h >= 7.5 && h <= 16.5) return 0;
+  if (h > 16.5 && h < 20.5) return (h - 16.5) / 4;
+  if (h >= 20.5 || h < 4.5) return 1;
+  return 1 - (h - 4.5) / 3;
+}
+
+export function makeAtmos(hour: number, raid: boolean): Atmos {
+  const sky = raid ? RAID_SKY : skyAt(hour);
+  return { hour, sky, night: raid ? 0.55 : nightness(hour), raid, horizon: sky[2] };
+}
+
+// ---------------------------------------------------------------- 星（画面空間）
+const STARS: { x: number; y: number; r: number; tw: number }[] = [];
+{
+  const r = seeded(77);
+  for (let i = 0; i < 140; i++) STARS.push({ x: r(), y: r() * 0.75, r: 0.4 + r() * 1.3, tw: r() * 6 });
+}
+
+export function drawSky(ctx: CanvasRenderingContext2D, w: number, h: number, at: Atmos, t: number, cam: Camera): void {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, at.sky[0]);
+  g.addColorStop(0.55, at.sky[1]);
+  g.addColorStop(1, at.sky[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  // 星
+  const starA = Math.max(0, at.night - 0.25) / 0.75;
+  if (starA > 0.01) {
+    const ox = -cam.x * 0.02;
+    for (const s of STARS) {
+      const tw = 0.55 + 0.45 * Math.sin(t * 2 + s.tw);
+      ctx.globalAlpha = starA * tw;
+      ctx.fillStyle = '#fff8e0';
+      const sx = (((s.x * w * 1.2 + ox) % (w * 1.2)) + w * 1.2) % (w * 1.2) - w * 0.1;
+      ctx.fillRect(sx, s.y * h, s.r * 1.4, s.r * 1.4);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // 太陽・月
+  const hr = at.hour;
+  if (at.raid) {
+    const sx = w * 0.18;
+    const sy = h * 0.62;
+    const r = Math.min(w, h) * 0.11;
+    const gg = ctx.createRadialGradient(sx, sy, r * 0.3, sx, sy, r * 3.2);
+    gg.addColorStop(0, 'rgba(255,190,120,0.75)');
+    gg.addColorStop(1, 'rgba(255,90,60,0)');
+    ctx.fillStyle = gg;
+    ctx.fillRect(0, 0, w, h);
+    circ(ctx, sx, sy, r);
+    ctx.fillStyle = '#ff9a5a';
+    ctx.fill();
+  } else if (hr >= 5.5 && hr <= 19) {
+    const p = (hr - 5.5) / 13.5;
+    const sx = w * (0.08 + p * 0.84);
+    const sy = h * (0.68 - Math.sin(p * Math.PI) * 0.55);
+    const r = Math.min(w, h) * 0.06;
+    const warm = 1 - Math.sin(p * Math.PI);
+    const col = mix('#fff6c8', '#ff9050', warm);
+    const gg = ctx.createRadialGradient(sx, sy, r * 0.2, sx, sy, r * 4);
+    gg.addColorStop(0, rgba(col, 0.6));
+    gg.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = gg;
+    circ(ctx, sx, sy, r * 4);
+    ctx.fill();
+    circ(ctx, sx, sy, r);
+    ctx.fillStyle = col;
+    ctx.fill();
+  }
+  if (at.night > 0.35 && !at.raid) {
+    const sx = w * 0.82;
+    const sy = h * 0.16;
+    const r = Math.min(w, h) * 0.055;
+    ctx.globalAlpha = Math.min(1, (at.night - 0.35) * 2);
+    const gg = ctx.createRadialGradient(sx, sy, r * 0.5, sx, sy, r * 4);
+    gg.addColorStop(0, 'rgba(255,248,220,0.35)');
+    gg.addColorStop(1, 'rgba(255,248,220,0)');
+    ctx.fillStyle = gg;
+    circ(ctx, sx, sy, r * 4);
+    ctx.fill();
+    const mc = moonImage(r);
+    ctx.drawImage(mc, sx - mc.width / 4, sy - mc.height / 4, mc.width / 2, mc.height / 2);
+    ctx.globalAlpha = 1;
+  }
+}
+
+let moonCache: { r: number; c: HTMLCanvasElement } | null = null;
+/** 三日月（欠けは透明に抜く）を2倍解像度でキャッシュ */
+function moonImage(r: number): HTMLCanvasElement {
+  const rr0 = Math.max(4, Math.round(r));
+  if (moonCache && moonCache.r === rr0) return moonCache.c;
+  const c = document.createElement('canvas');
+  const size = Math.ceil(rr0 * 2 + 6) * 2;
+  c.width = size;
+  c.height = size;
+  const g = c.getContext('2d')!;
+  g.scale(2, 2);
+  const cx = size / 4;
+  const cy = size / 4;
+  circ(g, cx, cy, rr0);
+  g.fillStyle = '#fff4d6';
+  g.fill();
+  g.fillStyle = 'rgba(220,200,160,0.5)';
+  circ(g, cx - rr0 * 0.45, cy + rr0 * 0.25, rr0 * 0.16);
+  g.fill();
+  circ(g, cx - rr0 * 0.2, cy + rr0 * 0.55, rr0 * 0.1);
+  g.fill();
+  g.globalCompositeOperation = 'destination-out';
+  circ(g, cx + rr0 * 0.48, cy - rr0 * 0.22, rr0 * 0.9);
+  g.fill();
+  moonCache = { r: rr0, c };
+  return c;
+}
+
+// ---------------------------------------------------------------- 山並み（ワールド空間・視差あり）
+interface Ridge {
+  pts: number[];
+  x0: number;
+  step: number;
+  base: number;
+  k: number;
+}
+
+function makeRidge(seed: number, base: number, amp: number, step: number, k: number, rough: number): Ridge {
+  const r = seeded(seed);
+  const x0 = -3600;
+  const n = Math.ceil(8000 / step);
+  const pts: number[] = [];
+  let v = 0;
+  let dv = 0;
+  for (let i = 0; i <= n; i++) {
+    dv += (r() - 0.5) * rough;
+    dv *= 0.86;
+    v += dv;
+    v *= 0.97;
+    pts.push(v * amp + Math.sin(i * 0.11 + seed) * amp * 0.6);
+  }
+  return { pts, x0, step, base, k };
+}
+
+const RIDGES = [makeRidge(11, -300, 110, 60, 0.18, 1.2), makeRidge(23, -170, 80, 45, 0.35, 1.4), makeRidge(37, -60, 50, 34, 0.6, 1.6)];
+
+/** 視差レイヤーの変換を適用 */
+function parallax(ctx: CanvasRenderingContext2D, cam: Camera, k: number, dpr: number): void {
+  const ox = (cam.x - CASTLE_W / 2) * (1 - k);
+  const oy = (cam.y + 400) * (1 - k) * 0.6;
+  const z = cam.zoom;
+  ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * ((ox - cam.x) * z + cam.cx() + cam.shakeX), dpr * ((oy - cam.y) * z + cam.cy() + cam.shakeY));
+}
+
+export function drawMountains(ctx: CanvasRenderingContext2D, cam: Camera, at: Atmos, dpr: number): void {
+  const tints = [0.62, 0.45, 0.28];
+  const dark = at.raid ? '#2a0f22' : mix('#1e1830', '#2a3050', 1 - at.night);
+  RIDGES.forEach((rg, i) => {
+    parallax(ctx, cam, rg.k, dpr);
+    const col = mix(dark, at.horizon, tints[i] * (at.night > 0.7 ? 0.35 : 1));
+    ctx.beginPath();
+    ctx.moveTo(rg.x0, 2000);
+    for (let j = 0; j < rg.pts.length; j++) ctx.lineTo(rg.x0 + j * rg.step, rg.base + rg.pts[j]);
+    ctx.lineTo(rg.x0 + rg.pts.length * rg.step, 2000);
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.fill();
+    // 遠景の小さな城や木
+    if (i === 2) {
+      ctx.fillStyle = shade(col, -0.12);
+      for (let j = 0; j < rg.pts.length; j += 3) {
+        const hx = hash(j * 13 + 5);
+        if (hx > 0.55) continue;
+        const tx = rg.x0 + j * rg.step;
+        const ty = rg.base + rg.pts[j];
+        const th = 18 + hx * 30;
+        ctx.beginPath();
+        ctx.moveTo(tx - 7, ty + 4);
+        ctx.lineTo(tx, ty - th);
+        ctx.lineTo(tx + 7, ty + 4);
+        ctx.fill();
+      }
+    }
+  });
+}
+
+// ---------------------------------------------------------------- 雲
+const CLOUDS: { x: number; y: number; s: number; sp: number }[] = [];
+{
+  const r = seeded(5);
+  for (let i = 0; i < 9; i++) CLOUDS.push({ x: -2400 + r() * 5600, y: -1250 + r() * 700, s: 0.7 + r() * 1.1, sp: 4 + r() * 8 });
+}
+
+export function drawClouds(ctx: CanvasRenderingContext2D, cam: Camera, at: Atmos, t: number, dpr: number): void {
+  parallax(ctx, cam, 0.12, dpr);
+  const base = at.raid ? '#6a2a40' : mix('#ffffff', '#3a3a6a', at.night * 0.85);
+  const shadeCol = at.raid ? '#3a1028' : mix('#c8d4ec', '#24264a', at.night * 0.85);
+  for (const c of CLOUDS) {
+    const x = ((c.x + t * c.sp + 3000) % 6000) - 3000;
+    ctx.save();
+    ctx.translate(x, c.y);
+    ctx.scale(c.s, c.s);
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = shadeCol;
+    for (const [cx, cy, r] of [
+      [-40, 8, 26],
+      [0, 0, 36],
+      [44, 6, 28],
+      [80, 12, 20],
+    ]) {
+      circ(ctx, cx, cy + 6, r);
+      ctx.fill();
+    }
+    ctx.fillStyle = base;
+    for (const [cx, cy, r] of [
+      [-40, 4, 24],
+      [0, -6, 34],
+      [44, 2, 26],
+      [80, 8, 18],
+    ]) {
+      circ(ctx, cx, cy, r);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------- 地面（ワールド空間）
+const TREES: { x: number; s: number; v: number }[] = [];
+{
+  const r = seeded(91);
+  for (let i = 0; i < 26; i++) {
+    const x = -1500 + r() * 3600;
+    if (x > -380 && x < 880) continue;
+    TREES.push({ x, s: 0.7 + r() * 0.7, v: r() });
+  }
+}
+const GRAVES = [900, 955, 1015, 1075, 1150];
+
+export function drawGround(ctx: CanvasRenderingContext2D, at: Atmos, t: number): void {
+  const night = at.night;
+  const grass = at.raid ? '#3a4a2a' : mix('#6aa84a', '#24402e', night);
+  const grassDark = shade(grass, -0.25);
+  const soil = at.raid ? '#3a2a24' : mix('#7a5a3a', '#2e2430', night);
+  // 地面の帯
+  ctx.fillStyle = soil;
+  ctx.fillRect(-4000, 8, 8000, 3000);
+  const g = ctx.createLinearGradient(0, 0, 0, 260);
+  g.addColorStop(0, rgba(soil, 0));
+  g.addColorStop(1, 'rgba(20,10,30,0.55)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-4000, 8, 8000, 400);
+  // 草の縁
+  ctx.fillStyle = grass;
+  ctx.beginPath();
+  ctx.moveTo(-4000, 14);
+  for (let x = -4000; x <= 4000; x += 40) ctx.lineTo(x, 2 + Math.sin(x * 0.03) * 2 + (hash(x) - 0.5) * 3);
+  ctx.lineTo(4000, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = grassDark;
+  ctx.fillRect(-4000, 10, 8000, 5);
+  // 土の中の石
+  for (let i = 0; i < 70; i++) {
+    const x = -1800 + hash(i * 7) * 3600;
+    const y = 40 + hash(i * 11) * 300;
+    ctx.fillStyle = shade(soil, -0.15 - hash(i) * 0.15);
+    ell(ctx, x, y, 8 + hash(i * 3) * 14, 5 + hash(i * 5) * 7);
+    ctx.fill();
+  }
+  // 骨（魔界の地層）
+  ctx.strokeStyle = mix('#d8cfc0', soil, 0.4 + night * 0.4);
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 10; i++) {
+    const x = -1500 + hash(i * 31) * 3000;
+    const y = 90 + hash(i * 17) * 200;
+    const a = hash(i * 19) * Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(x - Math.cos(a) * 9, y - Math.sin(a) * 9);
+    ctx.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9);
+    ctx.stroke();
+  }
+  // 道
+  const road = at.raid ? '#5a4a3a' : mix('#c9a878', '#4a3e48', night);
+  ctx.fillStyle = road;
+  ctx.beginPath();
+  ctx.moveTo(X_OUT - 900, 4);
+  ctx.lineTo(-20, 4);
+  ctx.lineTo(-20, 12);
+  ctx.lineTo(X_OUT - 900, 12);
+  ctx.closePath();
+  ctx.fill();
+  // 木
+  for (const tr of TREES) drawTree(ctx, tr.x, 6, tr.s, tr.v, at, t);
+  // 墓地（右側）
+  for (let i = 0; i < GRAVES.length; i++) {
+    const x = GRAVES[i];
+    const hgt = 22 + hash(i * 3) * 10;
+    ctx.fillStyle = mix('#8a8698', '#3a3848', night);
+    ctx.beginPath();
+    ctx.moveTo(x - 9, 6);
+    ctx.lineTo(x - 9, 6 - hgt + 8);
+    ctx.arc(x, 6 - hgt + 8, 9, Math.PI, 0);
+    ctx.lineTo(x + 9, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(42,29,46,0.8)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(42,29,46,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 6 - hgt + 4);
+    ctx.lineTo(x, 6 - hgt + 14);
+    ctx.moveTo(x - 4, 6 - hgt + 8);
+    ctx.lineTo(x + 4, 6 - hgt + 8);
+    ctx.stroke();
+  }
+  // 立て札
+  drawSign(ctx, -230, 6, at);
+  // 街灯（提灯）
+  for (const lx of [-120, -300]) drawLamp(ctx, lx, 6, at, t);
+}
+
+function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, v: number, at: Atmos, t: number): void {
+  const night = at.night;
+  const dead = v > 0.6;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  const trunk = mix('#5a3a2a', '#1e1622', night);
+  ctx.fillStyle = trunk;
+  ctx.strokeStyle = 'rgba(30,20,35,0.85)';
+  ctx.lineWidth = 2;
+  if (dead) {
+    // 枯れ木
+    ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(-3, -50);
+    ctx.lineTo(-16, -72);
+    ctx.lineTo(-12, -74);
+    ctx.lineTo(-1, -58);
+    ctx.lineTo(2, -86);
+    ctx.lineTo(6, -85);
+    ctx.lineTo(4, -60);
+    ctx.lineTo(16, -70);
+    ctx.lineTo(18, -66);
+    ctx.lineTo(5, -48);
+    ctx.lineTo(5, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.roundRect(-5, -40, 10, 40, 3);
+    ctx.fill();
+    ctx.stroke();
+    const leaf = at.raid ? '#3a3a24' : mix(v > 0.3 ? '#4a8a4a' : '#5a7a3a', '#1a2a26', night);
+    const sway = Math.sin(t * 1.2 + v * 9) * 1.5;
+    for (const [cx, cy, r] of [
+      [0, -62, 26],
+      [-16, -46, 20],
+      [16, -46, 20],
+      [0, -84, 18],
+    ]) {
+      circ(ctx, cx + sway * (cy < -60 ? 1 : 0.5), cy, r);
+      ctx.fillStyle = leaf;
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = shade(leaf, 0.15);
+    circ(ctx, -6 + sway, -70, 9);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSign(ctx: CanvasRenderingContext2D, x: number, y: number, at: Atmos): void {
+  const wood = mix('#a0703a', '#3a2a2a', at.night * 0.8);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = wood;
+  ctx.strokeStyle = 'rgba(30,20,35,0.9)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(-3, -54, 6, 54, 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-34, -60);
+  ctx.lineTo(28, -60);
+  ctx.lineTo(40, -48);
+  ctx.lineTo(28, -36);
+  ctx.lineTo(-34, -36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = mix('#fff4dc', '#c8b8a8', at.night * 0.6);
+  ctx.font = 'bold 13px "M PLUS Rounded 1c", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('魔王城 →', 0, -47.5);
+  ctx.restore();
+}
+
+function drawLamp(ctx: CanvasRenderingContext2D, x: number, y: number, at: Atmos, t: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = mix('#4a3a4a', '#1e1622', at.night);
+  ctx.strokeStyle = 'rgba(30,20,35,0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-2, -60, 4, 60, 1);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -60);
+  ctx.quadraticCurveTo(14, -66, 16, -58);
+  ctx.stroke();
+  const glow = 0.6 + Math.sin(t * 7 + x) * 0.06;
+  ell(ctx, 16, -50, 7, 9);
+  ctx.fillStyle = mix('#c0303a', '#ff8a5a', at.night * glow);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** 背景の灯り（ライティング用） */
+export const OUTDOOR_LIGHTS: { x: number; y: number; r: number }[] = [
+  { x: -104, y: -44, r: 70 },
+  { x: -284, y: -44, r: 70 },
+];
