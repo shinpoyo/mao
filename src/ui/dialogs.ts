@@ -327,13 +327,6 @@ export class Dialogs {
       input.addEventListener('change', () => g.saveMetaNow());
       return h('label', { class: 'col', for: id, style: 'gap:2px' }, h('span', { class: 'h4', text: label }), input);
     };
-    const mute = h('input', { id: 'mute', type: 'checkbox', style: 'width:22px;height:22px;accent-color:#e0413f' }) as HTMLInputElement;
-    mute.checked = !!meta.muted;
-    mute.addEventListener('change', () => {
-      meta.muted = mute.checked;
-      g.audio.setVolumes(meta.bgm ?? 0.55, meta.se ?? 0.8, !!meta.muted);
-      g.saveMetaNow();
-    });
     const hold = h('input', { id: 'hold', type: 'checkbox', style: 'width:22px;height:22px;flex:none;margin-top:2px;accent-color:#e0413f' }) as HTMLInputElement;
     hold.checked = meta.pauseOnSheet ?? true;
     hold.addEventListener('change', () => {
@@ -348,7 +341,7 @@ export class Dialogs {
       closeX: true,
       icon: ic('gear', 'lg'),
       body: [
-        h('div', { class: 'card flat col', style: 'gap:10px' }, vol('BGM の音量', 'bgm', 0.55), vol('効果音の音量', 'se', 0.8), h('label', { class: 'row', for: 'mute' }, mute, h('span', { class: 'h4', text: '音を消す' })), h('label', { class: 'row', for: 'labels' }, labels, h('span', { class: 'h4', text: '部屋の名前を表示' })), h('label', { class: 'row top', for: 'hold' }, hold, h('span', { class: 'col', style: 'gap:2px' }, h('span', { class: 'h4', text: 'パネルを開いている間は時間を止める' }), h('span', { class: 'tiny muted', text: '施設・魔物・求人などの画面を開くと、閉じるまで時計が止まります' })))),
+        h('div', { class: 'card flat col', style: 'gap:10px' }, vol('BGM の音量', 'bgm', 0.55), vol('効果音の音量', 'se', 0.8), h('label', { class: 'row', for: 'labels' }, labels, h('span', { class: 'h4', text: '部屋の名前を表示' })), h('label', { class: 'row top', for: 'hold' }, hold, h('span', { class: 'col', style: 'gap:2px' }, h('span', { class: 'h4', text: 'パネルを開いている間は時間を止める' }), h('span', { class: 'tiny muted', text: '施設・魔物・求人などの画面を開くと、閉じるまで時計が止まります' })))),
         h('div', { class: 'col' }, btn([ic('help', 'sm'), 'あそびかた'], () => this.help(), 'wide'), btn([ic('log', 'sm'), 'できごとの記録'], () => this.log(), 'wide')),
         h('div', { class: 'small muted', text: 'セーブは毎朝自動で行われます。キーボード：スペース＝一時停止／営業開始、1〜3＝速度、F＝全体表示、Esc＝閉じる' }),
       ],

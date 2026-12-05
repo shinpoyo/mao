@@ -2023,3 +2023,10 @@ img {
 .ledger tr.total + tr td {
   padding-top: 14px;
 }
+/* HUD の音ボタン：暗い背景でも波線・×印が見えるように明るい色に */
+.mutebtn .ic path + path {
+  stroke: #fff6e0;
+}
+.mutebtn.off .ic path + path {
+  stroke: #ff9a8a;
+}

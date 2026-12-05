@@ -29,6 +29,7 @@ export class Hud {
   private mana: ReturnType<typeof meter> | null = null;
   private speedBtns: HTMLButtonElement[] = [];
   private phaseKey = '';
+  private muteBtn: HTMLButtonElement | null = null;
 
   constructor(ui: UI) {
     this.ui = ui;
@@ -89,11 +90,36 @@ export class Hud {
       }
       right.append(sp);
     }
+    this.muteBtn = h('button', { class: 'iconbtn mutebtn', type: 'button', onclick: () => this.toggleMute() }) as HTMLButtonElement;
+    this.paintMute();
+    right.append(this.muteBtn);
     right.append(h('button', { class: 'iconbtn', type: 'button', 'aria-label': '全体を見る', title: '全体を見る (F)', onclick: () => g.r.cam.fit() }, ic('fit')));
     right.append(h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'メニュー', title: 'メニュー', onclick: () => this.ui.dialogs.menu() }, ic('gear')));
 
     this.el.replaceChildren(left, center, right);
     this.update();
+  }
+
+  /** 音のオン／オフ（音量はメニューで調整） */
+  private toggleMute(): void {
+    const g = this.ui.g;
+    g.meta.muted = !g.meta.muted;
+    g.audio.setVolumes(g.meta.bgm ?? 0.55, g.meta.se ?? 0.8, !!g.meta.muted);
+    g.saveMetaNow();
+    this.paintMute();
+    if (!g.meta.muted) g.audio.sfx('coin');
+  }
+
+  private paintMute(): void {
+    const b = this.muteBtn;
+    if (!b) return;
+    const muted = !!this.ui.g.meta.muted;
+    const label = muted ? '音を出す' : '音を消す';
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', String(muted));
+    b.title = label;
+    b.classList.toggle('off', muted);
+    b.replaceChildren(ic(muted ? 'mute' : 'sound'));
   }
 
   private value(k: ResKey): number {
