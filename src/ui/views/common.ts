@@ -9,7 +9,7 @@ import { h, ic, meter } from '../dom';
 import { monsterFace } from '../portraits';
 
 export function roomName(st: GameState, id: number): string {
-  if (id < 0) return '玉座の間';
+  if (id < 0) return '源泉の間';
   const r = roomById(st, id);
   if (!r) return '?';
   const name = r.kind === 'facility' && r.facility ? FACILITIES[r.facility].name : r.kind === 'rubble' ? '瓦礫' : '空き部屋';

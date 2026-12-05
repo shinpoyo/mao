@@ -46,7 +46,7 @@ export class TrapsView extends View {
           h('div', { class: 'row between' }, h('span', { class: 'h3', text: days === 0 ? '今夜、勇者が来ます！' : `次の襲撃：${nr.day}日目（あと${days}日）` }), nr.boss ? h('span', { class: 'chip bad', text: nr.final ? '最終決戦' : 'ボス' }) : null),
           h('div', { class: 'small', style: 'font-weight:800', text: `「${nr.title}」` }),
           party,
-          h('div', { class: 'tiny muted', style: 'font-weight:700', text: '勇者は1階の門から入り、各階の部屋を通って最上階の玉座を目指します。盗賊は罠を解除することがあります。' }),
+          h('div', { class: 'tiny muted', style: 'font-weight:700', text: '勇者は1階の門から入り、各階の部屋を通って最上階の源泉を目指します。盗賊は罠を解除することがあります。' }),
         ),
       );
     }
@@ -101,7 +101,7 @@ export class TrapsView extends View {
       }
     }
     const throneGuards = st.monsters.filter((m) => m.job.kind === 'guard' && m.job.room === -1).length;
-    list.append(h('div', { class: 'card flat row' }, ic('crown'), h('span', { class: 'grow h4', text: '玉座の間（魔王様）' }), h('span', { class: 'chip', text: `警備 ${throneGuards}体` })));
+    list.append(h('div', { class: 'card flat row' }, ic('crown'), h('span', { class: 'grow h4', text: '源泉の間（支配人）' }), h('span', { class: 'chip', text: `警備 ${throneGuards}体` })));
     this.root.append(list);
   }
 }

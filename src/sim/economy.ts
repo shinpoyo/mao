@@ -200,7 +200,7 @@ export function settle(st: GameState): DayReport {
 
   // 維持費
   const built = facilityRooms(st).length;
-  if (built > 0) addGold(st, -built * B.UPKEEP_PER_ROOM, '城の維持費');
+  if (built > 0) addGold(st, -built * B.UPKEEP_PER_ROOM, '旅館の維持費');
 
   // 魔物の満足度・忠誠度
   const kitchens = facilityRooms(st, 'kitchen').length > 0;

@@ -306,7 +306,7 @@ function startTheft(st: GameState, m: Monster): void {
   }
   startTrouble(st, 'theft', m, { amount, res });
   m.act = 'trouble';
-  // こっそり城門の方へ向かう
+  // こっそり玄関の方へ向かう
   m.tFloor = m.floor;
   m.tx = 30;
   logMsg(st, `${m.name}が${res === 'gold' ? `${amount}G` : `資材${amount}`}を袋に詰めてこっそり移動中…`, 'warn');
@@ -412,7 +412,7 @@ function expire(st: GameState, t: Trouble, m: Monster): void {
         logMsg(st, `${m.name}が食料庫の中身を隠した！ 食料-${t.amount}`, 'bad');
       } else if (t.res === 'gold') {
         addGold(st, -t.amount, 'インプのいたずら');
-        logMsg(st, `${m.name}が城の金庫で賭け事をした… ${t.amount}G 消えた`, 'bad');
+        logMsg(st, `${m.name}が旅館の金庫で賭け事をした… ${t.amount}G 消えた`, 'bad');
       } else {
         const r = roomOfMonster(st, m);
         if (r) r.dirt = clamp(r.dirt + 60, 0, 100);

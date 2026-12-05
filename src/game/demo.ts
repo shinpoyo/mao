@@ -1,4 +1,4 @@
-// タイトル画面の背景：にぎやかに営業中の魔王城（見るだけ・セーブしない）
+// タイトル画面の背景：にぎやかに営業中の旅館（見るだけ・セーブしない）
 import { autoAssign } from '../sim/commands';
 import { assignBeds, createMonster } from '../sim/monsters';
 import { newGame, startDay, step } from '../sim/sim';
@@ -7,11 +7,11 @@ import type { FacilityKey, GameState, SpeciesKey } from '../sim/types';
 
 // 1F から順に、左の部屋から
 const PLAN: FacilityKey[][] = [
-  ['bed', 'kitchen', 'onsen', 'farm'],
+  ['bed', 'kitchen', 'onsen', 'guestroom'],
   ['bed', 'kitchen', 'library', 'mine'],
   ['lab', 'casino', 'haunted', 'farm'],
   ['watchtower', 'kitchen', 'alchemy', 'graveyard'],
-  ['prison', 'onsen', 'casino', 'bed'],
+  ['prison', 'onsen', 'guestroom', 'bed'],
 ];
 
 const CREW: SpeciesKey[] = [

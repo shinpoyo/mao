@@ -37,6 +37,7 @@ const A = (o: Partial<Record<FacilityKey, number>>): Record<FacilityKey, number>
   library: 1,
   watchtower: 1,
   alchemy: 1,
+  guestroom: 1,
   ...o,
 });
 
@@ -44,7 +45,7 @@ export const SPECIES: Record<SpeciesKey, SpeciesDef> = {
   slime: {
     key: 'slime',
     name: 'スライム',
-    desc: '安くて素直な城の基礎労働力。水場が大好き。',
+    desc: '安くて素直な旅館の基礎労働力。水場が大好き。',
     strength: '単純作業・温泉',
     problem: '満足していると勝手に分裂して増える',
     hp: 40,
@@ -65,7 +66,7 @@ export const SPECIES: Record<SpeciesKey, SpeciesDef> = {
     name: 'ゴブリン',
     desc: '手先が器用な職人肌。運搬も工作もお手のもの。',
     strength: '鉱山・罠工房',
-    problem: '城の備品やお金をこっそり盗む',
+    problem: '旅館の備品やお金をこっそり盗む',
     hp: 55,
     work: 9,
     power: 7,
@@ -139,7 +140,7 @@ export const SPECIES: Record<SpeciesKey, SpeciesDef> = {
   dragon: {
     key: 'dragon',
     name: 'ドラゴン',
-    desc: '圧倒的な戦闘力を誇る城の守護神。ただし金がかかる。',
+    desc: '圧倒的な戦闘力を誇る旅館の守護神。ただし金がかかる。',
     strength: '戦闘・訓練・宝物庫',
     problem: '食費が高く、待遇に不満を持ちやすい',
     hp: 230,
@@ -158,7 +159,7 @@ export const SPECIES: Record<SpeciesKey, SpeciesDef> = {
   gargoyle: {
     key: 'gargoyle',
     name: 'ガーゴイル',
-    desc: '城の屋根から降りてきた石の番兵。どんな攻撃もカチカチの体で受け止める。',
+    desc: '旅館の屋根から降りてきた石の番兵。どんな攻撃もカチカチの体で受け止める。',
     strength: '警備・牢屋・宝物庫（打たれ強い）',
     problem: '気を抜くと石像に戻って固まってしまう',
     hp: 165,
@@ -210,12 +211,12 @@ export const SPECIES: Record<SpeciesKey, SpeciesDef> = {
     size: 0.86,
     atkInterval: 0.8,
     repReq: 15,
-    affinity: A({ onsen: 1.55, kitchen: 1.45, treasury: 0.9, lab: 0.9, farm: 0.7, mine: 0.5, trapshop: 0.6, training: 0.9 }),
+    affinity: A({ guestroom: 1.4, onsen: 1.55, kitchen: 1.45, treasury: 0.9, lab: 0.9, farm: 0.7, mine: 0.5, trapshop: 0.6, training: 0.9 }),
   },
   ghost: {
     key: 'ghost',
     name: 'ゴースト',
-    desc: '城にずっと住みついている幽霊。壁をすり抜けてどこへでもすぐ行ける。ごはんはいらない。',
+    desc: '旅館にずっと住みついている幽霊。壁をすり抜けてどこへでもすぐ行ける。ごはんはいらない。',
     strength: 'お化け屋敷・墓地（食事がいらない・攻撃がすり抜ける）',
     problem: '気まぐれに姿を消して、仕事場からいなくなる',
     hp: 45,
@@ -324,7 +325,7 @@ export const SPECIES: Record<SpeciesKey, SpeciesDef> = {
     size: 0.95,
     atkInterval: 1.0,
     repReq: 30,
-    affinity: A({ casino: 1.5, kitchen: 1.3, onsen: 1.3, haunted: 1.1, library: 1.1, mine: 0.4, farm: 0.5, trapshop: 0.5, training: 0.8, alchemy: 0.9 }),
+    affinity: A({ guestroom: 1.3, casino: 1.5, kitchen: 1.3, onsen: 1.3, haunted: 1.1, library: 1.1, mine: 0.4, farm: 0.5, trapshop: 0.5, training: 0.8, alchemy: 0.9 }),
   },
 };
 

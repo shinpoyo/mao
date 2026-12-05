@@ -1,4 +1,4 @@
-// 城の構造：塔（階段・転移陣）、玉座の間、床スラブ、外壁、屋根。静的部分はキャッシュする。
+// 旅館の構造：塔（階段・転移陣）、源泉の間、床スラブ、外壁、屋根。静的部分はキャッシュする。
 import {
   CASTLE_W,
   COLS,
@@ -52,7 +52,7 @@ function blockWall(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   }
 }
 
-// ---------------------------------------------------------------- 奥（塔の内部・玉座の間）
+// ---------------------------------------------------------------- 奥（塔の内部・源泉の間）
 export function paintBack(ctx: CanvasRenderingContext2D): void {
   // 塔の内壁
   for (const tx of [0, CASTLE_W - TOWER_W]) {
@@ -73,7 +73,7 @@ export function paintBack(ctx: CanvasRenderingContext2D): void {
   for (const tower of ['L', 'R'] as const) {
     for (let f = 0; f < THRONE_FLOOR; f++) stairFlight(ctx, tower, f);
   }
-  // 玉座の間
+  // 源泉の間
   paintThroneRoom(ctx);
 }
 
@@ -171,12 +171,12 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
     ctx.lineTo(bx, y0 + 104);
     ctx.lineTo(bx - 20, y0 + 92);
     ctx.closePath();
-    ctx.fillStyle = '#9a1f34';
+    ctx.fillStyle = '#2a3a6a';
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.strokeStyle = '#e8b64a';
+    ctx.strokeStyle = '#e8e0c8';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(bx - 16, y0 + 16);
@@ -185,7 +185,11 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
     ctx.lineTo(bx + 16, y0 + 89);
     ctx.lineTo(bx + 16, y0 + 16);
     ctx.stroke();
-    emblem(ctx, bx, y0 + 52, 11, '#e8b64a');
+    ctx.fillStyle = '#f4ecd8';
+    ctx.font = 'bold 26px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('湯', bx, y0 + 54);
     ctx.fillStyle = '#5a3a2a';
     ctx.fillRect(bx - 24, y0 + 9, 48, 4);
   }
@@ -214,7 +218,11 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = '#ffd447';
   ctx.fill();
   ctx.stroke();
-  emblem(ctx, wx, wy, 8, '#2a1d2e');
+  ctx.fillStyle = '#2a1d2e';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('♨', wx, wy + 1);
   // カーテン
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -237,11 +245,11 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
     ctx.fillRect(x0 + i * 20, y1 - 12, 20.5, 12);
   }
   // 赤じゅうたん
-  ctx.fillStyle = '#a01f34';
+  ctx.fillStyle = '#8a3a2a';
   ctx.fillRect(x0, y1 - 8, x1 - x0, 8);
   ctx.fillStyle = '#e8b64a';
   ctx.fillRect(x0, y1 - 8, x1 - x0, 1.5);
-  // 玉座の台座
+  // 源泉の台座
   ctx.beginPath();
   ctx.moveTo(THRONE_X - 62, y1);
   ctx.lineTo(THRONE_X - 52, y1 - 6);
@@ -250,63 +258,107 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
   ctx.lineTo(THRONE_X + 52, y1 - 6);
   ctx.lineTo(THRONE_X + 62, y1);
   ctx.closePath();
-  ctx.fillStyle = '#5a4060';
+  ctx.fillStyle = '#5a5262';
   ctx.fill();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  // 玉座
+  // 源泉（岩風呂）
   const ty = y1 - 12;
+  // 奥の岩壁と湯口
   ctx.beginPath();
-  ctx.moveTo(THRONE_X - 30, ty);
-  ctx.lineTo(THRONE_X - 32, ty - 80);
-  ctx.lineTo(THRONE_X - 22, ty - 96);
-  ctx.lineTo(THRONE_X - 12, ty - 88);
-  ctx.lineTo(THRONE_X, ty - 108);
-  ctx.lineTo(THRONE_X + 12, ty - 88);
-  ctx.lineTo(THRONE_X + 22, ty - 96);
-  ctx.lineTo(THRONE_X + 32, ty - 80);
-  ctx.lineTo(THRONE_X + 30, ty);
+  ctx.moveTo(THRONE_X - 78, ty);
+  ctx.quadraticCurveTo(THRONE_X - 80, ty - 60, THRONE_X - 40, ty - 84);
+  ctx.quadraticCurveTo(THRONE_X, ty - 100, THRONE_X + 40, ty - 84);
+  ctx.quadraticCurveTo(THRONE_X + 80, ty - 60, THRONE_X + 78, ty);
   ctx.closePath();
-  ctx.fillStyle = '#3a2a4a';
+  ctx.fillStyle = '#4a4252';
   ctx.fill();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(THRONE_X - 22, ty - 20);
-  ctx.lineTo(THRONE_X - 22, ty - 78);
-  ctx.lineTo(THRONE_X, ty - 92);
-  ctx.lineTo(THRONE_X + 22, ty - 78);
-  ctx.lineTo(THRONE_X + 22, ty - 20);
-  ctx.closePath();
-  ctx.fillStyle = '#7a2a9a';
-  ctx.fill();
-  ctx.strokeStyle = '#e8b64a';
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  emblem(ctx, THRONE_X, ty - 66, 7, '#e8b64a');
-  // ひじ掛け
-  for (const s of [-1, 1]) {
+  for (let i = 0; i < 14; i++) {
+    const rx = THRONE_X - 60 + ((i * 37) % 120);
+    const ry = ty - 20 - ((i * 23) % 60);
     ctx.beginPath();
-    ctx.roundRect(THRONE_X + s * 30 - 8, ty - 30, 16, 30, 3);
-    ctx.fillStyle = '#4a3a5a';
+    ctx.ellipse(rx, ry, 9 + (i % 3) * 3, 6 + (i % 2) * 2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 ? '#5a5264' : '#544a5e';
     ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    circ(ctx, THRONE_X + s * 30, ty - 32, 6);
-    ctx.fillStyle = '#e8b64a';
-    ctx.fill();
+    ctx.strokeStyle = 'rgba(20,14,26,0.6)';
+    ctx.lineWidth = 1;
     ctx.stroke();
   }
-  // 座面
+  // 湯口（竹筒）
   ctx.beginPath();
-  ctx.roundRect(THRONE_X - 24, ty - 22, 48, 10, 3);
-  ctx.fillStyle = '#9a3ac0';
+  ctx.roundRect(THRONE_X + 30, ty - 76, 30, 7, 3);
+  ctx.fillStyle = '#7aa04a';
   ctx.fill();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.4;
+  ctx.stroke();
+  // 湯船
+  ctx.beginPath();
+  ctx.ellipse(THRONE_X, ty - 30, 70, 22, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#3a3444';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  const wg = ctx.createLinearGradient(0, ty - 46, 0, ty - 18);
+  wg.addColorStop(0, '#8ae0e8');
+  wg.addColorStop(1, '#3aa0b8');
+  ctx.beginPath();
+  ctx.ellipse(THRONE_X, ty - 32, 60, 15, 0, 0, Math.PI * 2);
+  ctx.fillStyle = wg;
+  ctx.fill();
+  ctx.strokeStyle = '#2a6a7a';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // 縁の岩
+  for (let i = 0; i < 9; i++) {
+    const ang = Math.PI * (0.05 + (i / 8) * 0.9);
+    const rx = THRONE_X - Math.cos(ang) * 64;
+    const ry = ty - 30 + Math.sin(ang) * 18;
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, 12, 7, 0, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 ? '#6a6070' : '#5e5468';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  // しめ縄
+  ctx.strokeStyle = '#d8c070';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(THRONE_X - 44, ty - 82);
+  ctx.quadraticCurveTo(THRONE_X, ty - 68, THRONE_X + 44, ty - 82);
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  for (const sx of [-24, 0, 24]) {
+    ctx.beginPath();
+    ctx.moveTo(THRONE_X + sx - 3, ty - 75 + Math.abs(sx) * -0.12);
+    ctx.lineTo(THRONE_X + sx + 3, ty - 75 + Math.abs(sx) * -0.12);
+    ctx.lineTo(THRONE_X + sx + 1, ty - 62);
+    ctx.lineTo(THRONE_X + sx - 4, ty - 64);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+  // 支配人の腰掛け石
+  ctx.beginPath();
+  ctx.roundRect(THRONE_X - 26, ty - 22, 52, 22, 8);
+  ctx.fillStyle = '#7a6e80';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(THRONE_X - 22, ty - 24, 44, 6, 3);
+  ctx.fillStyle = '#b04a3a';
+  ctx.fill();
   ctx.stroke();
   // 火鉢の台
   for (const bx of [THRONE_X - 112, THRONE_X + 112]) {
@@ -337,37 +389,23 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
   ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
 }
 
-/** 魔王軍の紋章（角の生えたドクロ） */
+/** 支配人軍の紋章（角の生えたドクロ） */
 export function emblem(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string): void {
+  // 温泉マーク（♨）
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1.2, s * 0.26);
   ctx.beginPath();
-  ctx.arc(0, 0, s, Math.PI * 0.85, Math.PI * 2.15);
-  ctx.lineTo(s * 0.55, s * 1.05);
-  ctx.lineTo(-s * 0.55, s * 1.05);
-  ctx.closePath();
-  ctx.fill();
-  for (const sd of [-1, 1]) {
+  ctx.ellipse(0, s * 0.35, s * 1.05, s * 0.55, 0, Math.PI * 0.05, Math.PI * 0.95, false);
+  ctx.stroke();
+  for (const dx of [-0.5, 0, 0.5]) {
     ctx.beginPath();
-    ctx.moveTo(sd * s * 0.55, -s * 0.7);
-    ctx.quadraticCurveTo(sd * s * 1.5, -s * 0.9, sd * s * 1.35, -s * 1.8);
-    ctx.quadraticCurveTo(sd * s * 1.15, -s * 1.1, sd * s * 0.2, -s * 0.95);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(dx * s, s * 0.35);
+    ctx.bezierCurveTo(dx * s - s * 0.35, -s * 0.1, dx * s + s * 0.35, -s * 0.5, dx * s, -s * 1.0);
+    ctx.stroke();
   }
-  ctx.globalCompositeOperation = 'destination-out';
-  for (const sd of [-1, 1]) {
-    ell(ctx, sd * s * 0.42, -s * 0.05, s * 0.28, s * 0.32);
-    ctx.fill();
-  }
-  ctx.beginPath();
-  ctx.moveTo(0, s * 0.3);
-  ctx.lineTo(s * 0.15, s * 0.55);
-  ctx.lineTo(-s * 0.15, s * 0.55);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
 }
 
@@ -380,7 +418,7 @@ export function paintFrame(ctx: CanvasRenderingContext2D): void {
   ctx.fillRect(-18, 0, W + 36, 4);
   // 床スラブ
   for (let f = 1; f <= THRONE_FLOOR; f++) slab(ctx, floorY(f));
-  // 玉座の間の天井
+  // 源泉の間の天井
   slab(ctx, CASTLE_TOP - SLAB);
   // 柱
   for (let f = 0; f < ROOM_FLOORS; f++) {
@@ -390,7 +428,7 @@ export function paintFrame(ctx: CanvasRenderingContext2D): void {
   // 外壁
   outerWall(ctx, -16, 0);
   outerWall(ctx, W, 1);
-  // 城門
+  // 玄関
   gate(ctx);
   // 胸壁
   battlement(ctx, -16, CASTLE_TOP - SLAB, TOWER_W + 16);
@@ -415,7 +453,7 @@ export function paintFrame(ctx: CanvasRenderingContext2D): void {
       ctx.lineTo(bx + s * 13, y + 64);
       ctx.lineTo(bx, y + 74);
       ctx.closePath();
-      ctx.fillStyle = '#8a1a30';
+      ctx.fillStyle = '#24305a';
       ctx.fill();
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.6;
@@ -485,7 +523,7 @@ function outerWall(ctx: CanvasRenderingContext2D, x: number, side: 0 | 1): void 
 }
 
 function gate(ctx: CanvasRenderingContext2D): void {
-  // 城門のアーチ（左の外壁をくり抜く）
+  // 玄関のアーチ（左の外壁をくり抜く）
   const h = 92;
   ctx.save();
   ctx.beginPath();
@@ -703,7 +741,7 @@ export function drawFlags(ctx: CanvasRenderingContext2D, t: number, raid: boolea
       ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.fillStyle = raid ? '#ff3a4a' : '#b01f38';
+    ctx.fillStyle = raid ? '#ff3a4a' : '#2a4a8a';
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.6;
@@ -778,9 +816,10 @@ export function drawTowerLamps(ctx: CanvasRenderingContext2D, t: number): void {
   }
 }
 
-/** 玉座の間の火鉢 */
+/** 源泉の間の火鉢 */
 export function drawBraziers(ctx: CanvasRenderingContext2D, t: number, raid: boolean): void {
   const y1 = floorY(THRONE_FLOOR);
+  drawSpring(ctx, t, y1 - 12);
   for (const bx of [THRONE_X - 112, THRONE_X + 112]) {
     const s = raid ? 9 : 7;
     ctx.save();
@@ -801,6 +840,33 @@ export function drawBraziers(ctx: CanvasRenderingContext2D, t: number, raid: boo
     ctx.fillStyle = '#ffe8ff';
     ctx.fill();
     ctx.restore();
+  }
+}
+
+function drawSpring(ctx: CanvasRenderingContext2D, t: number, ty: number): void {
+  // 湯口から落ちるお湯
+  ctx.strokeStyle = 'rgba(160,230,240,0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(THRONE_X + 32, ty - 72);
+  ctx.quadraticCurveTo(THRONE_X + 24, ty - 66 + Math.sin(t * 10), THRONE_X + 22, ty - 40);
+  ctx.stroke();
+  // 波紋
+  const k = (t * 0.8) % 1;
+  ctx.strokeStyle = `rgba(230,255,255,${0.6 * (1 - k)})`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(THRONE_X + 22, ty - 36, 6 + k * 18, 2 + k * 5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // 湯けむり
+  for (let i = 0; i < 6; i++) {
+    const p = (t * 0.25 + i / 6) % 1;
+    const x = THRONE_X - 45 + i * 18 + Math.sin(t * 1.3 + i * 2) * 6;
+    const y = ty - 40 - p * 70;
+    ctx.fillStyle = `rgba(255,255,255,${0.32 * Math.sin(p * Math.PI)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 6 + p * 10, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 

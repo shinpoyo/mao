@@ -120,7 +120,7 @@ export class MonsterView extends View {
     const g = this.ui.g;
     const m = this.m;
     if (!m) {
-      this.root.append(h('div', { class: 'empty-note', text: 'この魔物はもう城にいません' }));
+      this.root.append(h('div', { class: 'empty-note', text: 'この魔物はもう旅館にいません' }));
       return;
     }
     const sp = SPECIES[m.species];
@@ -148,7 +148,7 @@ export class MonsterView extends View {
         ),
       ),
     );
-    if (m.quitting) this.root.append(h('div', { class: 'card alert small', style: 'font-weight:800', text: `${m.name}は城を辞めることにしたようです…` }));
+    if (m.quitting) this.root.append(h('div', { class: 'card alert small', style: 'font-weight:800', text: `${m.name}は旅館を辞めることにしたようです…` }));
 
     // ゲージ
     const bars = h('div', { class: 'bars card flat' });
@@ -284,7 +284,7 @@ export class JobView extends View {
         'button',
         { class: `item${cur({ kind: 'guard', room: -1 }) ? ' sel' : ''}`, type: 'button', onclick: () => pick({ kind: 'guard', room: -1 }) },
         ic('shield'),
-        h('div', { class: 'grow col', style: 'gap:0' }, h('span', { class: 'name', text: '玉座の間の警備' }), h('span', { class: 'meta', text: `魔王様のそばで勇者を迎え撃つ（戦闘力 ${m.power.toFixed(1)}）` })),
+        h('div', { class: 'grow col', style: 'gap:0' }, h('span', { class: 'name', text: '源泉の間の警備' }), h('span', { class: 'meta', text: `支配人のそばで勇者を迎え撃つ（戦闘力 ${m.power.toFixed(1)}）` })),
       ),
     );
     list.append(

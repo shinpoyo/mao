@@ -1,4 +1,4 @@
-// 上のHUD：日付・時計・資源・速度。襲撃中は魔王の体力と魔力。
+// 上のHUD：日付・時計・資源・速度。襲撃中は支配人の体力と魔力。
 import type { Speed } from '../game/game';
 import { B } from '../sim/balance';
 import { appetiteOf } from '../sim/monsters';

@@ -32,7 +32,8 @@ export type FacilityKey =
   | 'graveyard'
   | 'library'
   | 'watchtower'
-  | 'alchemy';
+  | 'alchemy'
+  | 'guestroom';
 export type TrapKey = 'spike' | 'rock' | 'sticky' | 'flame';
 export type HeroClassKey = 'novice' | 'warrior' | 'thief' | 'mage' | 'cleric' | 'knight' | 'hero' | 'legend' | 'bard' | 'princess' | 'archer' | 'ninja';
 export type GuestKind = 'ghost' | 'skeleton' | 'witch' | 'ogre' | 'bat';
@@ -83,7 +84,7 @@ export type ResearchKey =
 export type Job =
   | { kind: 'none' }
   | { kind: 'work'; room: number }
-  | { kind: 'guard'; room: number }; // room = -1 は玉座の間
+  | { kind: 'guard'; room: number }; // room = -1 は源泉の間
 
 export type Act =
   | 'idle'
@@ -118,7 +119,7 @@ export interface Monster {
   fatigue: number; // 0=元気, 100=ヘトヘト
   wage: number; // 日給
   job: Job;
-  bed: number | null; // 宿舎の部屋ID
+  bed: number | null; // 従業員寮の部屋ID
   // AI / 移動
   act: Act;
   actT: number; // 残り時間（ゲーム分）

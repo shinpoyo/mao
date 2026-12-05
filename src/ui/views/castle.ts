@@ -16,7 +16,7 @@ export class CastleView extends View {
   }
 
   override title(): string {
-    return '魔王城の施設';
+    return '旅館の施設';
   }
 
   subtitle(): string {
@@ -45,7 +45,7 @@ export class CastleView extends View {
         stat('評判', `${Math.round(st.reputation)}`),
       ),
     );
-    this.root.append(h('div', { class: 'small muted', text: '部屋をタップすると、建設・強化・配置ができます。城の絵の部屋を直接タップしてもOK。' }));
+    this.root.append(h('div', { class: 'small muted', text: '部屋をタップすると、建設・強化・配置ができます。旅館の絵の部屋を直接タップしてもOK。' }));
 
     // 階の修復
     const cost = floorCost(st);

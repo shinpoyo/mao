@@ -1,4 +1,4 @@
-// 勇者の襲撃：経路に沿って進軍し、部屋ごとに魔物・罠と戦い、最後は玉座の魔王と対決する。
+// 勇者の襲撃：経路に沿って進軍し、部屋ごとに魔物・罠と戦い、最後は源泉の支配人と対決する。
 import { B } from './balance';
 import { PRISON_CAP } from './data/facilities';
 import { DIFFICULTY_MUL, HERO_CLASSES, HERO_NAMES } from './data/heroes';
@@ -126,7 +126,7 @@ export function startRaid(st: GameState): void {
   }
   emit({ k: 'banner', text: plan.final ? '最終決戦' : plan.boss ? 'ボス襲来' : '勇者襲来', sub: plan.title, tone: plan.boss ? 'boss' : 'raid' });
   emit({ k: 'sfx', name: 'alarm' });
-  logMsg(st, `${plan.title}！ ${plan.party.length}人のパーティが城門に迫る！`, 'bad');
+  logMsg(st, `${plan.title}！ ${plan.party.length}人のパーティが玄関に迫る！`, 'bad');
 }
 
 function alive(h: Hero): boolean {
@@ -137,7 +137,7 @@ function canFight(m: Monster): boolean {
   return m.act !== 'ko' && m.act !== 'leave' && !m.quitting && m.warpT <= 0 && m.injured <= 0 && m.hp > 0;
 }
 
-/** 部屋（または玉座の間）にいて戦える魔物 */
+/** 部屋（または源泉の間）にいて戦える魔物 */
 function defendersAt(st: GameState, floor: number, col: number): Monster[] {
   if (floor === THRONE_FLOOR) return st.monsters.filter((m) => m.floor === THRONE_FLOOR && canFight(m));
   return st.monsters.filter((m) => m.floor === floor && colAt(m.x) === col && canFight(m));
@@ -251,7 +251,7 @@ function leaderOf(st: GameState): Hero | undefined {
 
 interface Engagement {
   floor: number;
-  col: number; // 玉座の間は -1
+  col: number; // 源泉の間は -1
   room: Room | undefined;
   defenders: Monster[];
   throne: boolean;
@@ -401,10 +401,10 @@ export function stepRaid(st: GameState, dt: number): void {
     combat(st, eng, party, dt);
   }
 
-  // 玉座の間に入ったら魔王が立ち上がる
+  // 源泉の間に入ったら支配人が立ち上がる
   if (lp.floor === THRONE_FLOOR && !lp.stairs && raid.lordState === 'sit') {
     raid.lordState = 'stand';
-    emit({ k: 'banner', text: '玉座の間', sub: '魔王様、出番です！', tone: 'boss' });
+    emit({ k: 'banner', text: '源泉の間', sub: '支配人、出番です！', tone: 'boss' });
     emit({ k: 'sfx', name: 'lordrise' });
   }
 
@@ -581,6 +581,16 @@ function roomEffect(st: GameState, room: Room, party: Hero[]): void {
       if (fled > 0) logMsg(st, `お化け屋敷で${fled}人の勇者が逃げ出した！`, 'good');
       break;
     }
+    case 'guestroom':
+      for (const h of party) {
+        h.hp = Math.min(h.hpMax, h.hp + h.hpMax * 0.12);
+        h.state = 'stop';
+        h.stateT = 2.2 + 0.4 * room.level;
+        h.stopMood = 'happy';
+      }
+      say('勇者たちがふとんに倒れこんだ…', '#ffe7c8');
+      logMsg(st, '勇者たちが客室のふとんで一休みしている（少し回復したが、足止めになった）', 'warn');
+      break;
     case 'library': {
       const mages = party.filter((h) => h.cls === 'mage');
       if (mages.length > 0) {
@@ -843,7 +853,7 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
     dmgHero(st, target, atk * rrange(st.rng, 0.85, 1.15), '#ffffff', crit);
   }
 
-  // 玉座：魔王の攻撃
+  // 源泉：支配人の攻撃
   if (eng.throne && eng.defenders.every((m) => m.act === 'ko' || m.hp <= 0)) {
     raid.lordState = 'fight';
     raid.lordCd -= dt;
@@ -876,7 +886,7 @@ function damageLord(st: GameState, amount: number): void {
   if (hasResearch(st, 'awaken') && !raid.awakened && st.lordHp < st.lordHpMax * 0.3) {
     raid.awakened = true;
     st.lordHp = Math.min(st.lordHpMax, st.lordHp + st.lordHpMax * 0.5);
-    emit({ k: 'banner', text: '魔王覚醒', sub: '体力回復！ 攻撃力2倍！', tone: 'boss' });
+    emit({ k: 'banner', text: '支配人の本気', sub: '体力回復！ 攻撃力2倍！', tone: 'boss' });
     emit({ k: 'sfx', name: 'awaken' });
     emit({ k: 'flash', color: '#ff3355', a: 0.7 });
     emit({ k: 'slowmo', t: 1.5 });
@@ -930,7 +940,7 @@ export function cleanupRaid(st: GameState): void {
   for (const m of st.monsters) if (m.act === 'idle') decide(st, m);
 }
 
-// ---------------------------------------------------------------- 魔王スキル
+// ---------------------------------------------------------------- 支配人スキル
 
 export function skillAvailable(st: GameState, key: SkillKey): boolean {
   const def = SKILLS[key];

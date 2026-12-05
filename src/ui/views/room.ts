@@ -104,7 +104,7 @@ export class RoomView extends View {
     const list = h('div', { class: 'list' });
     // 1日目は食堂が先（ほかは食堂のあと）
     const first = kitchenRequired(st);
-    if (first) this.root.append(h('div', { class: 'card alert small', style: 'font-weight:800;margin-bottom:8px' }, ic('warn', 'sm'), ' 最初は「食堂」を建てましょう。お客さんに料理を出して稼ぐ、魔王城の稼ぎ頭です。ほかの施設は食堂のあとで建てられます。'));
+    if (first) this.root.append(h('div', { class: 'card alert small', style: 'font-weight:800;margin-bottom:8px' }, ic('warn', 'sm'), ' 最初は「食堂」を建てましょう。お客さんに料理を出して稼ぐ、旅館の稼ぎ頭です。ほかの施設は食堂のあとで建てられます。'));
     const order = first ? (['kitchen', ...FACILITY_ORDER.filter((k) => k !== 'kitchen')] as FacilityKey[]) : FACILITY_ORDER;
     for (const key of order) {
       const lockedFirst = first && key !== 'kitchen';
@@ -275,7 +275,7 @@ export class RoomView extends View {
         parts.push(`ベッド ${d.beds![r.level - 1]}台・${users.length}体が使用中`);
         const need = bedNeed(st);
         const total = facilityRooms(st, 'bed').reduce((a, x) => a + (FACILITIES.bed.beds![x.level - 1] ?? 0), 0);
-        parts.push(`城全体 ${need}/${total}`);
+        parts.push(`館内全体 ${need}/${total}`);
       }
       if (d.guestCap) {
         const guests = st.guests.filter((x) => x.target === r.id && (x.act === 'visit' || x.act === 'queue')).length;

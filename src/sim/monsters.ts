@@ -225,7 +225,7 @@ export function workSpot(st: GameState, m: Monster, room: Room): number {
   return workSpotX(room.col, idx, n);
 }
 
-/** 玉座の間で勇者を待ち構える位置 */
+/** 源泉の間で勇者を待ち構える位置 */
 export function throneGuardX(st: GameState, m: Monster): number {
   const path = heroPath(st.floorsOpen);
   const arrive = path.pts[path.pts.length - 2].x;
@@ -245,7 +245,7 @@ export function bedSpot(st: GameState, m: Monster): { floor: number; x: number }
     const r = roomById(st, m.bed);
     if (r && isBuilt(r)) return { floor: r.floor, x: spotInRoom(st, r, 0.15, 0.85) };
   }
-  // ベッドがない魔物は城門ホールの床で寝る
+  // ベッドがない魔物は玄関ホールの床で寝る
   return { floor: 0, x: rrange(st.rng, 22, 92) };
 }
 
@@ -422,7 +422,7 @@ function ambientEmote(m: Monster): void {
   else if (m.species === 'zombie' && m.smell > 60) setEmote(m, 'stink');
 }
 
-/** 宿舎のベッドを割り当て直す */
+/** 従業員寮のベッドを割り当て直す */
 export function assignBeds(st: GameState): void {
   const beds = facilityRooms(st, 'bed');
   const cap = new Map<number, number>();

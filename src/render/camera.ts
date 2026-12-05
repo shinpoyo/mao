@@ -1,4 +1,4 @@
-// カメラ：ワールド座標（城の断面図）と画面座標の変換、パン・ズーム・揺れ。
+// カメラ：ワールド座標（旅館の断面図）と画面座標の変換、パン・ズーム・揺れ。
 import { CASTLE_W, THRONE_FLOOR, THRONE_H, X_OUT, floorY } from '../sim/layout';
 
 export interface Insets {
@@ -8,7 +8,7 @@ export interface Insets {
   right: number;
 }
 
-/** 城全体が収まる箱（初期表示・全体表示用） */
+/** 館内全体が収まる箱（初期表示・全体表示用） */
 export const CASTLE_BOX = { x0: -70, x1: CASTLE_W + 50, y0: floorY(THRONE_FLOOR) - THRONE_H - 170, y1: 70 };
 /** カメラが動ける範囲 */
 export const WORLD_BOX = { x0: X_OUT - 120, x1: CASTLE_W + 260, y0: floorY(THRONE_FLOOR) - THRONE_H - 420, y1: 110 };

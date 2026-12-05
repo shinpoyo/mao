@@ -119,7 +119,7 @@ export class EvCtx {
   fire(m: Monster | undefined): void {
     if (!m) return;
     removeMonster(this.st, m, true);
-    this.lines.push({ text: `${m.name}が城を去った`, good: false });
+    this.lines.push({ text: `${m.name}が旅館を去った`, good: false });
   }
   hire(sp: SpeciesKey, opts: Parameters<typeof createMonster>[2] = {}): Monster {
     const m = createMonster(this.st, sp, { floor: 0, x: 40, ...opts });
@@ -224,13 +224,13 @@ const OFFERS: Offer[] = [
   },
   {
     key: 'protein',
-    label: '魔王のプロテイン（魔王の体力+100）',
+    label: '支配人のプロテイン（支配人の体力+100）',
     price: 110,
     run: (c) => {
       c.st.lordHpMax += 100;
       c.st.lordHp = c.st.lordHpMax;
-      c.note('魔王の最大体力 +100', true);
-      return 'ストロベリー味だった。魔王様の二の腕が少したくましくなった。';
+      c.note('支配人の最大体力 +100', true);
+      return 'ストロベリー味だった。支配人の二の腕が少したくましくなった。';
     },
   },
   {
@@ -258,7 +258,7 @@ export const EVENTS: EventDef[] = [
       const n = sp(st, 'slime').length;
       return n >= 6 || (n >= 4 && n > bedsTotal(st) - st.monsters.length + n) ? 4 + n * 0.3 : 0;
     },
-    text: (c) => `魔王様！ スライムが増えすぎています！ 廊下がぷるぷるで歩けません！（現在 ${sp(c.st, 'slime').length} 匹）`,
+    text: (c) => `支配人！ スライムが増えすぎています！ 廊下がぷるぷるで歩けません！（現在 ${sp(c.st, 'slime').length} 匹）`,
     choices: (c) => [
       {
         label: '全員働かせる',
@@ -276,7 +276,7 @@ export const EVENTS: EventDef[] = [
           }
           c.satAll(-2, (m) => m.species === 'slime', 'スライムたち');
           c.note(`${n}匹を配置した`, n > 0);
-          return n > 0 ? 'スライムたちが一斉に働き始めた。城がちょっと湿っぽい。' : '…空いている持ち場がなかった。スライムたちは廊下でぷるぷるしている。';
+          return n > 0 ? 'スライムたちが一斉に働き始めた。旅館がちょっと湿っぽい。' : '…空いている持ち場がなかった。スライムたちは廊下でぷるぷるしている。';
         },
       },
       {
@@ -341,7 +341,7 @@ export const EVENTS: EventDef[] = [
           c.wage(c.actor, 1.5);
           c.sat(c.actor, 25);
           c.loyal(c.actor, 12);
-          return `${c.name}「フン、話のわかる魔王ではないか」 満足げに鼻から煙を出している。`;
+          return `${c.name}「フン、話のわかる支配人ではないか」 満足げに鼻から煙を出している。`;
         },
       },
       {
@@ -352,7 +352,7 @@ export const EVENTS: EventDef[] = [
             c.wage(c.actor, 1.15);
             c.sat(c.actor, 12);
             c.loyal(c.actor, 5);
-            return hasImp(c.st) ? 'インプの巧みな話術で、ほんの少しの昇給で手を打たせた！' : '魔王の威厳で押し切った！ ほんの少しの昇給で手を打った。';
+            return hasImp(c.st) ? 'インプの巧みな話術で、ほんの少しの昇給で手を打たせた！' : '支配人の威厳で押し切った！ ほんの少しの昇給で手を打った。';
           }
           c.sat(c.actor, -15);
           if (c.actor) {
@@ -368,7 +368,7 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           c.fire(c.actor);
           c.satAll(-3, undefined, '残った魔物');
-          return `${c.name}「後悔するがいい！」 大きな翼で飛び去っていった。城の空気が少し軽くなった。食費も。`;
+          return `${c.name}「後悔するがいい！」 大きな翼で飛び去っていった。旅館の空気が少し軽くなった。食費も。`;
         },
       },
       {
@@ -392,7 +392,7 @@ export const EVENTS: EventDef[] = [
     actor: (st) => anyOf(st, 'goblin'),
     weight: (st) => (sp(st, 'goblin').length > 0 && st.day >= 3 ? 3 : 0),
     data: (st) => ({ amount: rint(st.rng, 50, 130) }),
-    text: (c) => `魔王様… ゴブリンの${c.name}の寝床を掃除していたら、城の備品と金貨がザクザク出てきました。（${c.num('amount')}G 相当）`,
+    text: (c) => `支配人… ゴブリンの${c.name}の寝床を掃除していたら、旅館の備品と金貨がザクザク出てきました。（${c.num('amount')}G 相当）`,
     choices: (c) => [
       {
         label: '全部没収する',
@@ -409,7 +409,7 @@ export const EVENTS: EventDef[] = [
           c.gold(Math.round(c.num('amount') / 2), '山分けした隠し財産');
           c.sat(c.actor, 10);
           c.loyal(c.actor, 10);
-          return `${c.name}「へへっ、話のわかる魔王様でやんす！ 一生ついていきやす！」`;
+          return `${c.name}「へへっ、話のわかる支配人でやんす！ 一生ついていきやす！」`;
         },
       },
       {
@@ -420,7 +420,7 @@ export const EVENTS: EventDef[] = [
             c.actor.traits.push('sticky');
             c.note(`${c.name}が「手癖が悪い」になった`, false);
           }
-          return 'ホネガワ「…魔王様は甘いですね」 ため息がカラカラと響いた。';
+          return 'ホネガワ「…支配人は甘いですね」 ため息がカラカラと響いた。';
         },
       },
     ],
@@ -433,7 +433,7 @@ export const EVENTS: EventDef[] = [
     cooldown: 5,
     actor: (st) => anyOf(st, 'goblin'),
     weight: (st) => (sp(st, 'goblin').length > 0 && hasFacility(st, 'trapshop') ? 2.5 : sp(st, 'goblin').length > 0 ? 0.8 : 0),
-    text: (c) => `${c.name}「魔王様！ すげえ罠を思いついたでやんす！ 資材を25だけ貸してくだせえ！」 目がギラギラしている。`,
+    text: (c) => `${c.name}「支配人！ すげえ罠を思いついたでやんす！ 資材を25だけ貸してくだせえ！」 目がギラギラしている。`,
     choices: (c) => [
       {
         label: '任せてみる',
@@ -456,7 +456,7 @@ export const EVENTS: EventDef[] = [
         label: '断る',
         run: (c) => {
           c.sat(c.actor, -6);
-          return `${c.name}「ちぇっ…魔王様にはロマンがわからないでやんす」`;
+          return `${c.name}「ちぇっ…支配人にはロマンがわからないでやんす」`;
         },
       },
     ],
@@ -469,7 +469,7 @@ export const EVENTS: EventDef[] = [
     cooldown: 3,
     actor: (st) => sp(st, 'zombie').sort((a, b) => b.smell - a.smell)[0],
     weight: (st) => (sp(st, 'zombie').some((m) => m.smell > 45) && (hasFacility(st, 'kitchen') || hasFacility(st, 'onsen')) ? 4 : 0),
-    text: (c) => `お客様「ちょっと支配人さん！ この城、なんか…腐ったにおいがするんですけど！」 犯人は${c.name}で間違いなさそうだ。`,
+    text: (c) => `お客様「ちょっと支配人さん！ この旅館、なんか…腐ったにおいがするんですけど！」 犯人は${c.name}で間違いなさそうだ。`,
     choices: (c) => [
       {
         label: '温泉に入れる',
@@ -525,7 +525,7 @@ export const EVENTS: EventDef[] = [
           c.satAll(-3, (m) => m.species !== 'zombie', '他の魔物');
           if (c.dice(0.6)) {
             c.rep(5);
-            return '「魔王城ゾンビ合唱団」が魔界で話題に！ ファンクラブまでできた。';
+            return '「湯けむり旅館ゾンビ合唱団」が魔界で話題に！ ファンクラブまでできた。';
           }
           c.rep(1);
           return '練習は続いている。上達はしていない。';
@@ -558,7 +558,7 @@ export const EVENTS: EventDef[] = [
           c.gold(g, '冒険者の落とし物');
           c.rep(2);
           c.sat(c.actor, 10);
-          return 'パカッ……ガブッ！ 冒険者は財布を落として逃げていった。魔王城の恐ろしさが広まった。';
+          return 'パカッ……ガブッ！ 冒険者は財布を落として逃げていった。旅館の恐ろしさが広まった。';
         },
       },
       {
@@ -577,7 +577,7 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           c.sat(c.actor, -5);
           c.rep(-1);
-          return '冒険者「ここ、魔王城だったんですか!?」 お土産のクッキーを渡して帰した。';
+          return '冒険者「ここ、魔物の旅館だったんですか!?」 お土産のクッキーを渡して帰した。';
         },
       },
     ],
@@ -590,7 +590,7 @@ export const EVENTS: EventDef[] = [
     cooldown: 5,
     actor: (st) => anyOf(st, 'imp'),
     weight: (st) => (sp(st, 'imp').length > 0 ? 3 : 0),
-    text: (c) => `${c.name}「魔王様〜！ 昨日のお客の売上、ほんとは2000Gだったよ！ ボクのおかげだからボーナスちょうだい♪」 しっぽがピコピコ揺れている。`,
+    text: (c) => `${c.name}「支配人〜！ 昨日のお客の売上、ほんとは2000Gだったよ！ ボクのおかげだからボーナスちょうだい♪」 しっぽがピコピコ揺れている。`,
     choices: (c) => [
       {
         label: 'ボーナスをあげる',
@@ -609,7 +609,7 @@ export const EVENTS: EventDef[] = [
           if (c.dice(hasResearch(c.st, 'imp_detector') ? 0.95 : 0.65)) {
             c.loyal(c.actor, 6);
             c.sat(c.actor, -3);
-            return `${c.name}「ちぇ〜、バレたか！ さすが魔王様だね〜」 なぜか忠誠心が上がった。`;
+            return `${c.name}「ちぇ〜、バレたか！ さすが支配人だね〜」 なぜか忠誠心が上がった。`;
           }
           c.gold(-25, 'インプの口車');
           return '帳簿の数字が巧妙に書き換えられていて見抜けなかった。なぜか25G払う流れになった。';
@@ -684,7 +684,7 @@ export const EVENTS: EventDef[] = [
           c.note('全員の日給 +15%', false);
           c.satAll(18);
           c.loyalAll(6);
-          return '魔物たちが胴上げしてくれた。魔王様、ちょっと高く上がりすぎです。';
+          return '魔物たちが胴上げしてくれた。支配人、ちょっと高く上がりすぎです。';
         },
       },
       {
@@ -693,7 +693,7 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           if (c.dice(avgSat(c.st) / 100 + 0.15)) {
             c.satAll(-4);
-            return '魔王の威圧に組合はしぶしぶ解散した。…空気が重い。';
+            return '支配人の威圧に組合はしぶしぶ解散した。…空気が重い。';
           }
           c.satAll(-10);
           for (const m of c.st.monsters) {
@@ -722,7 +722,7 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           c.gold(-c.num('amount'), '税金');
           c.rep(2);
-          return '税務官「ご協力ありがとうございました」 優良納税魔王として表彰された。';
+          return '税務官「ご協力ありがとうございました」 優良納税旅館として表彰された。';
         },
       },
       {
@@ -747,7 +747,7 @@ export const EVENTS: EventDef[] = [
           if (c.dice(0.45)) return 'ゴブリンが帳簿を隠し通した。…ところで帳簿はどこに隠したのだろう。';
           c.gold(-Math.round(c.num('amount') * 1.6), '税金＋罰金');
           c.rep(-3);
-          return 'ゴブリンの寝床から帳簿と一緒に城の備品が大量に見つかり、話がややこしくなった。';
+          return 'ゴブリンの寝床から帳簿と一緒に旅館の備品が大量に見つかり、話がややこしくなった。';
         },
       },
     ],
@@ -798,7 +798,7 @@ export const EVENTS: EventDef[] = [
       return c.length ? pick(st.rng, c) : undefined;
     },
     weight: (st) => (st.monsters.length >= 4 ? 1.8 : 0),
-    text: (c) => `魔王様、${c.name}（${c.actor ? SPECIES[c.actor.species].name : ''}）と${c.oname}（${c.other ? SPECIES[c.other.species].name : ''}）が、どうもいい感じのようです。種族の壁を越えて…。`,
+    text: (c) => `支配人、${c.name}（${c.actor ? SPECIES[c.actor.species].name : ''}）と${c.oname}（${c.other ? SPECIES[c.other.species].name : ''}）が、どうもいい感じのようです。種族の壁を越えて…。`,
     choices: () => [
       {
         label: '盛大に祝福する',
@@ -811,7 +811,7 @@ export const EVENTS: EventDef[] = [
           c.loyal(c.actor, 10);
           c.loyal(c.other, 10);
           c.satAll(2, (m) => m !== c.actor && m !== c.other, 'まわりの魔物');
-          return '城中がお祝いムードに包まれた。ホネガワが泣いている（涙腺はない）。';
+          return '旅館中がお祝いムードに包まれた。ホネガワが泣いている（涙腺はない）。';
         },
       },
       {
@@ -827,7 +827,7 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           c.sat(c.actor, -12);
           c.sat(c.other, -12);
-          return 'ブラック魔王城の噂が少し広まった気がする。';
+          return 'ブラック旅館の噂が少し広まった気がする。';
         },
       },
     ],
@@ -839,7 +839,7 @@ export const EVENTS: EventDef[] = [
     speaker: 'honegawa',
     cooldown: 6,
     weight: (st) => (st.monsters.length >= 4 && st.food >= 30 && avgSat(st) < 70 ? 2.2 : 0),
-    text: () => '魔王様、最近みな働きづめです。たまには宴会でもいかがでしょう。…私は飲んでも骨の間から漏れますが。',
+    text: () => '支配人、最近みな働きづめです。たまには宴会でもいかがでしょう。…私は飲んでも骨の間から漏れますが。',
     choices: () => [
       {
         label: '盛大にやる',
@@ -850,7 +850,7 @@ export const EVENTS: EventDef[] = [
           c.gold(-60, '宴会費');
           c.satAll(12);
           c.loyalAll(3);
-          return '魔王城の大宴会！ ドラゴンが火を吹き、スライムが踊り、ゾンビが歌った。最高の夜だった。';
+          return '旅館の大宴会！ ドラゴンが火を吹き、スライムが踊り、ゾンビが歌った。最高の夜だった。';
         },
       },
       {
@@ -885,7 +885,7 @@ export const EVENTS: EventDef[] = [
     weight: (st) => (facilityRooms(st).length >= 2 ? 1.8 : 0),
     text: (c) => {
       const r = roomById(c.st, c.num('room'));
-      return `魔王様、${r?.facility ? FACILITIES[r.facility].name : '部屋'}で雨漏りです！ ボロ城なので仕方ありませんが…。`;
+      return `支配人、${r?.facility ? FACILITIES[r.facility].name : '部屋'}で雨漏りです！ ボロ旅館なので仕方ありませんが…。`;
     },
     choices: () => [
       {
@@ -919,7 +919,7 @@ export const EVENTS: EventDef[] = [
     speaker: 'guest',
     cooldown: 8,
     weight: (st) => (hasFacility(st, 'kitchen') && st.day >= 3 ? 2 : 0),
-    text: () => '記者「魔界グルメ誌です！ 噂の魔王城食堂を取材させてください！」 星の数で評判が大きく変わりそうだ。',
+    text: () => '記者「魔界グルメ誌です！ 噂の湯けむり旅館の食堂を取材させてください！」 星の数で評判が大きく変わりそうだ。',
     choices: (c) => {
       const k = facilityRooms(c.st, 'kitchen')[0];
       const cooks = k ? c.st.monsters.filter((m) => m.job.kind === 'work' && m.job.room === k.id).length : 0;
@@ -933,10 +933,10 @@ export const EVENTS: EventDef[] = [
             c.food(-20);
             if (c.dice(p)) {
               c.rep(8);
-              return '記事「魔王城食堂、三ツ星！ 魔物の真心がこもった味」 予約が殺到しそうだ！';
+              return '記事「湯けむり旅館の食堂、三ツ星！ 魔物の真心がこもった味」 予約が殺到しそうだ！';
             }
             c.rep(-2);
-            return '記事「味は普通。店員の目つきが怖い」 …まあ魔王城なので。';
+            return '記事「味は普通。店員の目つきが怖い」 …まあ魔物の旅館なので。';
           },
         },
       ];
@@ -967,7 +967,7 @@ export const EVENTS: EventDef[] = [
       const r = nextRaid(st);
       return r && r.day - st.day <= 1 && st.day >= 4 && (hasFacility(st, 'kitchen') || hasFacility(st, 'onsen')) ? 2.2 : 0;
     },
-    text: () => '魔王様、客の中に勇者のスパイが紛れ込んでいるようです。メモ帳に城の見取り図を描いています…！',
+    text: () => '支配人、客の中に勇者のスパイが紛れ込んでいるようです。メモ帳に旅館の見取り図を描いています…！',
     choices: (c) => [
       {
         label: '捕まえる',
@@ -993,7 +993,7 @@ export const EVENTS: EventDef[] = [
             c.note('次の襲撃の勇者が道に迷って遅くなる', true);
             return 'インプが描いた「迷宮の見取り図」をつかませた。勇者たちは迷うだろう。';
           }
-          return 'スパイ「…この城、こんなに広くないですよね？」 見抜かれた。';
+          return 'スパイ「…この旅館、こんなに広くないですよね？」 見抜かれた。';
         },
       },
       {
@@ -1001,7 +1001,7 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           c.st.flags.raidStrong = 1;
           c.note('次の襲撃の勇者の攻撃力が上がる', false);
-          return 'スパイは見取り図を持ち帰った。勇者たちは城の構造を知って来るだろう…。';
+          return 'スパイは見取り図を持ち帰った。勇者たちは旅館の構造を知って来るだろう…。';
         },
       },
     ],
@@ -1017,7 +1017,7 @@ export const EVENTS: EventDef[] = [
       return c.length ? pick(st.rng, c) : undefined;
     },
     weight: (st) => (st.monsters.some((m) => (m.traits.includes('ambitious') || m.traits.includes('greedy')) && m.days >= 3) ? 2.5 : 0),
-    text: (c) => `${c.name}「魔王様！ 自分、これだけ頑張ってるんすから、給料上げてほしいっす！」`,
+    text: (c) => `${c.name}「支配人！ 自分、これだけ頑張ってるんすから、給料上げてほしいっす！」`,
     choices: (c) => [
       {
         label: '昇給する（+25%）',
@@ -1042,26 +1042,26 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           c.sat(c.actor, -12);
           c.loyal(c.actor, -6);
-          return `${c.name}「ブラック魔王城だ…」 小声でつぶやいた。`;
+          return `${c.name}「ブラック旅館だ…」 小声でつぶやいた。`;
         },
       },
     ],
   },
   {
     id: 'rival',
-    title: 'ライバル魔王の挑発',
+    title: 'ライバル旅館の挑発',
     when: 'day',
     speaker: 'honegawa',
     cooldown: 9,
     weight: (st) => (st.day >= 6 ? 1.6 : 0),
-    text: () => '隣の山の魔王城が「新人魔王の城はボロ屋敷」と魔界中に言いふらしているそうです。…許せませんね。',
+    text: () => '隣の山の温泉宿が「新人支配人の宿はボロ屋敷」と魔界中に言いふらしているそうです。…許せませんね。',
     choices: () => [
       {
-        label: '城を飾り立てて対抗する',
+        label: '旅館を飾り立てて対抗する',
         hint: () => '100G',
         enabled: (c) => c.st.gold >= 100,
         run: (c) => {
-          c.gold(-100, '城の装飾');
+          c.gold(-100, '旅館の装飾');
           c.rep(6);
           return '金ピカの看板とドクロの電飾を設置した。悪趣味だが、魔界ではウケた。';
         },
@@ -1073,7 +1073,7 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           if (c.dice(0.6)) {
             c.rep(6);
-            return '「隣の魔王、実はカツラ」という噂が大流行。こちらの評判は相対的に上がった。';
+            return '「隣の宿の主人、実はカツラ」という噂が大流行。こちらの評判は相対的に上がった。';
           }
           c.rep(-4);
           return '噂の出どころがバレた。こちらの評判が下がった。';
@@ -1083,7 +1083,7 @@ export const EVENTS: EventDef[] = [
         label: '無視する',
         run: (c) => {
           c.rep(-2);
-          return '大人の対応…のつもりだったが、魔界では「言い返せない魔王」扱いされた。';
+          return '大人の対応…のつもりだったが、魔界では「言い返せない支配人」扱いされた。';
         },
       },
     ],
@@ -1153,19 +1153,19 @@ export const EVENTS: EventDef[] = [
     text: () => '勇者が落としていった剣が、夜な夜な「我を使え…」とささやくのです。正直、うるさいです。',
     choices: () => [
       {
-        label: '魔王が装備する',
+        label: '支配人が装備する',
         hint: () => `成功率 ${pct(0.6)}`,
         run: (c) => {
           if (c.dice(0.6)) {
             c.st.lordHpMax += 180;
             c.st.lordHp = c.st.lordHpMax;
-            c.note('魔王の最大体力 +180', true);
-            return '剣「…ほう、なかなかの魔力だ。仕えてやろう」 魔王様が一段とたくましくなった。';
+            c.note('支配人の最大体力 +180', true);
+            return '剣「…ほう、なかなかの魔力だ。仕えてやろう」 支配人が一段とたくましくなった。';
           }
           c.st.lordHpMax = Math.max(200, c.st.lordHpMax - 60);
           c.st.lordHp = Math.min(c.st.lordHp, c.st.lordHpMax);
-          c.note('魔王の最大体力 -60（呪い）', false);
-          return '剣「肩こりの呪いをかけてやった」 魔王様の肩がずっと重い。';
+          c.note('支配人の最大体力 -60（呪い）', false);
+          return '剣「肩こりの呪いをかけてやった」 支配人の肩がずっと重い。';
         },
       },
       {
@@ -1194,7 +1194,7 @@ export const EVENTS: EventDef[] = [
     once: true,
     actor: (st) => st.monsters[0],
     weight: (st) => (hasFacility(st, 'onsen') && hasFacility(st, 'mine') ? 2 : 0),
-    text: (c) => `${c.name}「魔王様！ 鉱山を掘ってたら、なんかアツアツのお湯が湧いてきたっす！」`,
+    text: (c) => `${c.name}「支配人！ 鉱山を掘ってたら、なんかアツアツのお湯が湧いてきたっす！」`,
     choices: () => [
       {
         label: '温泉に引く',
@@ -1205,7 +1205,7 @@ export const EVENTS: EventDef[] = [
           if (c.dice(0.65)) {
             c.st.flags.onsenPlus = 1;
             c.rep(5);
-            return '極上の源泉かけ流し！ 「魔王の湯」として魔界で評判になった。';
+            return '極上の源泉かけ流し！ 「湯けむりの湯」として魔界で評判になった。';
           }
           return '引いてみたら、ただのぬるま湯だった。スライムは喜んでいる。';
         },
@@ -1220,7 +1220,7 @@ export const EVENTS: EventDef[] = [
     when: 'morning',
     speaker: 'actor',
     weight: () => 0, // 精算で予約される
-    text: (c) => `${c.name}「…魔王様、お世話になりました。今日限りで辞めさせていただきます」 机に「退職届」と書かれた紙が置かれた。`,
+    text: (c) => `${c.name}「…支配人、お世話になりました。今日限りで辞めさせていただきます」 机に「退職届」と書かれた紙が置かれた。`,
     choices: (c) => [
       {
         label: '引き止める（慰労金）',
@@ -1258,7 +1258,7 @@ export const EVENTS: EventDef[] = [
         run: (c) => {
           c.fire(c.actor);
           c.satAll(-2, (m) => m !== c.actor, '残った魔物');
-          return `${c.name}「今までありがとうございました」 寂しげに城門を出ていった。`;
+          return `${c.name}「今までありがとうございました」 寂しげに玄関を出ていった。`;
         },
       },
     ],
@@ -1281,14 +1281,14 @@ export const EVENTS: EventDef[] = [
           m.sat = 85;
           m.wage = Math.max(1, Math.round(m.wage * 0.5));
           c.note('生まれたての赤ちゃんなので給料は半額', true);
-          return `生まれたのは${SPECIES[s].name}の赤ちゃんだった！ 魔王様を親だと思っているようだ。`;
+          return `生まれたのは${SPECIES[s].name}の赤ちゃんだった！ 支配人を親だと思っているようだ。`;
         },
       },
     ],
   },
   {
     id: 'letter',
-    title: '先代魔王からの手紙',
+    title: '先代支配人からの手紙',
     when: 'morning',
     speaker: 'previous',
     weight: () => 0,
@@ -1296,7 +1296,7 @@ export const EVENTS: EventDef[] = [
     text: (c) => {
       const n = c.num('n');
       if (n <= 5)
-        return '「やあ新魔王くん！ 南の島は最高だぞ！ 城のことは任せた！ 魔物たちはクセが強いが、根はいいやつらだ。たぶん。 ―先代より　追伸：お小遣いを同封しておく」';
+        return '「やあ新支配人くん！ 南の島は最高だぞ！ 旅館のことは任せた！ 魔物たちはクセが強いが、根はいいやつらだ。たぶん。 ―先代より　追伸：お小遣いを同封しておく」';
       if (n <= 15)
         return '「調子はどうかね？ こちらは毎日ビーチでトロピカルジュースだ。そういえば、勇者は温泉に弱いぞ。わしも昔よく足止めされたものだ。 ―先代より」';
       return '「いよいよ伝説の勇者が動き出したらしいな。ま、君なら大丈夫だろう！ わしはそのころ二度目のバカンスだ。健闘を祈る！ ―先代より　追伸：日焼けしすぎた」';
@@ -1319,14 +1319,14 @@ export const EVENTS: EventDef[] = [
     speaker: 'hero',
     cooldown: 10,
     weight: (st) => (st.day >= 3 ? 1 : 0),
-    text: () => '城門の前で、見習い勇者の子どもが泣いています。「うぇーん、勇者の試験に来たのに道に迷ったよぅ…」',
+    text: () => '玄関の前で、見習い勇者の子どもが泣いています。「うぇーん、勇者の試験に来たのに道に迷ったよぅ…」',
     choices: () => [
       {
         label: '家まで送り届ける',
         run: (c) => {
           c.gold(90, '王国からの謝礼');
           c.rep(-1);
-          return '数日後、王国から丁寧なお礼状と謝礼が届いた。「魔王様へ　ありがとうございました」 …魔界での評判はちょっと下がった。';
+          return '数日後、王国から丁寧なお礼状と謝礼が届いた。「魔界の旅館の支配人様へ　ありがとうございました」 …魔界での評判はちょっと下がった。';
         },
       },
       {
@@ -1340,11 +1340,11 @@ export const EVENTS: EventDef[] = [
         },
       },
       {
-        label: '魔王城を見学させてあげる',
+        label: '旅館を見学させてあげる',
         run: (c) => {
           c.satAll(3);
           c.rep(1);
-          return '魔物たちが張り切って案内した。「将来は魔王軍に入る！」と言って帰っていった。';
+          return '魔物たちが張り切って案内した。「将来は魔界の旅館で働く！」と言って帰っていった。';
         },
       },
     ],

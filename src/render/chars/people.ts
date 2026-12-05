@@ -1,4 +1,4 @@
-// 人型キャラクター：勇者たち、魔界の客、魔王、執事ホネガワなどの登場人物。
+// 人型キャラクター：勇者たち、魔界の客、支配人、番頭ホネガワなどの登場人物。
 import type { GuestKind, HeroClassKey } from '../../sim/types';
 import { INK, circ, ell, rgba, shade } from '../colors';
 import { Painter, arm, blush, eyes, leg, mouth, walkPhase, type Pose } from './common';
@@ -1233,7 +1233,7 @@ function bat(p: Painter, variant: number): void {
   ctx.restore();
 }
 
-// ---------------------------------------------------------------- 魔王
+// ---------------------------------------------------------------- 支配人
 export interface LordLook {
   state: 'sit' | 'stand' | 'fight' | 'down';
   awakened: boolean;
@@ -1248,8 +1248,8 @@ export function drawLord(ctx: CanvasRenderingContext2D, x: number, y: number, sc
   const st = look.state;
   const sitting = st === 'sit';
   const down = st === 'down';
-  const cloak = look.awakened ? '#3a0f1f' : '#2a1f3d';
-  const inner = look.awakened ? '#ff3a4a' : '#c0303a';
+  const cloak = look.awakened ? '#3a0f1f' : '#24305a';
+  const inner = look.awakened ? '#ff3a4a' : '#b0503a';
   const skin = '#d8cfe8';
   if (look.awakened) {
     const r = 64 + Math.sin(t * 8) * 4;
@@ -1301,13 +1301,18 @@ export function drawLord(ctx: CanvasRenderingContext2D, x: number, y: number, sc
   ctx.lineTo(-10, -16);
   ctx.closePath();
   p.fill('#3a2f4a', 1.8);
+  // 着物の合わせと帯
+  ctx.strokeStyle = '#e8e0c8';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(0, -44);
-  ctx.lineTo(6, -34);
-  ctx.lineTo(0, -24);
-  ctx.lineTo(-6, -34);
-  ctx.closePath();
-  p.fill(look.awakened ? '#ff3a4a' : '#9a5ad9', 1.2);
+  ctx.moveTo(-6, -46);
+  ctx.lineTo(4, -30);
+  ctx.moveTo(6, -46);
+  ctx.lineTo(0, -37);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.rect(-11, -30, 22, 6);
+  p.fill(look.awakened ? '#ff3a4a' : '#d8a040', 1.2);
   // 襟
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -1365,20 +1370,16 @@ export function drawLord(ctx: CanvasRenderingContext2D, x: number, y: number, sc
   ctx.quadraticCurveTo(-8, hy - 7, -13, hy + 1);
   ctx.closePath();
   p.fill('#2a2236', 1.5);
-  // 王冠
+  // 頭の手ぬぐい
   ctx.beginPath();
-  ctx.moveTo(-6, hy - 13);
-  ctx.lineTo(-7, hy - 21);
-  ctx.lineTo(-3, hy - 17);
-  ctx.lineTo(0, hy - 24);
-  ctx.lineTo(3, hy - 17);
-  ctx.lineTo(7, hy - 21);
-  ctx.lineTo(6, hy - 13);
-  ctx.closePath();
-  p.fill('#ffd447', 1.4);
-  circ(ctx, 0, hy - 16, 1.6);
-  ctx.fillStyle = look.awakened ? '#ff3a4a' : '#9a5ad9';
-  ctx.fill();
+  ctx.roundRect(-8, hy - 19, 16, 6, 2);
+  p.fill('#f4f0e6', 1.3);
+  ctx.strokeStyle = '#5a8ad0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-6, hy - 16);
+  ctx.lineTo(6, hy - 16);
+  ctx.stroke();
   // 目（光る）
   const eyeCol = look.awakened ? '#ff4a5a' : '#ffd447';
   if (down) {
@@ -1499,7 +1500,7 @@ function merchant(p: Painter): void {
 
 function previousLord(p: Painter): void {
   const ctx = p.ctx;
-  // アロハシャツの元魔王
+  // アロハシャツの元支配人
   leg(p, -4, -12, 11, 5.5, 0.05, '#e8e0c8', '#8a5a3a');
   leg(p, 4, -12, 11, 5.5, -0.05, '#e8e0c8', '#8a5a3a');
   ctx.beginPath();

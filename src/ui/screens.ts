@@ -73,7 +73,7 @@ export class Screens {
     const el = h(
       'div',
       { class: 'screen title-screen' },
-      h('div', { class: 'logo' }, h('div', { class: 'ttl', html: '今日から<em>魔王</em>' }), h('div', { class: 'sub', text: '魔王城ドタバタ経営記' })),
+      h('div', { class: 'logo' }, h('div', { class: 'ttl', html: '魔界<em>湯けむり</em>旅館' }), h('div', { class: 'sub', text: '新米支配人のドタバタ繁盛記' })),
       h('div', { class: 'col', style: 'align-items:center;gap:10px;width:100%' }, menu, best, h('div', { class: 'title-foot', text: 'ドラッグで移動・ピンチ／ホイールで拡大　音が出ます' })),
     );
     this.show(el);
@@ -98,9 +98,9 @@ export class Screens {
         h(
           'div',
           { class: 'diff' },
-          opt('easy', DIFFICULTY_MUL.easy.label, '勇者が弱く、収入が多め。のんびり城づくりを楽しみたい人に', 'green'),
+          opt('easy', DIFFICULTY_MUL.easy.label, '勇者が弱く、収入が多め。のんびり宿づくりを楽しみたい人に', 'green'),
           opt('normal', DIFFICULTY_MUL.normal.label, 'ドタバタと緊張のバランス。はじめての人にもおすすめ', 'red'),
-          opt('hard', DIFFICULTY_MUL.hard.label, '勇者が強く、トラブルも多い。腕に覚えのある魔王に', 'dark'),
+          opt('hard', DIFFICULTY_MUL.hard.label, '勇者が強く、トラブルも多い。腕に覚えのある支配人に', 'dark'),
         ),
       ),
       h('div', { class: 'modal-foot' }, btn('もどる', () => this.ui.dialogs.close(), '')),

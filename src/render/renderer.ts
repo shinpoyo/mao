@@ -1,4 +1,4 @@
-// 描画の司令塔：背景→城→部屋→キャラクター→エフェクト→ライティング→画面上の表示 の順に描く。
+// 描画の司令塔：背景→旅館→部屋→キャラクター→エフェクト→ライティング→画面上の表示 の順に描く。
 import { FACILITIES, SYNERGIES } from '../sim/data/facilities';
 import type { Fx } from '../sim/fx';
 import {
@@ -271,7 +271,7 @@ export class Renderer {
     this.worldTransform();
     drawGround(ctx, atmos, t);
 
-    // 城
+    // 旅館
     this.ensureCaches();
     if (this.back) ctx.drawImage(this.back, BACK_BOX.x0, BACK_BOX.y0, BACK_BOX.x1 - BACK_BOX.x0, BACK_BOX.y1 - BACK_BOX.y0);
     if (st) this.drawRooms(st, atmos);
@@ -503,7 +503,7 @@ export class Renderer {
         draw: () => drawHero(ctx, x, fy, 0.92, { cls: pr.cls, variant: pr.id * 7, boss: false, prisoner: true }, { anim: 'sit', t: t + pr.id, facing: -1, mood: 'sad' }),
       });
     }
-    // 魔王と執事
+    // 支配人と番頭
     items.push({ y: floorY(THRONE_FLOOR) * 1 + THRONE_FLOOR * -1000 - 1, draw: () => this.drawThroneCast(st) });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
@@ -720,7 +720,7 @@ export class Renderer {
     let mood: Mood = 'normal';
     if (g.act === 'visit') {
       const fac = room?.facility;
-      anim = fac === 'onsen' ? 'bathe' : fac === 'kitchen' ? 'eat' : 'idle';
+      anim = fac === 'onsen' ? 'bathe' : fac === 'kitchen' ? 'eat' : fac === 'guestroom' ? 'sit' : 'idle';
       mood = g.happy >= 1 ? 'happy' : 'sad';
       // お化け屋敷ではときどき驚く
       if (fac === 'haunted' && Math.sin(this.t * 1.7 + g.id) > 0.55) mood = 'shock';
@@ -842,7 +842,7 @@ export class Renderer {
     const state = raid && st.phase === 'raid' ? raid.lordState : 'sit';
     const awakened = !!raid?.awakened && st.phase === 'raid';
     const hit = raid && raid.lordHitT > 0 ? raid.lordHitT / 0.25 : 0;
-    // 執事ホネガワ
+    // 番頭ホネガワ
     if (state === 'sit') {
       drawNpc(ctx, THRONE_X + 74, y1 - 4, 1.0, 'honegawa', { anim: 'idle', t: this.t, facing: -1 });
     } else {

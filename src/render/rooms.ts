@@ -2104,11 +2104,169 @@ function liveAlchemy(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
   }
 }
 
+// ---------------------------------------------------------------- 客室（和室）
+function gCirc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+}
+function gEll(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number): void {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+}
+function artGuestroom(ctx: CanvasRenderingContext2D, lv: number): void {
+  // 土壁と柱
+  ctx.fillStyle = '#d8c49a';
+  ctx.fillRect(0, 0, RW, FLOOR_TOP);
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = `rgba(120,90,50,${0.05 + hash(i * 3) * 0.06})`;
+    ctx.fillRect(hash(i * 7) * RW, hash(i * 11) * FLOOR_TOP, 3, 2);
+  }
+  ctx.fillStyle = '#6a4a2a';
+  for (const x of [0, 52, RW - 6]) ctx.fillRect(x, 0, 6, FLOOR_TOP);
+  ctx.fillRect(0, 10, RW, 5);
+  ceilingBeam(ctx, '#4a3220');
+  // 障子窓
+  ctx.beginPath();
+  ctx.rect(62, 20, 50, 40);
+  ctx.fillStyle = '#f6efdc';
+  ctx.fill();
+  ctx.strokeStyle = '#7a5a3a';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(62 + i * 12.5, 20);
+    ctx.lineTo(62 + i * 12.5, 60);
+    ctx.stroke();
+  }
+  for (let i = 1; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(62, 20 + i * 13.3);
+    ctx.lineTo(112, 20 + i * 13.3);
+    ctx.stroke();
+  }
+  // 床の間と掛け軸
+  ctx.fillStyle = '#c8b080';
+  ctx.fillRect(8, 16, 42, FLOOR_TOP - 16);
+  ctx.beginPath();
+  ctx.rect(20, 22, 18, 44);
+  ctx.fillStyle = '#f4ecd8';
+  ctx.fill();
+  outline(ctx, 1);
+  ctx.fillStyle = '#6a4a2a';
+  ctx.fillRect(18, 20, 22, 3);
+  ctx.fillRect(18, 65, 22, 3);
+  // 掛け軸の「湯」
+  ctx.fillStyle = '#3a2a2a';
+  ctx.font = 'bold 13px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('湯', 29, 42);
+  // 生け花
+  ctx.beginPath();
+  ctx.rect(24, FLOOR_TOP - 12, 10, 8);
+  ctx.fillStyle = '#5a7aa0';
+  ctx.fill();
+  outline(ctx, 0.9);
+  ctx.strokeStyle = '#4a7a3a';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(29, FLOOR_TOP - 12);
+  ctx.quadraticCurveTo(26, FLOOR_TOP - 22, 22, FLOOR_TOP - 26);
+  ctx.moveTo(29, FLOOR_TOP - 12);
+  ctx.quadraticCurveTo(33, FLOOR_TOP - 20, 36, FLOOR_TOP - 24);
+  ctx.stroke();
+  gCirc(ctx, 22, FLOOR_TOP - 26, 2.2);
+  ctx.fillStyle = '#e05a7a';
+  ctx.fill();
+  gCirc(ctx, 36, FLOOR_TOP - 24, 2);
+  ctx.fill();
+  // 畳
+  ctx.fillStyle = '#b8b46a';
+  ctx.fillRect(0, FLOOR_TOP, RW, RH - FLOOR_TOP);
+  ctx.strokeStyle = 'rgba(90,80,30,0.5)';
+  ctx.lineWidth = 0.8;
+  for (let x = 0; x < RW; x += 37) {
+    ctx.beginPath();
+    ctx.moveTo(x, FLOOR_TOP);
+    ctx.lineTo(x, RH);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#3a4a2a';
+  ctx.fillRect(0, FLOOR_TOP, RW, 1.5);
+  // ふとん（レベルで増える）
+  const futons = lv >= 3 ? 3 : lv >= 2 ? 2 : 1;
+  const fcol = ['#e86a6a', '#6a8ae0', '#e0a040'];
+  for (let i = 0; i < futons; i++) {
+    const x = 60 + i * 28;
+    ctx.beginPath();
+    ctx.roundRect(x, FLOOR_TOP - 7, 26, 7, 2);
+    ctx.fillStyle = '#f8f4ec';
+    ctx.fill();
+    outline(ctx, 1);
+    ctx.beginPath();
+    ctx.roundRect(x + 7, FLOOR_TOP - 10, 19, 6, 2.5);
+    ctx.fillStyle = fcol[i];
+    ctx.fill();
+    outline(ctx, 1);
+    gEll(ctx, x + 4, FLOOR_TOP - 8, 3.5, 2);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fill();
+    outline(ctx, 0.8);
+  }
+  // ちゃぶ台とお茶
+  if (futons < 3) {
+    const tx = 130;
+    ctx.beginPath();
+    ctx.ellipse(tx, FLOOR_TOP - 10, 12, 3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#7a4a26';
+    ctx.fill();
+    outline(ctx, 1);
+    ctx.fillStyle = '#5a3418';
+    ctx.fillRect(tx - 8, FLOOR_TOP - 9, 2, 9);
+    ctx.fillRect(tx + 6, FLOOR_TOP - 9, 2, 9);
+    ctx.beginPath();
+    ctx.roundRect(tx - 3, FLOOR_TOP - 17, 6, 6, 1.5);
+    ctx.fillStyle = '#e8e4d8';
+    ctx.fill();
+    outline(ctx, 0.8);
+  }
+  // ちょうちん
+  ctx.beginPath();
+  ctx.ellipse(RW - 16, 30, 6, 8, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#f4e0b0';
+  ctx.fill();
+  outline(ctx, 1);
+  ctx.fillStyle = '#3a2a2a';
+  ctx.fillRect(RW - 19, 21, 6, 2);
+  ctx.fillRect(RW - 19, 37, 6, 2);
+  vignette(ctx, 0.28);
+}
+
+function liveGuestroom(ctx: CanvasRenderingContext2D, lv: number, lc: LiveCtx): void {
+  const t = lc.t;
+  // ちょうちんの灯
+  const a = 0.28 + Math.sin(t * 2.4) * 0.05;
+  const g = ctx.createRadialGradient(RW - 16, 30, 2, RW - 16, 30, 26);
+  g.addColorStop(0, `rgba(255,220,150,${a})`);
+  g.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = g;
+  gCirc(ctx, RW - 16, 30, 26);
+  ctx.fill();
+  // お茶の湯気
+  if (lv < 3) steam(ctx, 130, FLOOR_TOP - 18, t, 2, '#ffffff', 6);
+  // 障子に映る夕日（一日の進み具合）
+  ctx.fillStyle = `rgba(255,170,90,${0.12 * lc.dayProgress})`;
+  ctx.fillRect(62, 20, 50, 40);
+}
+
 const ART: Record<FacilityKey, (ctx: CanvasRenderingContext2D, lv: number) => void> = {
   bed: artBed,
   farm: artFarm,
   kitchen: artKitchen,
   onsen: artOnsen,
+  guestroom: artGuestroom,
   training: artTraining,
   lab: artLab,
   trapshop: artTrapshop,
@@ -2187,6 +2345,9 @@ export function drawRoomLive(ctx: CanvasRenderingContext2D, r: Room, x0: number,
   switch (r.facility) {
     case 'farm':
       liveFarm(ctx, r.level, lc);
+      break;
+    case 'guestroom':
+      liveGuestroom(ctx, r.level, lc);
       break;
     case 'kitchen': {
       // かまどの火と湯気
@@ -2821,6 +2982,8 @@ export function roomLightSpots(r: Room): { dx: number; dy: number; rad: number; 
         { dx: 36, dy: 62, rad: 50, color: '#ff8a6a' },
         { dx: RW - 36, dy: 62, rad: 50, color: '#ff8a6a' },
       ];
+    case 'guestroom':
+      return [{ dx: RW - 16, dy: 30, rad: 55, color: '#ffd89a' }];
     case 'lab':
       return [{ dx: RW - 14, dy: FLOOR_TOP - 38, rad: 70, color: '#c8a0ff' }];
     case 'farm':

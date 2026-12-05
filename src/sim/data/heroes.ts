@@ -37,7 +37,7 @@ export const HERO_NAMES = [
 export const DIFFICULTY_MUL: Record<Difficulty, { hero: number; income: number; trouble: number; label: string }> = {
   easy: { hero: 0.72, income: 1.25, trouble: 0.7, label: 'かんたん' },
   normal: { hero: 1.0, income: 1.0, trouble: 1.0, label: 'ふつう' },
-  hard: { hero: 1.28, income: 0.88, trouble: 1.25, label: '魔王級' },
+  hard: { hero: 1.28, income: 0.88, trouble: 1.25, label: '地獄級' },
 };
 
 /** 30日間の襲撃スケジュール */

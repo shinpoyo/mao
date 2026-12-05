@@ -6,18 +6,18 @@ export interface ResearchDef {
   desc: string;
   cost: number;
   req: ResearchKey[];
-  cat: '罠' | '魔王スキル' | '魔物対策' | '経営' | '城';
+  cat: '罠' | '支配人スキル' | '魔物対策' | '経営' | '旅館';
 }
 
 export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   trap_rock: { key: 'trap_rock', name: '落石の罠', desc: '部屋にいる勇者全員に石を降らせる罠を設置できる', cost: 50, req: [], cat: '罠' },
   trap_sticky: { key: 'trap_sticky', name: '粘着スライム床', desc: '勇者の足を止めて攻撃力も下げる罠を設置できる', cost: 60, req: [], cat: '罠' },
   trap_flame: { key: 'trap_flame', name: '火炎噴射の罠', desc: '勇者全員を焼き、やけど状態にする強力な罠', cost: 140, req: ['trap_rock'], cat: '罠' },
-  skill_roar: { key: 'skill_roar', name: '激励の咆哮', desc: '魔王スキル：戦闘中の部屋の魔物を回復し、攻撃力を大きく上げる', cost: 60, req: [], cat: '魔王スキル' },
-  skill_summon: { key: 'skill_summon', name: '緊急召集', desc: '魔王スキル：手の空いた魔物を勇者のいる部屋へ転移させる', cost: 90, req: ['skill_roar'], cat: '魔王スキル' },
-  skill_sleep: { key: 'skill_sleep', name: '眠りの霧', desc: '魔王スキル：勇者全員をしばらく眠らせる', cost: 110, req: ['skill_roar'], cat: '魔王スキル' },
-  skill_inferno: { key: 'skill_inferno', name: '地獄の業火', desc: '魔王スキル：勇者全員に大ダメージ', cost: 180, req: ['skill_sleep'], cat: '魔王スキル' },
-  awaken: { key: 'awaken', name: '魔王覚醒', desc: '魔王の体力が3割を切ると一度だけ覚醒し、体力回復＆攻撃力2倍', cost: 220, req: ['skill_inferno'], cat: '魔王スキル' },
+  skill_roar: { key: 'skill_roar', name: '激励の咆哮', desc: '支配人スキル：戦闘中の部屋の魔物を回復し、攻撃力を大きく上げる', cost: 60, req: [], cat: '支配人スキル' },
+  skill_summon: { key: 'skill_summon', name: '緊急召集', desc: '支配人スキル：手の空いた魔物を勇者のいる部屋へ転移させる', cost: 90, req: ['skill_roar'], cat: '支配人スキル' },
+  skill_sleep: { key: 'skill_sleep', name: '眠りの霧', desc: '支配人スキル：勇者全員をしばらく眠らせる', cost: 110, req: ['skill_roar'], cat: '支配人スキル' },
+  skill_inferno: { key: 'skill_inferno', name: '地獄の業火', desc: '支配人スキル：勇者全員に大ダメージ', cost: 180, req: ['skill_sleep'], cat: '支配人スキル' },
+  awaken: { key: 'awaken', name: '支配人の本気', desc: '支配人の体力が3割を切ると一度だけ覚醒し、体力回復＆攻撃力2倍', cost: 220, req: ['skill_inferno'], cat: '支配人スキル' },
   deodorant: { key: 'deodorant', name: '防臭加工', desc: 'ゾンビの臭いの溜まり方が4分の1になる', cost: 50, req: [], cat: '魔物対策' },
   mimic_manner: { key: 'mimic_manner', name: 'ミミックしつけ術', desc: 'ミミックが客や仲間を食べようとする確率が大きく下がる', cost: 60, req: [], cat: '魔物対策' },
   goblin_watch: { key: 'goblin_watch', name: 'ゴブリン監視網', desc: 'ゴブリンの盗みが半分に減り、盗んでも半分は自動で取り返す', cost: 60, req: [], cat: '魔物対策' },
@@ -27,8 +27,8 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   mine_boost: { key: 'mine_boost', name: '魔導掘削', desc: '鉱山の採掘量+35%、宝石が出やすくなる', cost: 80, req: [], cat: '経営' },
   gourmet: { key: 'gourmet', name: '魔界グルメ', desc: '食堂の売上+35%、食事の満足度アップ', cost: 90, req: ['farm_boost'], cat: '経営' },
   advert: { key: 'advert', name: '魔界ネット広告', desc: '来客数+35%', cost: 90, req: [], cat: '経営' },
-  facility_lv3: { key: 'facility_lv3', name: '魔導建築学', desc: '施設をレベル3まで強化できるようになる', cost: 120, req: [], cat: '城' },
-  lord_training: { key: 'lord_training', name: '魔王の鍛錬', desc: '魔王の最大体力+250、魔力の最大値+30', cost: 100, req: [], cat: '城' },
+  facility_lv3: { key: 'facility_lv3', name: '魔導建築学', desc: '施設をレベル3まで強化できるようになる', cost: 120, req: [], cat: '旅館' },
+  lord_training: { key: 'lord_training', name: '支配人の鍛錬', desc: '支配人の最大体力+250、魔力の最大値+30', cost: 100, req: [], cat: '旅館' },
 };
 
 export const RESEARCH_ORDER: ResearchKey[] = [
@@ -83,7 +83,7 @@ export interface SkillDef {
 }
 
 export const SKILLS: Record<SkillKey, SkillDef> = {
-  thunder: { key: 'thunder', name: '魔王の雷', desc: '勇者ひとりに雷を落とす（勇者をタップ）', cost: 30, research: null, target: 'hero' },
+  thunder: { key: 'thunder', name: '支配人のカミナリ', desc: '勇者ひとりに雷を落とす（勇者をタップ）', cost: 30, research: null, target: 'hero' },
   roar: { key: 'roar', name: '激励の咆哮', desc: '戦闘中の魔物を回復し攻撃力アップ', cost: 35, research: 'skill_roar', target: 'none' },
   summon: { key: 'summon', name: '緊急召集', desc: '手の空いた魔物を勇者の前へ転移', cost: 40, research: 'skill_summon', target: 'none' },
   sleep: { key: 'sleep', name: '眠りの霧', desc: '勇者全員を4秒眠らせる', cost: 45, research: 'skill_sleep', target: 'none' },

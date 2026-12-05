@@ -17,9 +17,9 @@ interface Modal {
 
 const SPEAKER_NAME: Record<Speaker, string> = {
   actor: '',
-  honegawa: '執事ホネガワ',
+  honegawa: '番頭ホネガワ',
   merchant: '旅の行商人',
-  previous: '先代魔王',
+  previous: '先代支配人',
   guest: 'お客様',
   hero: '見習い勇者',
   banker: '魔界銀行',
@@ -225,7 +225,7 @@ export class Dialogs {
     const notes = h('ul', { class: 'notes' });
     for (const n of rep.notes) notes.append(h('li', null, ic(n.includes('足りず') || n.includes('脱走') || n.includes('借金') || n.includes('払えなかった') ? 'warn' : 'help', 'sm'), h('span', { text: n })));
     for (const n of rep.levelUps) notes.append(h('li', null, ic('up', 'sm'), h('span', { text: `${n}がレベルアップ！` })));
-    for (const n of rep.quitters) notes.append(h('li', null, ic('door', 'sm'), h('span', { text: `${n}が城を去った…` })));
+    for (const n of rep.quitters) notes.append(h('li', null, ic('door', 'sm'), h('span', { text: `${n}が旅館を去った…` })));
     if (rep.ransom > 0) notes.append(h('li', null, ic('gold', 'sm'), h('span', { text: `身代金 ${rep.ransom}G を受け取った` })));
 
     const nr = nextRaid({ ...st, day: st.day + 1 } as typeof st);
@@ -266,7 +266,7 @@ export class Dialogs {
           h('span', { class: 'v plus', text: `${fmt(L.gold)}G・資材${fmt(L.mat)}` }),
           raid.stolen > 0 ? h('span', { text: '盗まれたお金' }) : null,
           raid.stolen > 0 ? h('span', { class: 'v minus', text: `−${fmt(raid.stolen)}G` }) : null,
-          h('span', { text: '魔王の体力' }),
+          h('span', { text: '支配人の体力' }),
           h('span', { class: 'v', text: `${Math.ceil(st.lordHp)} / ${st.lordHpMax}` }),
           h('span', { text: 'のびた魔物' }),
           h('span', { class: 'v', text: `${ko}体（夜には起きます）` }),
@@ -353,13 +353,13 @@ export class Dialogs {
       wide: true,
       icon: ic('help', 'lg'),
       body: [
-        sec('crown', 'めざすこと', `あなたは今日から魔王。${B.DAYS}日後に攻めてくる「伝説の勇者」を撃退するまで、ボロボロの魔王城を立て直しましょう。途中にも何度か勇者パーティがやって来ます。`),
+        sec('crown', 'めざすこと', `あなたは魔界の温泉旅館の新米支配人。魔物の従業員とお客様をおもてなしして、ボロボロの旅館を立て直しましょう。旅館の源泉を封じに来る勇者たちを、${B.DAYS}日目の「伝説の勇者」まで追い返せばエンディングです。`),
         sec('sun', '1日の流れ', '朝：建設・採用・配置などの準備（時間は止まっています）→ 昼：営業。お客さんが来てお金を落とし、魔物が働く → 夕方：襲撃の日は勇者が来る → 夜：精算。給料・食費・維持費が引かれます。'),
-        sec('gold', 'お金をかせぐ', '食堂と温泉にお客さんが来ます。働き手がいるほど売上アップ。評判が上がると客も増えます。勇者の戦利品、捕虜の身代金、宝石も大事な収入です。'),
+        sec('gold', 'お金をかせぐ', '客室・食堂・温泉などにお客さんが来ます。働き手がいるほど売上アップ。評判が上がると客も増えます。勇者の戦利品、捕虜の身代金、宝石も大事な収入です。'),
         sec('monster', '魔物のお世話', '魔物は「食事」「お風呂」「ベッド」「給料」で満足します。満足度が低いとトラブルが増え、最後には辞めてしまいます。ほめたり叱ったりもできます。'),
         sec('warn', 'トラブル', '魔物の頭の上に赤い吹き出しが出たらトラブル発生。時間切れの前にタップして止めましょう。ゴブリンの盗み、ミミックのつまみ食い、ドラゴンのくしゃみ（火事）など、種族ごとにクセがあります。'),
-        sec('trap', '勇者を迎え撃つ', '勇者は1階の門から部屋を通って最上階の玉座を目指します。部屋の「警備」や「罠」で削り、最後は魔王様自身が戦います。襲撃中は魔力を使って魔王スキル（魔王の雷など）を使えます。'),
-        sec('research', '研究と施設', '研究室で新しい罠や魔王スキルを研究。施設は強化でき、左右に並べる組み合わせで相性ボーナスが付きます。崩れた上の階は修復すると使えるようになります。'),
+        sec('trap', '勇者を迎え撃つ', '勇者は1階の玄関から部屋を通って、最上階の源泉を封じに来ます。部屋の「警備」や「罠」で削り、最後は源泉の間で支配人自身が戦います。襲撃中は魔力を使って支配人スキル（支配人のカミナリなど）を使えます。'),
+        sec('research', '研究と施設', '研究室で新しい罠や支配人スキルを研究。施設は強化でき、左右に並べる組み合わせで相性ボーナスが付きます。崩れた上の階は修復すると使えるようになります。'),
         sec('cam', '操作', 'ドラッグで移動、ホイールやピンチで拡大縮小。部屋や魔物をタップすると詳しい情報が出ます。'),
       ],
       foot: [btn('とじる', () => this.close(), 'red')],
@@ -385,12 +385,12 @@ export class Dialogs {
   intro(): void {
     const g = this.ui.g;
     const pages = [
-      '……お目覚めですか、魔王様。わたくし、この城の執事を三百年務めております、ホネガワでございます。',
-      '先代様が「もう疲れた。温泉宿でも開く」と引退なさいまして……本日より、あなた様がこの魔王城の主でございます。',
-      'ですが、ご覧のとおり城はボロボロ。お金はわずか、魔物はスライムとゴブリンとゾンビだけ……。',
-      `そして悪い知らせがひとつ。${B.DAYS}日後、「伝説の勇者」がこの城に攻めてまいります。その前にも、腕試しの勇者たちが何度か来るでしょう。`,
-      '魔物を雇い、施設を建て、お客様を呼んで稼ぎ、城を立て直すのです。魔物たちはクセ者ぞろいですが……きっと魔王様のお力になります。',
-      'さあ、魔王としての最初の一日を始めましょう！',
+      '……お目覚めですか、支配人。わたくし、この旅館で三百年番頭を務めております、ホネガワでございます。',
+      '先代様が「もう疲れた。南の島でのんびりする」と引退なさいまして……本日より、あなた様がこの「湯けむり旅館」の支配人でございます。',
+      'ですが、ご覧のとおり旅館はボロボロ。お金はわずか、従業員はスライムとゴブリンとゾンビだけ……。',
+      `そして悪い知らせがひとつ。人間の国の勇者たちが「魔物の宿などけしからん」と、最上階の源泉を封じに来るのです。${B.DAYS}日後には「伝説の勇者」まで……。`,
+      '魔物を雇い、施設を建て、魔界のお客様をおもてなしして稼ぎ、旅館を立て直すのです。従業員の魔物たちはクセ者ぞろいですが……きっと支配人のお力になります。',
+      'さあ、支配人としての最初の一日を始めましょう！',
     ];
     let i = 0;
     const story = h('div', { class: 'story' });
@@ -407,8 +407,8 @@ export class Dialogs {
       if (i >= pages.length) next.replaceChildren('はじめる');
     };
     const el = this.frame({
-      kicker: '執事ホネガワ',
-      title: '魔王城へようこそ',
+      kicker: '番頭ホネガワ',
+      title: '湯けむり旅館へようこそ',
       icon: h('div', { class: 'portrait round', style: 'width:64px;height:64px' }, h('img', { src: npcPortrait('honegawa', 72), alt: '' })),
       body: [story],
       foot: [skip, next],
