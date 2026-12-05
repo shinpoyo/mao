@@ -216,6 +216,51 @@ export const FACILITIES: Record<FacilityKey, FacilityDef> = {
     color: '#3d4a3a',
     heroEffect: '僧侶が祈りを捧げて、パーティが立ち止まる',
   },
+  library: {
+    key: 'library',
+    name: '図書館',
+    short: '書',
+    desc: '魔界の古文書がぎっしり。司書が本を読むと研究ポイントが少したまり、司書自身も経験を積んで強くなる。',
+    cost: [
+      [160, 35],
+      [320, 65],
+      [540, 105],
+    ],
+    slots: [1, 2, 3],
+    buildMin: 80,
+    color: '#5a4a2e',
+    heroEffect: '魔法使いが本を読みふけって、パーティが立ち止まる',
+  },
+  watchtower: {
+    key: 'watchtower',
+    name: '見張り塔',
+    short: '見',
+    desc: '見張りがいると、罠の威力が上がり、盗賊が罠を外しにくくなる。通りかかった勇者には上から矢の雨。',
+    cost: [
+      [150, 40],
+      [300, 70],
+      [520, 110],
+    ],
+    slots: [1, 1, 2],
+    buildMin: 75,
+    color: '#5a6a7a',
+    heroEffect: '見張りが上から矢を射かける',
+  },
+  alchemy: {
+    key: 'alchemy',
+    name: '錬金工房',
+    short: '錬',
+    desc: 'あまった食料を煮込んで資材に変える（食料が30より多いときだけ）。資材が足りないときの強い味方。',
+    cost: [
+      [170, 25],
+      [330, 55],
+      [560, 95],
+    ],
+    slots: [1, 2, 2],
+    buildMin: 80,
+    color: '#3a6a5a',
+    heroEffect: '勇者が怪しい薬を飲む（毒で弱るか、少し回復するかは運しだい）',
+  },
 };
 
 export const FACILITY_ORDER: FacilityKey[] = [
@@ -232,6 +277,9 @@ export const FACILITY_ORDER: FacilityKey[] = [
   'casino',
   'haunted',
   'graveyard',
+  'library',
+  'watchtower',
+  'alchemy',
 ];
 
 export const PRISON_CAP = [2, 3, 4];
@@ -258,9 +306,14 @@ export const SYNERGIES: Synergy[] = [
   { a: 'casino', b: 'treasury', name: '胴元', desc: 'カジノと宝物庫が隣同士。賭け金の回収が早く、カジノの売上が上がる', sat: 0, prod: 0.25 },
   { a: 'haunted', b: 'graveyard', name: '本物が出る', desc: 'お化け屋敷と墓地が隣同士。本物の幽霊が出ると大評判', sat: 1, prod: 0.25 },
   { a: 'graveyard', b: 'lab', name: 'ネクロマンシー', desc: '墓地と研究室が隣同士。死霊術の研究がはかどる', sat: 0, prod: 0.2 },
+  { a: 'library', b: 'lab', name: '知の殿堂', desc: '図書館と研究室が隣同士。調べものがはかどり、研究が進む', sat: 1, prod: 0.2 },
+  { a: 'watchtower', b: 'trapshop', name: '見張りの目', desc: '見張り塔と罠工房が隣同士。罠の仕掛けどころがよく分かる', sat: 0, prod: 0.2 },
+  { a: 'alchemy', b: 'farm', name: '薬草園', desc: '錬金工房と畑が隣同士。新鮮な薬草で錬金がはかどる', sat: 1, prod: 0.2 },
   { a: 'bed', b: 'mine', name: '採掘の騒音', desc: '宿舎の隣が鉱山。うるさくて眠れない', sat: -4, prod: 0, bad: true },
   { a: 'kitchen', b: 'prison', name: '臭い飯', desc: '食堂の隣が牢屋。客の評判が下がる', sat: -2, prod: -0.15, bad: true },
   { a: 'haunted', b: 'onsen', name: '肝冷え湯', desc: 'お化け屋敷の隣が温泉。悲鳴が聞こえてくつろげない', sat: -2, prod: -0.15, bad: true },
   { a: 'bed', b: 'graveyard', name: '墓地の隣で寝る', desc: '宿舎の隣が墓地。夜な夜な何かが出て眠れない', sat: -3, prod: 0, bad: true },
+  { a: 'library', b: 'casino', name: '図書館ではお静かに', desc: '図書館の隣がカジノ。騒がしくて本が読めない', sat: -2, prod: -0.15, bad: true },
+  { a: 'alchemy', b: 'kitchen', name: '怪しい隠し味', desc: '錬金工房の隣が食堂。料理に変な薬が混ざると評判', sat: -2, prod: -0.15, bad: true },
   { a: 'lab', b: 'training', name: '集中できない', desc: '研究室の隣が訓練場。掛け声がうるさい', sat: -2, prod: -0.15, bad: true },
 ];

@@ -8,9 +8,9 @@ import type { FacilityKey, GameState, SpeciesKey } from '../sim/types';
 // 1F から順に、左の部屋から
 const PLAN: FacilityKey[][] = [
   ['bed', 'kitchen', 'onsen', 'farm'],
-  ['bed', 'kitchen', 'training', 'mine'],
+  ['bed', 'kitchen', 'library', 'mine'],
   ['lab', 'casino', 'haunted', 'farm'],
-  ['bed', 'kitchen', 'treasury', 'graveyard'],
+  ['watchtower', 'kitchen', 'alchemy', 'graveyard'],
   ['prison', 'onsen', 'casino', 'bed'],
 ];
 
@@ -18,6 +18,7 @@ const CREW: SpeciesKey[] = [
   'dragon', 'mimic', 'imp', 'goblin', 'nekomata', 'slime', 'mandrake', 'gargoyle',
   'slime', 'zombie', 'dragon', 'nekomata', 'goblin', 'mimic', 'imp', 'mandrake',
   'zombie', 'gargoyle', 'ghost', 'vampire', 'cerberus', 'ghost', 'vampire',
+  'minotaur', 'skeleton', 'succubus', 'skeleton',
 ];
 
 const LOOP_FROM = 9 * 60 + 30;

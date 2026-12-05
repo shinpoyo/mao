@@ -1741,6 +1741,369 @@ function liveGraveyard(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
   flame(ctx, 8.5, FLOOR_TOP - 6, 2.4, t, 0.8);
 }
 
+// ---------------------------------------------------------------- 第2弾の追加施設
+function bookshelf(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number): void {
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.fillStyle = '#5a3a22';
+  ctx.fill();
+  outline(ctx, 1.3);
+  const cols = ['#b8483e', '#4a6ab0', '#d0a640', '#4a9a6a', '#8a4ab0', '#c8783a', '#6a5040'];
+  const rows = Math.floor((h - 4) / 19);
+  for (let r = 0; r < rows; r++) {
+    const sy = y + 3 + r * 19;
+    ctx.fillStyle = '#2e1c10';
+    ctx.fillRect(x + 2, sy, w - 4, 16);
+    let bx = x + 3;
+    let k = seed + r * 5;
+    while (bx < x + w - 4) {
+      const bw = 2.5 + hash(k * 7) * 3;
+      const bh = 10 + hash(k * 11) * 5;
+      ctx.fillStyle = cols[k % cols.length];
+      ctx.fillRect(bx, sy + 16 - bh, Math.min(bw, x + w - 3 - bx), bh);
+      ctx.fillStyle = 'rgba(255,240,200,0.35)';
+      ctx.fillRect(bx, sy + 16 - bh + 2, Math.min(bw, x + w - 3 - bx), 1);
+      bx += bw + 0.5;
+      k++;
+    }
+    ctx.fillStyle = '#6a4a2a';
+    ctx.fillRect(x + 1, sy + 16, w - 2, 3);
+  }
+}
+
+function artLibrary(ctx: CanvasRenderingContext2D, lv: number): void {
+  bricks(ctx, 0, 0, RW, FLOOR_TOP, '#5a4a3a', 171, 22, 11, 0.06);
+  ceilingBeam(ctx, '#2e2218');
+  floorBoards(ctx, '#6a4a2e', 171);
+  // 背の高い本棚（レベルで増える）
+  bookshelf(ctx, 4, 10, 36, FLOOR_TOP - 10, 3);
+  bookshelf(ctx, RW - 40, 10, 36, FLOOR_TOP - 10, 17);
+  if (lv >= 2) bookshelf(ctx, 46, 10, 22, 44, 29);
+  if (lv >= 3) bookshelf(ctx, RW - 68, 10, 22, 44, 41);
+  // 丸い窓
+  if (lv < 2) {
+    circ(ctx, 58, 30, 12);
+    ctx.fillStyle = '#26304a';
+    ctx.fill();
+    outline(ctx, 1.4);
+  }
+  // 読書机とランプ
+  ctx.beginPath();
+  ctx.rect(52, FLOOR_TOP - 22, 50, 5);
+  ctx.fillStyle = '#7a4a26';
+  ctx.fill();
+  outline(ctx, 1.2);
+  for (const lx of [56, 96]) {
+    ctx.fillStyle = '#5a3418';
+    ctx.fillRect(lx, FLOOR_TOP - 17, 3, 17);
+  }
+  // 開いた本
+  ctx.beginPath();
+  ctx.moveTo(64, FLOOR_TOP - 22);
+  ctx.quadraticCurveTo(70, FLOOR_TOP - 27, 76, FLOOR_TOP - 23);
+  ctx.quadraticCurveTo(82, FLOOR_TOP - 27, 88, FLOOR_TOP - 22);
+  ctx.closePath();
+  ctx.fillStyle = '#f4ecd6';
+  ctx.fill();
+  outline(ctx, 0.9);
+  // ランプ
+  ctx.fillStyle = '#c8a040';
+  ctx.fillRect(93, FLOOR_TOP - 30, 2, 8);
+  ctx.beginPath();
+  ctx.moveTo(88, FLOOR_TOP - 30);
+  ctx.lineTo(100, FLOOR_TOP - 30);
+  ctx.lineTo(96, FLOOR_TOP - 37);
+  ctx.lineTo(92, FLOOR_TOP - 37);
+  ctx.closePath();
+  ctx.fillStyle = '#3a7a5a';
+  ctx.fill();
+  outline(ctx, 1);
+  // 積まれた本
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.rect(108 - i * 0.8, FLOOR_TOP - 5 - i * 4, 14, 4);
+    ctx.fillStyle = ['#b8483e', '#4a6ab0', '#d0a640'][i];
+    ctx.fill();
+    outline(ctx, 0.8);
+  }
+  // 絨毯
+  ell(ctx, RW / 2, FLOOR_TOP + 6, 34, 4);
+  ctx.fillStyle = '#6a2a2a';
+  ctx.fill();
+  vignette(ctx, 0.35);
+}
+
+function artWatchtower(ctx: CanvasRenderingContext2D, lv: number): void {
+  // 夕空が見える大きな窓
+  bricks(ctx, 0, 0, RW, FLOOR_TOP, '#5a626e', 181, 20, 10, 0.07);
+  const g = ctx.createLinearGradient(0, 14, 0, 70);
+  g.addColorStop(0, '#5a7ab0');
+  g.addColorStop(1, '#e8b48a');
+  ctx.beginPath();
+  ctx.rect(36, 14, 78, 52);
+  ctx.fillStyle = g;
+  ctx.fill();
+  // 遠くの山
+  ctx.beginPath();
+  ctx.moveTo(36, 66);
+  ctx.lineTo(54, 48);
+  ctx.lineTo(70, 60);
+  ctx.lineTo(88, 44);
+  ctx.lineTo(114, 62);
+  ctx.lineTo(114, 66);
+  ctx.closePath();
+  ctx.fillStyle = '#4a5a6a';
+  ctx.fill();
+  // 窓枠
+  ctx.strokeStyle = '#3a3026';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(36, 14, 78, 52);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(75, 14);
+  ctx.lineTo(75, 66);
+  ctx.stroke();
+  ceilingBeam(ctx, '#2e2a26');
+  floorBoards(ctx, '#5a4a3a', 181);
+  // 望遠鏡（三脚つき）
+  ctx.strokeStyle = '#3a2a1a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(98, FLOOR_TOP);
+  ctx.lineTo(104, FLOOR_TOP - 26);
+  ctx.lineTo(110, FLOOR_TOP);
+  ctx.moveTo(104, FLOOR_TOP - 26);
+  ctx.lineTo(104, FLOOR_TOP);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(104, FLOOR_TOP - 28);
+  ctx.rotate(-0.45);
+  ctx.beginPath();
+  ctx.roundRect(-14, -3, 28, 6, 2);
+  ctx.fillStyle = '#c8a040';
+  ctx.fill();
+  outline(ctx, 1.1);
+  ctx.restore();
+  // 矢の束と弓
+  ctx.beginPath();
+  ctx.rect(10, FLOOR_TOP - 26, 12, 26);
+  ctx.fillStyle = '#7a5030';
+  ctx.fill();
+  outline(ctx, 1.1);
+  for (let i = 0; i < 5; i++) {
+    ctx.strokeStyle = '#d8c8a0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(12 + i * 2, FLOOR_TOP - 26);
+    ctx.lineTo(12 + i * 2, FLOOR_TOP - 38);
+    ctx.stroke();
+    ctx.fillStyle = '#e8e4dc';
+    ctx.fillRect(11 + i * 2, FLOOR_TOP - 40, 2, 3);
+  }
+  ctx.strokeStyle = '#6a4020';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(30, FLOOR_TOP - 40, 18, -1.1, 1.1);
+  ctx.stroke();
+  // 警鐘（レベル2以上）
+  if (lv >= 2) {
+    ctx.beginPath();
+    ctx.moveTo(126, 22);
+    ctx.quadraticCurveTo(126, 12, 134, 12);
+    ctx.quadraticCurveTo(142, 12, 142, 22);
+    ctx.lineTo(144, 26);
+    ctx.lineTo(124, 26);
+    ctx.closePath();
+    ctx.fillStyle = '#d0a040';
+    ctx.fill();
+    outline(ctx, 1.1);
+  }
+  // 旗（レベル3）
+  if (lv >= 3) {
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillRect(122, 30, 2, 40);
+    ctx.beginPath();
+    ctx.moveTo(124, 30);
+    ctx.lineTo(142, 35);
+    ctx.lineTo(124, 41);
+    ctx.closePath();
+    ctx.fillStyle = '#b83040';
+    ctx.fill();
+    outline(ctx, 1);
+  }
+  vignette(ctx, 0.3);
+}
+
+function flask(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
+  ctx.beginPath();
+  ctx.moveTo(x - 2, y - r * 2.2);
+  ctx.lineTo(x - 2, y - r * 1.2);
+  ctx.arc(x, y - r * 0.2, r, -Math.PI / 2 - 0.4, Math.PI * 1.5 + 0.4, false);
+  ctx.lineTo(x + 2, y - r * 2.2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(220,240,255,0.5)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y - r * 0.2, r - 1, 0.1, Math.PI - 0.1);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - 2, y - r * 2.2);
+  ctx.lineTo(x - 2, y - r * 1.2);
+  ctx.arc(x, y - r * 0.2, r, -Math.PI / 2 - 0.4, Math.PI * 1.5 + 0.4, false);
+  ctx.lineTo(x + 2, y - r * 2.2);
+  outline(ctx, 1);
+}
+
+function artAlchemy(ctx: CanvasRenderingContext2D, lv: number): void {
+  bricks(ctx, 0, 0, RW, FLOOR_TOP, '#3e5a52', 191, 22, 11, 0.08);
+  ceilingBeam(ctx, '#22302a');
+  floorTiles(ctx, '#4a4a42', '#3e3e38');
+  // 棚と薬びん
+  for (const sy of [26, 50]) {
+    ctx.fillStyle = '#6a4a2a';
+    ctx.fillRect(6, sy, 44, 4);
+    outline(ctx, 0.8);
+  }
+  const cols = ['#e05a8a', '#5ae0a0', '#e0c050', '#7a8aff', '#ff8a4a'];
+  for (let i = 0; i < 5; i++) flask(ctx, 12 + i * 8.5, 26, 2.8 + hash(i * 3) * 1.2, cols[i]);
+  for (let i = 0; i < 4; i++) flask(ctx, 14 + i * 10, 50, 3 + hash(i * 5 + 2) * 1.4, cols[(i + 2) % 5]);
+  // 大釜
+  const cx = RW / 2 + 8;
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, FLOOR_TOP - 30);
+  ctx.quadraticCurveTo(cx - 26, FLOOR_TOP - 4, cx, FLOOR_TOP - 4);
+  ctx.quadraticCurveTo(cx + 26, FLOOR_TOP - 4, cx + 24, FLOOR_TOP - 30);
+  ctx.closePath();
+  ctx.fillStyle = '#2e2e36';
+  ctx.fill();
+  outline(ctx, 1.5);
+  ell(ctx, cx, FLOOR_TOP - 30, 25, 5);
+  ctx.fillStyle = '#3a3a44';
+  ctx.fill();
+  outline(ctx, 1.3);
+  ell(ctx, cx, FLOOR_TOP - 30, 21, 3.5);
+  ctx.fillStyle = '#4ad08a';
+  ctx.fill();
+  // 足と火
+  ctx.fillStyle = '#22222a';
+  ctx.fillRect(cx - 18, FLOOR_TOP - 6, 4, 6);
+  ctx.fillRect(cx + 14, FLOOR_TOP - 6, 4, 6);
+  // 蒸留器（レベル2以上）
+  if (lv >= 2) {
+    flask(ctx, RW - 22, FLOOR_TOP - 30, 7, '#a07aff');
+    ctx.strokeStyle = '#c8a040';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(RW - 22, FLOOR_TOP - 46);
+    ctx.quadraticCurveTo(RW - 10, FLOOR_TOP - 56, RW - 8, FLOOR_TOP - 40);
+    ctx.stroke();
+    ctx.fillStyle = '#5a3a22';
+    ctx.fillRect(RW - 34, FLOOR_TOP - 30, 26, 30);
+    outline(ctx, 1);
+  }
+  // 錬成陣（レベル3）
+  if (lv >= 3) {
+    ctx.strokeStyle = 'rgba(160,255,200,0.6)';
+    ctx.lineWidth = 1;
+    circ(ctx, 34, 76, 10);
+    ctx.stroke();
+    starPath(ctx, 34, 76, 9);
+    ctx.stroke();
+  }
+  vignette(ctx, 0.4);
+}
+
+function liveLibrary(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
+  const t = lc.t;
+  // ランプの灯
+  const a = 0.3 + Math.sin(t * 2) * 0.05;
+  const g = ctx.createRadialGradient(94, FLOOR_TOP - 28, 1, 94, FLOOR_TOP - 28, 26);
+  g.addColorStop(0, `rgba(255,230,150,${a})`);
+  g.addColorStop(1, 'rgba(255,220,120,0)');
+  ctx.fillStyle = g;
+  circ(ctx, 94, FLOOR_TOP - 28, 26);
+  ctx.fill();
+  // 司書がいると本がふわふわ飛ぶ
+  if (lc.working > 0) {
+    for (let i = 0; i < 2; i++) {
+      const x = 70 + Math.sin(t * 0.9 + i * 3) * 22;
+      const y = 40 + Math.sin(t * 1.3 + i) * 8 + i * 12;
+      const flap = Math.sin(t * 8 + i) * 3;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 6, y - 2 - flap);
+      ctx.lineTo(x - 6, y + 3 - flap * 0.3);
+      ctx.closePath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 6, y - 2 - flap);
+      ctx.lineTo(x + 6, y + 3 - flap * 0.3);
+      ctx.closePath();
+      ctx.fillStyle = i ? '#f4ecd6' : '#e8dcc0';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+  }
+}
+
+function liveWatchtower(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
+  const t = lc.t;
+  // 窓の外を流れる雲と鳥
+  for (let i = 0; i < 2; i++) {
+    const x = 36 + ((t * 5 + i * 40) % 90) - 10;
+    if (x < 34 || x > 108) continue;
+    ell(ctx, x, 24 + i * 12, 9, 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fill();
+  }
+  const bx = 40 + ((t * 12) % 70);
+  const by = 36 + Math.sin(t * 2) * 4;
+  ctx.strokeStyle = '#2a2a2a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(bx - 3, by - 1 - Math.sin(t * 10));
+  ctx.lineTo(bx, by);
+  ctx.lineTo(bx + 3, by - 1 - Math.sin(t * 10));
+  ctx.stroke();
+  // 見張り中は望遠鏡のレンズが光る
+  if (lc.working > 0 && Math.sin(t * 1.5) > 0.6) {
+    starPath(ctx, 115, FLOOR_TOP - 34, 3, t);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+}
+
+function liveAlchemy(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
+  const t = lc.t;
+  const cx = RW / 2 + 8;
+  // 釜の下の火
+  flame(ctx, cx - 6, FLOOR_TOP - 3, 3, t, 0.9);
+  flame(ctx, cx + 6, FLOOR_TOP - 3, 3, t + 1, 0.9);
+  // ぶくぶく泡
+  const n = lc.working > 0 ? 5 : 2;
+  for (let i = 0; i < n; i++) {
+    const ph = (t * 0.8 + i / n) % 1;
+    const x = cx - 14 + hash(i * 7) * 28 + Math.sin(t * 3 + i) * 2;
+    const y = FLOOR_TOP - 32 - ph * 26;
+    circ(ctx, x, y, 2 + ph * 2.5);
+    ctx.fillStyle = `rgba(110,240,170,${0.7 * (1 - ph)})`;
+    ctx.fill();
+  }
+  // 錬成陣が光る
+  if (lc.working > 0) {
+    const a = 0.15 + Math.abs(Math.sin(t * 2)) * 0.2;
+    const g = ctx.createRadialGradient(cx, FLOOR_TOP - 30, 2, cx, FLOOR_TOP - 30, 30);
+    g.addColorStop(0, `rgba(120,255,180,${a})`);
+    g.addColorStop(1, 'rgba(120,255,180,0)');
+    ctx.fillStyle = g;
+    circ(ctx, cx, FLOOR_TOP - 30, 30);
+    ctx.fill();
+  }
+}
+
 const ART: Record<FacilityKey, (ctx: CanvasRenderingContext2D, lv: number) => void> = {
   bed: artBed,
   farm: artFarm,
@@ -1755,6 +2118,9 @@ const ART: Record<FacilityKey, (ctx: CanvasRenderingContext2D, lv: number) => vo
   casino: artCasino,
   haunted: artHaunted,
   graveyard: artGraveyard,
+  library: artLibrary,
+  watchtower: artWatchtower,
+  alchemy: artAlchemy,
 };
 
 /** 部屋の静的な内装を描く（左上が原点） */
@@ -1911,6 +2277,15 @@ export function drawRoomLive(ctx: CanvasRenderingContext2D, r: Room, x0: number,
       break;
     case 'graveyard':
       liveGraveyard(ctx, lc);
+      break;
+    case 'library':
+      liveLibrary(ctx, lc);
+      break;
+    case 'watchtower':
+      liveWatchtower(ctx, lc);
+      break;
+    case 'alchemy':
+      liveAlchemy(ctx, lc);
       break;
     case 'training':
       if (lc.working > 0) {
@@ -2469,6 +2844,12 @@ export function roomLightSpots(r: Room): { dx: number; dy: number; rad: number; 
         { dx: 18, dy: 96, rad: 40, color: '#ffa04a' },
         { dx: RW - 18, dy: 96, rad: 40, color: '#ffa04a' },
       ];
+    case 'library':
+      return [{ dx: 94, dy: FLOOR_TOP - 30, rad: 60, color: '#ffd98a' }];
+    case 'watchtower':
+      return [{ dx: 75, dy: 40, rad: 70, color: '#ffd0a0' }];
+    case 'alchemy':
+      return [{ dx: RW / 2 + 8, dy: FLOOR_TOP - 30, rad: 60, color: '#8affc0' }];
     case 'graveyard':
       return [
         { dx: 90, dy: 64, rad: 60, color: '#9affd0' },

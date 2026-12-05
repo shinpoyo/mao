@@ -181,6 +181,13 @@ function dmgMonster(st: GameState, m: Monster, amount: number, crit = false): vo
   emit({ k: 'hit', x: m.x, y: floorY(m.floor) - 22, crit, color: '#ff9b9b' });
   emit({ k: 'float', x: m.x, y: floorY(m.floor) - 50, text: `${d}`, color: '#ff8a8a', big: crit });
   if (m.hp <= 0) {
+    if (m.species === 'skeleton' && !m.revived) {
+      m.revived = true;
+      m.hp = Math.round(m.hpMax * 0.4);
+      emit({ k: 'float', x: m.x, y: floorY(m.floor) - 70, text: 'カタカタ…組み直し!', color: '#f2efe4', big: true });
+      emit({ k: 'sfx', name: 'bones' });
+      return;
+    }
     if (m.species === 'zombie' && !m.revived) {
       m.revived = true;
       m.hp = Math.round(m.hpMax * 0.4);
@@ -420,18 +427,29 @@ function triggerTrap(st: GameState, room: Room, party: Hero[]): void {
   raid.roomFx[room.id] = 1.2;
   const path = heroPath(st.floorsOpen);
   const thief = party.find((h) => HERO_CLASSES[h.cls].disarm > 0 && h.sleepT <= 0);
-  if (thief && rnd(st.rng) < HERO_CLASSES[thief.cls].disarm) {
+  // 見張り塔に見張りがいると、盗賊が罠を外しにくい
+  const tower = facilityRooms(st, 'watchtower').filter((r) => workersOf(st, r.id).length > 0);
+  const disarmMul = tower.length > 0 ? 0.6 : 1;
+  if (thief && rnd(st.rng) < HERO_CLASSES[thief.cls].disarm * disarmMul) {
     const p = pathPos(path, thief.s);
     emit({ k: 'float', x: p.x, y: p.y - 64, text: '罠を解除された!', color: '#ffd1d1', big: true });
     emit({ k: 'sfx', name: 'disarm' });
     return;
   }
-  const power = 1 + st.trapTech / 120 + facilityRooms(st, 'trapshop').reduce((a, r) => a + (r.level - 1) * 0.15, 0);
+  let power = 1 + st.trapTech / 120 + facilityRooms(st, 'trapshop').reduce((a, r) => a + (r.level - 1) * 0.15, 0);
+  for (const r of tower) power += 0.12 * r.level * synergyProd(st, r);
   const dmg = def.dmg * power;
   emit({ k: 'trap', room: room.id, trap: def.key });
   emit({ k: 'sfx', name: `trap_${def.key}` });
   emit({ k: 'shake', amp: def.key === 'rock' || def.key === 'flame' ? 8 : 4 });
-  const targets = def.all ? party : party.slice().sort((a, b) => b.s - a.s).slice(0, 1);
+  // ニンジャは罠をかわす
+  const ninjas = party.filter((h) => h.cls === 'ninja');
+  if (ninjas.length > 0) {
+    const p = pathPos(path, ninjas[0].s);
+    emit({ k: 'float', x: p.x, y: p.y - 80, text: 'ニンニン♪ 罠をかわした', color: '#d1e0ff' });
+  }
+  const pool = party.filter((h) => h.cls !== 'ninja');
+  const targets = def.all ? pool : pool.sort((a, b) => b.s - a.s).slice(0, 1);
   for (const h of targets) {
     if (def.key === 'sticky') {
       h.slowT = 9;
@@ -563,6 +581,46 @@ function roomEffect(st: GameState, room: Room, party: Hero[]): void {
       if (fled > 0) logMsg(st, `お化け屋敷で${fled}人の勇者が逃げ出した！`, 'good');
       break;
     }
+    case 'library': {
+      const mages = party.filter((h) => h.cls === 'mage');
+      if (mages.length > 0) {
+        for (const h of mages) {
+          h.state = 'stop';
+          h.stateT = 2.2 + 0.5 * room.level;
+          h.stopMood = 'happy';
+        }
+        say('魔法使いが本を読みふけっている…', '#e8dcc0');
+        logMsg(st, '魔法使いが図書館で本を読みふけっている（パーティが足止め）', 'good');
+      }
+      break;
+    }
+    case 'watchtower': {
+      const guards = workersOf(st, room.id);
+      if (guards.length > 0) {
+        const power = guards.reduce((a, m) => a + combatPower(m), 0) * (0.5 + 0.25 * room.level) * synergyProd(st, room);
+        for (const h of party) dmgHero(st, h, power * rrange(st.rng, 0.8, 1.2), '#e8e0c8');
+        emit({ k: 'sfx', name: 'arrow' });
+        say('見張り塔から矢の雨!', '#e8e0c8');
+      }
+      break;
+    }
+    case 'alchemy': {
+      let poisoned = 0;
+      for (const h of party) {
+        if (rnd(st.rng) < 0.55) {
+          h.burnT = Math.max(h.burnT, 3 + room.level);
+          h.weakT = Math.max(h.weakT, 4);
+          poisoned++;
+        } else h.hp = Math.min(h.hpMax, h.hp + h.hpMax * 0.08);
+        h.state = 'stop';
+        h.stateT = 1.2;
+        h.stopMood = 'shock';
+      }
+      emit({ k: 'sfx', name: 'potion' });
+      say(poisoned > 0 ? `怪しい薬を飲んだ! ${poisoned}人がお腹をこわした` : '怪しい薬を飲んだ…ちょっと元気になった', '#b6ffcf');
+      if (poisoned > 0) logMsg(st, `勇者たちが錬金工房の薬を飲み、${poisoned}人が毒で弱った`, 'good');
+      break;
+    }
     case 'graveyard': {
       const priest = party.find((h) => h.cls === 'cleric');
       if (priest) {
@@ -654,7 +712,12 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
         continue;
       }
     }
-    const target = heroTarget(st, eng);
+    let target = heroTarget(st, eng);
+    // 弓使い：弱っている魔物を狙い撃ち
+    if (h.cls === 'archer' && target && target !== 'lord') {
+      const weak = eng.defenders.filter((m) => m.act !== 'ko' && m.hp > 0).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
+      if (weak) target = weak;
+    }
     if (!target) continue;
     const crit = rnd(st.rng) < 0.1;
     let dmg = atk * rrange(st.rng, 0.85, 1.15) * (crit ? 1.8 : 1);
@@ -664,7 +727,7 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
       emit({ k: 'float', x: hp.x, y: hp.y - 84, text: h.cls === 'legend' ? '聖剣の一閃!' : 'ブレイブスラッシュ!', color: '#fff2a8', big: true });
       emit({ k: 'sfx', name: 'slash_big' });
       emit({ k: 'shake', amp: 6 });
-    } else emit({ k: 'sfx', name: h.cls === 'mage' ? 'magic' : 'slash', vol: 0.45 });
+    } else emit({ k: 'sfx', name: h.cls === 'mage' ? 'magic' : h.cls === 'archer' ? 'arrow' : 'slash', vol: 0.45 });
     if (def.aoe > 0 || special) {
       const mul = def.aoe > 0 ? def.aoe : 0.6;
       for (const m of eng.defenders) if (m.act !== 'ko' && m !== target) dmgMonster(st, m, dmg * mul);
@@ -729,6 +792,33 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
         if (!alive(t)) continue;
         dmgHero(st, t, atk * 0.62 * rrange(st.rng, 0.85, 1.15), '#ffd0a0', crit && i === 0);
       }
+      continue;
+    }
+    // ニンジャ：変わり身の術
+    if (target.cls === 'ninja' && rnd(st.rng) < 0.25) {
+      const p = pathPos(path, target.s);
+      emit({ k: 'float', x: p.x, y: p.y - 64, text: '変わり身!', color: '#d1e0ff' });
+      emit({ k: 'puff', x: p.x, y: p.y - 20, color: '#c9b48a', n: 8 });
+      continue;
+    }
+    if (sp === 'minotaur' && m.prodAcc % 3 === 0) {
+      // 突進：大ダメージで後ろへ吹き飛ばす
+      emit({ k: 'float', x: m.x, y: floorY(m.floor) - 78, text: '突進!', color: '#ffb08a', big: true });
+      emit({ k: 'sfx', name: 'moo' });
+      emit({ k: 'shake', amp: 6 });
+      dmgHero(st, target, atk * 2.1, '#ffb08a', true);
+      target.s -= 30;
+      target.slowT = Math.max(target.slowT, 2);
+      continue;
+    }
+    if (sp === 'succubus' && rnd(st.rng) < 0.3) {
+      // うっとり：少しのあいだ手が止まる
+      const p = pathPos(path, target.s);
+      emit({ k: 'hearts', x: p.x, y: p.y - 50 });
+      emit({ k: 'float', x: p.x, y: p.y - 70, text: 'うっとり…', color: '#ffb3e0' });
+      emit({ k: 'sfx', name: 'charm', vol: 0.5 });
+      target.sleepT = Math.max(target.sleepT, 2);
+      dmgHero(st, target, atk * 0.6, '#ffb3e0', crit);
       continue;
     }
     if (sp === 'vampire') {

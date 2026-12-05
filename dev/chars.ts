@@ -22,7 +22,7 @@ species.forEach((sp, i) => {
     drawMonster(ctx, x, y, S, { species: sp, variant: i * 3 + j, rare: j === 7, armLost: sp==='zombie' && j===2, smell: 70 }, { anim: a, t: T + j * 0.13, facing: 1, tool: 'hoe', swing: 0.1 });
   });
 });
-const heroes = ['novice','warrior','thief','mage','cleric','knight','hero','legend','bard','princess'] as const;
+const heroes = ['novice','warrior','thief','mage','cleric','knight','hero','legend','bard','princess','archer','ninja'] as const;
 heroes.forEach((h, j) => {
   const x = 1010 + (j % 4) * 95, y = 120 + Math.floor(j / 4) * 120;
   drawHero(ctx, x, y, 2.0, { cls: h, variant: j * 5, boss: false }, { anim: j % 2 ? 'walk' : 'fight', t: T, facing: -1, swing: 0.1 });

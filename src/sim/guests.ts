@@ -168,6 +168,8 @@ function finishVisit(st: GameState, g: Guest): void {
     if (workersOf(st, r.id).some((w) => w.species === 'imp' && w.act === 'work')) price *= 1.12;
     // ネコマタの接客はもっと増える
     if (workersOf(st, r.id).some((w) => w.species === 'nekomata' && w.act === 'work')) price *= 1.2;
+    // サキュバスの接客で財布がゆるむ
+    if (workersOf(st, r.id).some((w) => w.species === 'succubus' && w.act === 'work')) price *= 1.15;
     // ヴァンパイアのディーラーは賭場を盛り上げる
     if (r.facility === 'casino' && workersOf(st, r.id).some((w) => w.species === 'vampire' && w.act === 'work')) price *= 1.2;
     // ゴーストのおどかし役は本物なので大好評

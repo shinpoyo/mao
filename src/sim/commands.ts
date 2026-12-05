@@ -196,7 +196,7 @@ export function autoAssign(st: GameState): CmdResult {
   const rooms = facilityRooms(st, undefined, false)
     .filter((r) => slotsOf(r) > 0)
     .sort((a, b) => {
-      const pri: Record<string, number> = { farm: 0, kitchen: 1, onsen: 2, casino: 3, haunted: 4, mine: 5, lab: 6, trapshop: 7, graveyard: 8, treasury: 9, prison: 10, training: 11 };
+      const pri: Record<string, number> = { farm: 0, kitchen: 1, onsen: 2, casino: 3, haunted: 4, mine: 5, lab: 6, trapshop: 7, graveyard: 8, alchemy: 8.5, library: 8.7, watchtower: 8.8, treasury: 9, prison: 10, training: 11 };
       return (pri[a.facility!] ?? 9) - (pri[b.facility!] ?? 9);
     });
   for (const r of rooms) {
@@ -214,7 +214,7 @@ export function autoAssign(st: GameState): CmdResult {
   }
   // 余った戦闘向きの魔物は玉座の警備へ
   for (const m of free()) {
-    if ((m.species === 'dragon' || m.species === 'mimic' || m.species === 'gargoyle' || m.species === 'cerberus' || m.species === 'vampire') && guardCount(st, -1) < 6) {
+    if ((m.species === 'dragon' || m.species === 'mimic' || m.species === 'gargoyle' || m.species === 'cerberus' || m.species === 'vampire' || m.species === 'minotaur') && guardCount(st, -1) < 6) {
       m.job = { kind: 'guard', room: -1 };
       if (st.phase === 'day' || st.phase === 'morning') decide(st, m);
       n++;

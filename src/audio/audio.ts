@@ -364,6 +364,25 @@ export class GameAudio {
         // 吟遊詩人のリュート
         seq(['G5', 'B5', 'D6', 'G6', 'D6'], 0.1, { wave: 'triangle', vol: 0.12, d: 0.25, s: 0 }, 0.3);
         break;
+      case 'moo':
+        // ミノタウロスの雄たけび
+        T(160, 0.6, { wave: 'sawtooth', vol: 0.14, to: 110, cut: 700, q: 5, vib: 5 });
+        T(120, 0.5, { wave: 'square', vol: 0.06, to: 90, cut: 500 }, 0.1);
+        N(0.3, { type: 'lowpass', f: 300, vol: 0.2 }, 0.05);
+        break;
+      case 'bones':
+        for (let i = 0; i < 6; i++) T(900 + Math.random() * 900, 0.03, { wave: 'square', vol: 0.06, cut: 4000 }, i * 0.05 + Math.random() * 0.02);
+        break;
+      case 'charm':
+        seq(['E6', 'G#6', 'B6'], 0.08, { wave: 'sine', vol: 0.1, d: 0.3, s: 0.1, vib: 6 }, 0.35);
+        break;
+      case 'arrow':
+        N(0.12, { type: 'bandpass', f: 2600, to: 900, q: 2, vol: 0.25 });
+        T(1200, 0.05, { wave: 'triangle', vol: 0.06, to: 600 }, 0.1);
+        break;
+      case 'potion':
+        for (let i = 0; i < 5; i++) T(300 + i * 90 + Math.random() * 60, 0.06, { wave: 'sine', vol: 0.1, to: 600 + i * 90 }, i * 0.07);
+        break;
       case 'meow':
         T(700, 0.22, { wave: 'triangle', vol: 0.12, to: 1000, vib: 6 });
         T(1000, 0.2, { wave: 'triangle', vol: 0.1, to: 620 }, 0.18);

@@ -32,6 +32,11 @@ export const B = {
   LAB_PER_H: 2.3,
   TRAPTECH_PER_H: 1.1,
   TRAIN_XP_PER_H: 9,
+  LIBRARY_RP_PER_H: 1.1, // 図書館の研究ポイント
+  LIBRARY_XP_PER_H: 5, // 図書館の司書が得る経験値
+  ALCHEMY_FOOD_PER_H: 2.2, // 錬金工房が使う食料
+  ALCHEMY_MAT_PER_H: 1.2, // 錬金工房が作る資材
+  ALCHEMY_FOOD_KEEP: 30, // これより食料が少ないと錬金しない
   LEVEL_MUL: [1, 1.28, 1.6],
 
   // 客

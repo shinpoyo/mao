@@ -25,6 +25,9 @@ export const TROUBLE_INFO: Record<TroubleKind, { title: string; hint: string; du
   vanish: { title: '姿を消しかけている', hint: 'タップで呼び戻す', dur: 10 },
   bite: { title: 'お客様の血を吸おうとしている', hint: 'タップで止める', dur: 7 },
   heads: { title: '三つの頭がケンカ中', hint: 'タップでなでる', dur: 10 },
+  rampage: { title: '赤い物を見て大暴れ！', hint: 'タップでしずめる', dur: 9 },
+  crumble: { title: '骨がバラバラ', hint: 'タップで組み立てる', dur: 12 },
+  charm: { title: 'みんなが見とれている', hint: 'タップで仕事に戻す', dur: 10 },
 };
 
 const MAX_TROUBLES = 4;
@@ -223,6 +226,41 @@ export function rollTroubles(st: GameState, m: Monster, dtMin: number): void {
       }
       break;
     }
+    case 'minotaur': {
+      // 赤い物（食堂の唐辛子、カジノの赤いじゅうたん、お客さんの赤い服…）を見て暴れる
+      const red = room && room.kind === 'facility' && (room.facility === 'kitchen' || room.facility === 'casino' || room.facility === 'treasury');
+      const p = (0.02 + 0.05 * unsat) * (red ? 2 : 1);
+      if (room && room.kind === 'facility' && (m.act === 'work' || m.act === 'idle' || m.act === 'wander') && rnd(st.rng) < per(p)) {
+        startTrouble(st, 'rampage', m, { target: room.id, amount: rint(st.rng, 4, 8), res: 'mat' });
+        m.act = 'trouble';
+        emit({ k: 'sfx', name: 'moo' });
+        logMsg(st, `${m.name}が赤い物を見て暴れ出した！`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'skeleton': {
+      const p = 0.035 + 0.04 * unsat;
+      if (m.act === 'work' && rnd(st.rng) < per(p)) {
+        startTrouble(st, 'crumble', m);
+        m.act = 'trouble';
+        emit({ k: 'sfx', name: 'bones' });
+        logMsg(st, `${m.name}がつまずいて骨がバラバラになった！`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'succubus': {
+      // まわりで働く魔物が見とれてしまう
+      const near = st.monsters.filter((o) => o.id !== m.id && o.floor === m.floor && Math.abs(o.x - m.x) < ROOM_W * 1.1 && o.act === 'work');
+      if (near.length > 0 && rnd(st.rng) < per((0.03 + 0.05 * unsat) * Math.min(3, near.length))) {
+        startTrouble(st, 'charm', m, { target: room?.id ?? -1 });
+        emit({ k: 'sfx', name: 'charm' });
+        logMsg(st, `${m.name}にみんなが見とれて、仕事が止まっている…`, 'warn');
+        return;
+      }
+      break;
+    }
     case 'nekomata': {
       const p = 0.03 + 0.04 * unsat;
       if (room && room.kind === 'facility' && room.build <= 0 && rnd(st.rng) < per(p)) {
@@ -293,6 +331,14 @@ export function updateTroubles(st: GameState, dtSec: number): void {
     if (t.kind === 'sneeze') {
       const r = roomById(st, t.target);
       if (r) r.fire = Math.max(0, t.t);
+    }
+    // 見とれている魔物の頭にハート
+    if (t.kind === 'charm') {
+      for (const o of st.monsters) {
+        if (o.id === m.id || o.floor !== m.floor || Math.abs(o.x - m.x) > ROOM_W * 1.1 || o.act !== 'work') continue;
+        o.emote = 'heart';
+        o.emoteT = 1;
+      }
     }
     t.t -= dtSec;
     if (t.t <= 0) expire(st, t, m);
@@ -502,6 +548,47 @@ function expire(st: GameState, t: Trouble, m: Monster): void {
       m.actT = 60;
       return;
     }
+    case 'rampage': {
+      const r = roomById(st, t.target);
+      if (r) r.dirt = clamp(r.dirt + 60, 0, 100);
+      addMat(st, -Math.min(Math.floor(st.mat), t.amount), 'ミノタウロスが壊した物の修理');
+      let fled = 0;
+      for (const g of st.guests) {
+        if (g.floor !== m.floor || Math.abs(g.x - m.x) > ROOM_W || g.act === 'leave') continue;
+        g.act = 'leave';
+        g.happy = 0;
+        g.paid = true;
+        g.tFloor = 0;
+        g.tx = -400;
+        fled++;
+      }
+      if (fled > 0) addRep(st, -Math.min(3, fled));
+      emit({ k: 'shake', amp: 5 });
+      logMsg(st, `${m.name}が大暴れ！ 修理に資材${t.amount}${fled > 0 ? `、お客様${fled}人が逃げ帰った` : ''}`, 'bad');
+      finish(st, t, m);
+      m.act = 'rest';
+      m.actT = 40;
+      return;
+    }
+    case 'crumble':
+      logMsg(st, `${m.name}はバラバラのまま。自分で組み立て直すのに時間がかかる…`, 'bad');
+      finish(st, t, m);
+      m.act = 'rest';
+      m.actT = 90;
+      return;
+    case 'charm': {
+      let n = 0;
+      for (const o of st.monsters) {
+        if (o.id === m.id || o.floor !== m.floor || Math.abs(o.x - m.x) > ROOM_W * 1.1 || o.act !== 'work') continue;
+        o.act = 'rest';
+        o.actT = 35;
+        o.emote = 'heart';
+        o.emoteT = 4;
+        n++;
+      }
+      logMsg(st, `${m.name}に見とれて、${n}体がしばらく仕事にならなかった…`, 'bad');
+      break;
+    }
     case 'scratch': {
       const r = roomById(st, t.target);
       if (r) r.dirt = clamp(r.dirt + 70, 0, 100);
@@ -631,6 +718,20 @@ export function tapTrouble(st: GameState, troubleId: number): boolean {
       emit({ k: 'hearts', x: m.x, y });
       emit({ k: 'float', x: m.x, y: y - 10, text: 'よしよしよし', color: '#ffe58a', big: true });
       logMsg(st, `${m.name}の三つの頭を順番になでて、仲直りさせた`, 'good');
+      break;
+    case 'rampage':
+      m.sat = clamp(m.sat + 2, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: 'どうどう…', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}をしずめた。赤い物は片付けておこう`, 'good');
+      break;
+    case 'crumble':
+      emit({ k: 'puff', x: m.x, y: y + 20, color: '#eeeadf', n: 8 });
+      emit({ k: 'float', x: m.x, y, text: 'カチャカチャ…完成!', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}の骨を組み立て直した`, 'good');
+      break;
+    case 'charm':
+      emit({ k: 'float', x: m.x, y, text: 'はい、お仕事お仕事!', color: '#ffe58a', big: true });
+      logMsg(st, `みんなを仕事に戻した`, 'good');
       break;
     case 'scratch':
       m.sat = clamp(m.sat - 1, 0, 100);

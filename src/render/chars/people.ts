@@ -9,7 +9,7 @@ const HAIRS = ['#5a3a2a', '#2a2a35', '#c9772e', '#e8c46a', '#7a4a2a', '#a33a2a',
 type HairStyle = 'spiky' | 'short' | 'long' | 'bob' | 'none';
 type Hat = 'wizard' | 'mitre' | 'hood' | 'bandana' | 'circlet' | 'crown' | 'beret' | 'tiara' | 'none';
 type Helmet = 'horned' | 'full' | 'none';
-type Weapon = 'sword' | 'greatsword' | 'dagger' | 'staff' | 'holystaff' | 'woodsword' | 'holysword' | 'lute' | 'rapier' | 'none';
+type Weapon = 'sword' | 'greatsword' | 'dagger' | 'staff' | 'holystaff' | 'woodsword' | 'holysword' | 'lute' | 'rapier' | 'bow' | 'none';
 type Shield = 'pot' | 'kite' | 'round' | 'none';
 
 interface HumanSpec {
@@ -46,6 +46,8 @@ export const HERO_SCALE: Record<HeroClassKey, number> = {
   legend: 1.16,
   bard: 0.98,
   princess: 1.04,
+  archer: 0.98,
+  ninja: 0.96,
 };
 
 export function heroSpec(cls: HeroClassKey, variant: number): HumanSpec {
@@ -164,6 +166,31 @@ export function heroSpec(cls: HeroClassKey, variant: number): HumanSpec {
         weapon: 'rapier',
         shield: 'kite',
         shieldColor: '#ff7ab0',
+      };
+    case 'archer':
+      return {
+        ...base,
+        hat: 'hood',
+        hatColor: ['#7a5a2a', '#3a6a3a', '#8a3a2a'][variant % 3],
+        top: ['#5a8a4a', '#8a6a3a', '#4a6a8a'][variant % 3],
+        trim: '#d8c090',
+        pants: '#5a4a32',
+        shoes: '#4a3020',
+        weapon: 'bow',
+        pack: true,
+      };
+    case 'ninja':
+      return {
+        ...base,
+        hat: 'hood',
+        hatColor: '#2a2a3a',
+        mask: '#2a2a3a',
+        top: '#2e3446',
+        trim: '#c83a3a',
+        pants: '#262a38',
+        shoes: '#1a1c24',
+        weapon: 'dagger',
+        hairStyle: 'none',
       };
   }
 }
@@ -700,6 +727,41 @@ function weapon(p: Painter, sp: HumanSpec, x: number, y: number, ang: number, a:
     case 'dagger':
       blade(8, 2.8, '#e8eef6', null);
       break;
+    case 'bow': {
+      ctx.rotate(-ang * 0.8);
+      ctx.beginPath();
+      ctx.arc(-4, -6, 14, -1.2, 1.2);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.6;
+      ctx.stroke();
+      ctx.strokeStyle = '#8a5a2a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const pull = a === 'fight' ? 5 : 0;
+      ctx.beginPath();
+      ctx.moveTo(-4 + 14 * Math.cos(-1.2), -6 + 14 * Math.sin(-1.2));
+      ctx.lineTo(-4 - pull, -6);
+      ctx.lineTo(-4 + 14 * Math.cos(1.2), -6 + 14 * Math.sin(1.2));
+      ctx.strokeStyle = '#f4ecd6';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      if (a === 'fight') {
+        ctx.beginPath();
+        ctx.moveTo(-4 - pull, -6);
+        ctx.lineTo(14, -6);
+        ctx.strokeStyle = '#6a4a2a';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(14, -8);
+        ctx.lineTo(18, -6);
+        ctx.lineTo(14, -4);
+        ctx.closePath();
+        ctx.fillStyle = '#d8dde6';
+        ctx.fill();
+      }
+      break;
+    }
     case 'rapier':
       blade(20, 2.2, '#f4f6fa', null);
       circ(ctx, 0, -2.4, 3.2);

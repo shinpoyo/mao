@@ -207,6 +207,25 @@ export function icon(ctx: CanvasRenderingContext2D, kind: string, r: number, t: 
       ctx.fill();
       break;
     }
+    case 'horns': {
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * r * 0.2, r * 0.3);
+        ctx.quadraticCurveTo(s * r * 0.9, r * 0.3, s * r * 0.75, -r * 0.6);
+        ctx.quadraticCurveTo(s * r * 0.55, -r * 0.1, s * r * 0.15, -r * 0.05);
+        ctx.closePath();
+        ctx.fillStyle = '#f2e6c8';
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = r * 0.09;
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#e0303a';
+      ctx.beginPath();
+      ctx.arc(0, r * 0.45, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
     case 'heads': {
       for (let i = -1; i <= 1; i++) {
         ctx.beginPath();

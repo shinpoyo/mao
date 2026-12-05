@@ -622,6 +622,18 @@ export class Renderer {
           anim = 'fight';
           mood = 'angry';
           break;
+        case 'rampage':
+          anim = 'run';
+          mood = 'angry';
+          break;
+        case 'crumble':
+          anim = 'ko';
+          mood = 'dizzy';
+          break;
+        case 'charm':
+          anim = 'cheer';
+          mood = 'smug';
+          break;
         default:
           break;
       }
@@ -1127,6 +1139,9 @@ export class Renderer {
         vanish: 'boo',
         bite: 'fang',
         heads: 'heads',
+        rampage: 'horns',
+        crumble: 'bone',
+        charm: 'heart',
       };
       icon(ctx, kindIcon[tr.kind] ?? '!', r * 0.68, this.t);
       ctx.restore();

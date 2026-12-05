@@ -75,6 +75,26 @@ export function produce(st: GameState, m: Monster, r: Room, dtMin: number): void
       if (gainXp(st, m, xp)) logMsg(st, `${m.name}がレベル${m.level}に上がった！`, 'good');
       break;
     }
+    case 'library': {
+      const amt = B.LIBRARY_RP_PER_H * h * eff;
+      st.rp += amt;
+      pop(m, amt, 1, '研', '#a9c1ff');
+      checkResearch(st);
+      const xp = B.LIBRARY_XP_PER_H * h * (B.LEVEL_MUL[r.level - 1] ?? 1) * synergyProd(st, r);
+      if (gainXp(st, m, xp)) logMsg(st, `${m.name}がレベル${m.level}に上がった！`, 'good');
+      break;
+    }
+    case 'alchemy': {
+      if (st.food <= B.ALCHEMY_FOOD_KEEP) break;
+      const use = Math.min(st.food - B.ALCHEMY_FOOD_KEEP, B.ALCHEMY_FOOD_PER_H * h * eff);
+      const amt = (use / B.ALCHEMY_FOOD_PER_H) * B.ALCHEMY_MAT_PER_H * inc;
+      st.food -= use;
+      addLedger(st, '錬金の材料', -use, 'food');
+      st.mat += amt;
+      addLedger(st, '錬金工房', amt, 'mat');
+      pop(m, amt, 1, '材', '#9ff0d0');
+      break;
+    }
     default:
       break;
   }

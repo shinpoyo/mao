@@ -12,7 +12,10 @@ export type SpeciesKey =
   | 'nekomata'
   | 'ghost'
   | 'vampire'
-  | 'cerberus';
+  | 'cerberus'
+  | 'minotaur'
+  | 'skeleton'
+  | 'succubus';
 export type FacilityKey =
   | 'bed'
   | 'farm'
@@ -26,9 +29,12 @@ export type FacilityKey =
   | 'prison'
   | 'casino'
   | 'haunted'
-  | 'graveyard';
+  | 'graveyard'
+  | 'library'
+  | 'watchtower'
+  | 'alchemy';
 export type TrapKey = 'spike' | 'rock' | 'sticky' | 'flame';
-export type HeroClassKey = 'novice' | 'warrior' | 'thief' | 'mage' | 'cleric' | 'knight' | 'hero' | 'legend' | 'bard' | 'princess';
+export type HeroClassKey = 'novice' | 'warrior' | 'thief' | 'mage' | 'cleric' | 'knight' | 'hero' | 'legend' | 'bard' | 'princess' | 'archer' | 'ninja';
 export type GuestKind = 'ghost' | 'skeleton' | 'witch' | 'ogre' | 'bat';
 export type SkillKey = 'thunder' | 'roar' | 'summon' | 'sleep' | 'inferno';
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -239,7 +245,10 @@ export type TroubleKind =
   | 'scratch'
   | 'vanish'
   | 'bite'
-  | 'heads';
+  | 'heads'
+  | 'rampage'
+  | 'crumble'
+  | 'charm';
 
 export interface Trouble {
   id: number;
