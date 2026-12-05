@@ -369,7 +369,8 @@ export class Game {
     const fz = cam.fitZoom();
     // ゆっくり城の中を見て回る
     cam.tx = 410 + Math.sin(t * 0.045) * 150;
-    cam.ty = -390 + Math.sin(t * 0.031) * 190;
+    // 少し上を見る：最上階の玉座がロゴの上段の真後ろに来ないように（看板の後ろに隠れる位置へ）
+    cam.ty = -470 + Math.sin(t * 0.031) * 150;
     cam.tz = fz * 1.2;
     cam.clampTarget();
     void dt;

@@ -29,6 +29,9 @@ function rays(): string {
   }
   return s;
 }
+const CHAIN =
+  '<svg class="chain" viewBox="0 0 12 40" aria-hidden="true"><rect x="2" y="1" width="8" height="13" rx="4"/><rect x="4.5" y="11" width="3" height="11" rx="1.5" class="side"/><rect x="2" y="19" width="8" height="13" rx="4"/><rect x="4.5" y="29" width="3" height="11" rx="1.5" class="side"/></svg>';
+
 const SUN = `<svg class="lg-sun" viewBox="0 0 100 100" aria-hidden="true"><g class="rays">${rays()}</g><circle cx="50" cy="50" r="31"/></svg>`;
 
 function awning(): string {
@@ -88,7 +91,7 @@ export function titleLogoHTML(): string {
     '</div>' +
     '<i class="nail n1"></i><i class="nail n2"></i><i class="nail n3"></i><i class="nail n4"></i>' +
     '</div>' +
-    '<div class="lg-hang"><i class="chain"></i><i class="chain"></i><div class="lg-plate">クセ者魔物とドタバタ経営記</div></div>' +
+    '<div class="lg-hang"><i class="eye e1"></i><i class="eye e2"></i>' + CHAIN + CHAIN + '<div class="lg-plate">クセ者魔物とドタバタ経営記</div></div>' +
     '</div>' +
     '</h1>'
   );

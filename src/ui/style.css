@@ -177,7 +177,7 @@ img {
   background: var(--ink2);
   color: #fff;
   border-color: #120c18;
-  box-shadow: 0 3px 0 #120c18;
+  box-shadow: inset 0 0 0 1.5px rgba(200, 170, 240, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.14), 0 3px 0 #120c18;
 }
 .btn.ghost {
   background: transparent;
@@ -1420,7 +1420,7 @@ img {
   overflow-y: auto;
 }
 .title-screen {
-  background: linear-gradient(180deg, rgba(12, 6, 22, 0.15) 0%, rgba(12, 6, 22, 0) 35%, rgba(12, 6, 22, 0.55) 70%, rgba(12, 6, 22, 0.85) 100%);
+  background: linear-gradient(180deg, rgba(12, 6, 22, 0.15) 0%, rgba(12, 6, 22, 0) 35%, rgba(12, 6, 22, 0.55) 68%, rgba(12, 6, 22, 0.92) 100%);
 }
 .logo {
   margin-top: clamp(10px, 5vh, 60px);
@@ -1433,12 +1433,23 @@ img {
 /* ---------------------------------------------------------------- タイトルロゴ */
 .lg {
   --u: clamp(34px, 11.5vw, 66px);
+  position: relative;
+  isolation: isolate;
   margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   font-weight: 400;
   user-select: none;
+}
+/* ロゴの後ろの暗いぼかし（背景の絵を沈めて文字と飾りを読みやすく） */
+.lg::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -22% -26% -16%;
+  background: radial-gradient(closest-side, rgba(14, 7, 24, 0.9) 0%, rgba(14, 7, 24, 0.82) 50%, rgba(14, 7, 24, 0.45) 78%, rgba(14, 7, 24, 0) 100%);
+  pointer-events: none;
 }
 /* 上段：王道RPG風 */
 .lg-rpg {
@@ -1597,25 +1608,49 @@ img {
 }
 .lg-hang .chain {
   position: absolute;
-  top: -2px;
-  width: 6px;
-  height: calc(var(--u) * 0.36);
-  background: repeating-linear-gradient(180deg, #c8c0d0 0 5px, #6a6078 5px 7px);
-  border: 1.5px solid #2a1d2e;
-  border-radius: 3px;
+  top: calc(var(--u) * -0.02);
+  width: calc(var(--u) * 0.16);
+  height: calc(var(--u) * 0.42);
+  overflow: visible;
 }
-.lg-hang .chain:nth-child(1) { left: 22%; }
-.lg-hang .chain:nth-child(2) { right: 22%; }
+.lg-hang .chain rect {
+  fill: none;
+  stroke: #d8d0e0;
+  stroke-width: 2.6;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 1px #1a1022) drop-shadow(0 0 1px #1a1022);
+}
+.lg-hang .chain rect.side {
+  fill: #a89cb8;
+  stroke: #1a1022;
+  stroke-width: 1.2;
+  filter: none;
+}
+.lg-hang .chain:nth-of-type(1) { left: calc(22% - var(--u) * 0.08); }
+.lg-hang .chain:nth-of-type(2) { right: calc(22% - var(--u) * 0.08); }
+/* 看板側の金具 */
+.lg-hang .eye {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--u) * -0.14);
+  width: calc(var(--u) * 0.2);
+  height: calc(var(--u) * 0.2);
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 38%, #c8a24a 40%, #e8c868 62%, #8a6a1a 64%);
+  border: 1.5px solid #1a1022;
+}
+.lg-hang .eye.e1 { left: calc(22% - var(--u) * 0.1); }
+.lg-hang .eye.e2 { right: calc(22% - var(--u) * 0.1); }
 .lg-plate {
   position: relative;
   padding: 4px 16px;
   font-weight: 900;
   font-size: clamp(13px, 3.4vw, 17px);
-  color: #fff;
-  background: var(--red);
-  border: 2.5px solid var(--ink);
+  color: #ffd86a;
+  background: linear-gradient(180deg, #4a2c66 0%, #33204a 100%);
+  border: 2.5px solid #1a1022;
   border-radius: 8px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 3px 0 var(--ink);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 216, 106, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.12), 0 3px 0 #1a1022;
   white-space: nowrap;
 }
 @keyframes lg-spin {
