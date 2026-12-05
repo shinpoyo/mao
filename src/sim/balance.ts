@@ -16,6 +16,7 @@ export const B = {
   LORD_HP: 420,
   MANA_MAX: 100,
   MANA_REGEN: 5.5, // 襲撃中の毎秒回復
+  RAID_START_MANA: 1, // 襲撃開始時の魔力（最大値に対する割合）
 
   // 魔物の欲求（ゲーム内1分あたり）
   HUNGER_PER_MIN: 0.16,
@@ -71,8 +72,8 @@ export const B = {
   TROUBLE_RATE: 1.7, // トラブル発生率の全体倍率（ドタバタ感の要）
 
   // 戦闘
-  THUNDER_BASE: 60,
-  THUNDER_PER_DAY: 6,
+  THUNDER_BASE: 45,
+  THUNDER_PER_DAY: 5,
   INFERNO_BASE: 40,
   INFERNO_PER_DAY: 5,
   LOOT_GOLD_PER_LV: 22,

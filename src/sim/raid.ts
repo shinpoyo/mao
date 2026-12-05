@@ -85,7 +85,7 @@ export function startRaid(st: GameState): void {
     log: [],
     outcomeShown: false,
   };
-  st.mana = st.manaMax;
+  st.mana = st.manaMax * B.RAID_START_MANA;
   st.lordHp = st.lordHpMax;
   // 墓地：墓守がいる墓地のレベルの数だけ、倒れた魔物が起き上がる。魔力の回復も早まる
   for (const r of facilityRooms(st, 'graveyard')) {
