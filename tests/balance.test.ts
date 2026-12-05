@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 declare const process: { env: Record<string, string | undefined> };
-import { playGame } from './bot';
+import { playGame, raidStats } from './bot';
 import type { Difficulty } from '../src/sim/types';
 
 const DIFFS: Difficulty[] = (process.env.DIFFS?.split(',') as Difficulty[]) ?? ['normal'];
@@ -9,6 +9,7 @@ const SKILL = Number(process.env.SKILL ?? 0.6);
 
 it('バランス確認（統計を出力）', () => {
   for (const diff of DIFFS) {
+    Object.assign(raidStats, { raids: 0, heroHp: 0, thunderDmg: 0, casts: 0, sec: 0, reachedThrone: 0 });
     const outcomes: Record<string, number> = {};
     const lastDays: number[] = [];
     const lines: string[] = [];
@@ -30,5 +31,7 @@ it('バランス確認（統計を出力）', () => {
       }
     }
     console.log(`\n===== ${diff} (skill ${SKILL}) =====\n${lines.join('\n')}\n結果: ${JSON.stringify(outcomes)} 平均到達日: ${(lastDays.reduce((a, b) => a + b, 0) / lastDays.length).toFixed(1)}`);
+    const R = raidStats;
+    console.log(`襲撃: ${R.raids}回 雷${(R.casts / R.raids).toFixed(1)}発/回 雷ダメージ=勇者総HPの${((R.thunderDmg / R.heroHp) * 100).toFixed(0)}% 玉座まで攻め込まれた${((R.reachedThrone / R.raids) * 100).toFixed(0)}% 平均${(R.sec / R.raids).toFixed(0)}秒`);
   }
 });

@@ -17,7 +17,7 @@ import {
   trapAvailable,
   upgradeFacility,
 } from '../src/sim/commands';
-import { RESEARCH_ORDER, TRAPS } from '../src/sim/data/research';
+import { RESEARCH_ORDER, SKILLS, TRAPS } from '../src/sim/data/research';
 import { resolveEvent, viewEvent, dropEvent } from '../src/sim/events';
 import { setFxEnabled } from '../src/sim/fx';
 import { bedNeed } from '../src/sim/monsters';
@@ -187,6 +187,9 @@ export function handleEvents(st: GameState): void {
   }
 }
 
+/** 襲撃の集計（バランス確認用）：勇者の総HP、雷で与えたダメージ、魔王まで攻め込まれた回数 */
+export const raidStats = { raids: 0, heroHp: 0, thunderDmg: 0, casts: 0, sec: 0, reachedThrone: 0 };
+
 export function playGame(opts: BotOpts): BotResult {
   setFxEnabled(false);
   const st = newGame(opts.seed, opts.difficulty);
@@ -229,21 +232,33 @@ export function playGame(opts: BotOpts): BotResult {
     }
     let raidResult: 'win' | 'lose' | undefined;
     ticks = 0;
+    let counted = false;
     while (st.phase === 'raid' && ticks++ < 30000) {
       step(st, dt);
+      if (!counted && st.heroes.length > 0) {
+        counted = true;
+        raidStats.raids++;
+        raidStats.heroHp += st.heroes.reduce((a, h) => a + h.hpMax, 0);
+      }
+      raidStats.sec += dt;
       if (opts.spellUse && st.raid && !st.raid.result) {
         const heroes = st.heroes.filter((h) => h.state === 'walk' || h.state === 'fight');
         if (heroes.length > 0) {
           if (skillAvailable(st, 'inferno') && st.mana >= 70 && heroes.length >= 3) castSkill(st, 'inferno');
           else if (skillAvailable(st, 'roar') && st.mana >= 35 && st.monsters.some((m) => m.act === 'fight' && m.hp < m.hpMax * 0.5)) castSkill(st, 'roar');
-          else if (st.mana >= 30 && r() < 0.05) {
+          else if (st.mana >= SKILLS.thunder.cost && r() < 0.05) {
             const t = heroes.sort((a, b) => a.hp - b.hp)[0];
-            castSkill(st, 'thunder', t.id);
+            const before = t.hp;
+            if (castSkill(st, 'thunder', t.id) === null) {
+              raidStats.casts++;
+              raidStats.thunderDmg += before - Math.max(0, t.hp);
+            }
           }
         }
       }
       if (st.raid?.result) {
         raidResult = st.raid.result;
+        if (st.lordHp < st.lordHpMax) raidStats.reachedThrone++;
         finishRaid(st);
         break;
       }

@@ -15,8 +15,8 @@ export const B = {
   START_REP: 18,
   LORD_HP: 420,
   MANA_MAX: 100,
-  MANA_REGEN: 5.5, // 襲撃中の毎秒回復
-  RAID_START_MANA: 1, // 襲撃開始時の魔力（最大値に対する割合）
+  MANA_REGEN: 2, // 襲撃中の毎秒回復（雷は25秒に1発ほど）
+  RAID_START_MANA: 0.5, // 襲撃開始時の魔力（最大値に対する割合）。雷は開幕1発まで
 
   // 魔物の欲求（ゲーム内1分あたり）
   HUNGER_PER_MIN: 0.16,
@@ -71,9 +71,11 @@ export const B = {
   CANDIDATE_REFRESH: 30,
   TROUBLE_RATE: 1.7, // トラブル発生率の全体倍率（ドタバタ感の要）
 
-  // 戦闘
-  THUNDER_BASE: 45,
-  THUNDER_PER_DAY: 5,
+  // 戦闘（襲撃の主役は魔物。魔王の雷は「ここぞ」の必殺技）
+  MON_ATK_MUL: 3, // 魔物の攻撃力の倍率
+  MON_DMG_TAKEN: 0.42, // 魔物が受けるダメージの倍率（小さいほど打たれ強い）
+  THUNDER_BASE: 70,
+  THUNDER_PER_DAY: 7,
   INFERNO_BASE: 40,
   INFERNO_PER_DAY: 5,
   LOOT_GOLD_PER_LV: 22,

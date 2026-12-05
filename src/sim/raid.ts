@@ -144,7 +144,7 @@ function defendersAt(st: GameState, floor: number, col: number): Monster[] {
 }
 
 function monsterAtk(st: GameState, m: Monster, room: Room | undefined): number {
-  let a = combatPower(m);
+  let a = combatPower(m) * B.MON_ATK_MUL;
   if (m.buffT > 0) a *= 1.6;
   if (m.job.kind === 'guard') a *= 1.15;
   if (room && room.facility === 'training' && m.job.kind === 'work' && m.job.room === room.id) a *= 1.25;
@@ -171,7 +171,7 @@ function dmgMonster(st: GameState, m: Monster, amount: number, crit = false): vo
     emit({ k: 'float', x: m.x, y: floorY(m.floor) - 50, text: 'すり抜けた', color: '#d6e4ff' });
     return;
   }
-  let d = amount;
+  let d = amount * B.MON_DMG_TAKEN;
   if (m.job.kind === 'guard') d *= 0.9;
   if (m.species === 'slime') d *= 0.9;
   if (m.species === 'gargoyle') d *= 0.6; // 石の体
