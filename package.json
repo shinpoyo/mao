@@ -2,7 +2,7 @@
   "name": "kyou-kara-maou",
   "version": "0.1.0",
   "private": true,
-  "description": "今日から魔王 — ドタバタ魔王城運営シミュレーション（ブラウザゲーム）",
+  "description": "魔王城、本日も営業中 — ドタバタ魔王城運営シミュレーション（ブラウザゲーム）",
   "type": "module",
   "scripts": {
     "dev": "vite",

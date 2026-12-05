@@ -1442,6 +1442,11 @@ img {
   font-style: normal;
   color: var(--gold);
 }
+.logo .ttl .pre {
+  display: block;
+  font-size: 0.62em;
+  margin-bottom: 0.08em;
+}
 .logo .sub {
   padding: 4px 14px;
   font-weight: 900;
