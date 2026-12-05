@@ -114,3 +114,14 @@
 - 更新手順：`npm run publish:pages` → コミット → プッシュ。
 - 公開URL：https://shinpoyo.github.io/mao/
 - Pages の有効化（Settings → Pages）は、この環境の API 制限のため手動で行う。
+
+## 2026-12-05 サイト（shinpoyo.com）に掲載
+
+- このリポジトリの GitHub Pages は有効にならず（`has_pages: false`）、`https://shinpoyo.com/mao/` は 404 のままだった。
+- 代わりに、個人サイトのリポジトリ `shinpoyo/shinpoyo.github.io` に直接置いた（ほかの作品と同じ方法）。
+  - ゲーム本体：`mao/index.html`（このリポジトリの `dist/index.html` をそのままコピー）→ https://shinpoyo.com/mao/
+  - 紹介ページ：`_src/38-mao.html` → https://shinpoyo.com/works/mao/ （遊び方・9種族・施設・襲撃・コツ・画面・FAQ。ゲームを埋め込み）
+  - トップと作品一覧に「新作」として追加。詳細はサイト側の `docs/worklog/2026-12-05-mao.md`。
+- サイトの公開処理（pages build and deployment）が成功したことを確認した。
+- 不要になった `docs/index.html`・`docs/.nojekyll`・`npm run publish:pages` は削除した。
+- 更新手順：`npm run build` → `dist/index.html` をサイトのリポジトリの `mao/index.html` に上書き → コミット・プッシュ。
