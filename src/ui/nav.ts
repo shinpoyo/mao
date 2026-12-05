@@ -1,4 +1,4 @@
-// 下のタブ。襲撃中は支配人スキルのボタンに切り替わる。
+// 下のタブ。襲撃中は魔王スキルのボタンに切り替わる。
 import { researchAvailable } from '../sim/commands';
 import { RESEARCH_ORDER, SKILLS, SKILL_ORDER } from '../sim/data/research';
 import { skillAvailable } from '../sim/raid';

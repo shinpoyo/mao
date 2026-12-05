@@ -43,7 +43,7 @@ export class Game {
   private eventDelay = 0;
   private hidden = false;
   private reduceMotion = false;
-  /** タイトル画面の背景で動いている旅館 */
+  /** タイトル画面の背景で動いている城 */
   private demo: GameState | null = null;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement, hot: HotData) {
@@ -367,7 +367,7 @@ export class Game {
     cam.follow = null;
     const t = this.r.t;
     const fz = cam.fitZoom();
-    // ゆっくり旅館の中を見て回る
+    // ゆっくり城の中を見て回る
     cam.tx = 410 + Math.sin(t * 0.045) * 150;
     cam.ty = -390 + Math.sin(t * 0.031) * 190;
     cam.tz = fz * 1.2;

@@ -37,7 +37,7 @@ export class HireView extends View {
     this.bind(() => {
       const n = bedNeed(st);
       const t = bedsTotal(st);
-      (beds.lastElementChild as HTMLElement).textContent = n >= t ? `ベッドが満杯です（${n}/${t}）。従業員寮がないと床で寝ることになり、満足度が下がります。` : `ベッドの空き ${t - n}（${n}/${t}）。ドラゴンは2台分使います。`;
+      (beds.lastElementChild as HTMLElement).textContent = n >= t ? `ベッドが満杯です（${n}/${t}）。宿舎がないと床で寝ることになり、満足度が下がります。` : `ベッドの空き ${t - n}（${n}/${t}）。ドラゴンは2台分使います。`;
     });
     this.root.append(beds);
 

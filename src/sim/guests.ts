@@ -18,7 +18,7 @@ const KINDS: [GuestKind, number][] = [
 ];
 
 export function guestFacilities(st: GameState): Room[] {
-  return [...facilityRooms(st, 'kitchen'), ...facilityRooms(st, 'onsen'), ...facilityRooms(st, 'guestroom'), ...facilityRooms(st, 'casino'), ...facilityRooms(st, 'haunted')].filter((r) => r.fire <= 0);
+  return [...facilityRooms(st, 'kitchen'), ...facilityRooms(st, 'onsen'), ...facilityRooms(st, 'casino'), ...facilityRooms(st, 'haunted')].filter((r) => r.fire <= 0);
 }
 
 export function guestRatePerHour(st: GameState): number {
@@ -144,7 +144,7 @@ function arrive(st: GameState, g: Guest): void {
 
 function startVisit(st: GameState, g: Guest, r: Room): void {
   g.act = 'visit';
-  g.actT = r.facility === 'guestroom' ? rint(st.rng, 90, 130) : rint(st.rng, 45, 75);
+  g.actT = rint(st.rng, 45, 75);
   if (r.facility === 'kitchen') {
     if (st.food >= 1) {
       addFood(st, -1, 'お客様の料理');
@@ -161,7 +161,7 @@ function finishVisit(st: GameState, g: Guest): void {
   if (!g.paid && r.facility && g.happy > 0) {
     const staff = workersOf(st, r.id).filter((w) => w.act === 'work').length;
     const base =
-      r.facility === 'kitchen' ? B.KITCHEN_PRICE : r.facility === 'guestroom' ? B.GUESTROOM_PRICE : r.facility === 'casino' ? B.CASINO_PRICE : r.facility === 'haunted' ? B.HAUNTED_PRICE : B.ONSEN_PRICE;
+      r.facility === 'kitchen' ? B.KITCHEN_PRICE : r.facility === 'casino' ? B.CASINO_PRICE : r.facility === 'haunted' ? B.HAUNTED_PRICE : B.ONSEN_PRICE;
     let price = base * (B.PRICE_LV[r.level - 1] ?? 1) * (1 + staff * B.STAFF_BONUS) * synergyProd(st, r);
     if (r.facility === 'kitchen' && hasResearch(st, 'gourmet')) price *= 1.35;
     // インプの接客はチップが増える
@@ -183,7 +183,7 @@ function finishVisit(st: GameState, g: Guest): void {
     price *= DIFFICULTY_MUL[st.difficulty].income;
     price *= 0.9 + rnd(st.rng) * 0.25;
     const amount = Math.max(1, Math.round(price));
-    const label = r.facility === 'kitchen' ? '食堂の売上' : r.facility === 'guestroom' ? '客室の宿泊料' : r.facility === 'casino' ? 'カジノの売上' : r.facility === 'haunted' ? 'お化け屋敷の入場料' : '温泉の入浴料';
+    const label = r.facility === 'kitchen' ? '食堂の売上' : r.facility === 'casino' ? 'カジノの売上' : r.facility === 'haunted' ? 'お化け屋敷の入場料' : '温泉の入浴料';
     addGold(st, amount, label, g.x, floorY(g.floor) - 44);
     // カジノ：たまに大当たりが出て払い戻し（ディーラーがいると出にくい）
     if (r.facility === 'casino') {
@@ -196,8 +196,6 @@ function finishVisit(st: GameState, g: Guest): void {
         logMsg(st, `カジノで大当たり！ お客様に ${pay}G を払い戻した…`, 'warn');
       }
     }
-    // 客室：仲居がいると、満足した泊まり客が評判を広める
-    if (r.facility === 'guestroom' && g.happy >= 1 && staff > 0) addRep(st, 0.05 * (B.PRICE_LV[r.level - 1] ?? 1));
     // お化け屋敷：入場料は安いが、楽しんだお客は評判を広めてくれる
     if (r.facility === 'haunted' && g.happy >= 1) {
       addRep(st, 0.09 * (B.PRICE_LV[r.level - 1] ?? 1) * synergyProd(st, r));

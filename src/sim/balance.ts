@@ -46,7 +46,6 @@ export const B = {
   ONSEN_PRICE: 12,
   CASINO_PRICE: 22, // カジノの賭け金（大当たりで払い戻しあり）
   CASINO_JACKPOT: 0.11, // 大当たりの確率（ディーラーがいると下がる）
-  GUESTROOM_PRICE: 16, // 客室の宿泊料（滞在が長い）
   HAUNTED_PRICE: 8,
   PRICE_LV: [1, 1.35, 1.8],
   STAFF_BONUS: 0.22,

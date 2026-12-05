@@ -1,4 +1,4 @@
-// チュートリアル：番頭ホネガワが最初の数日をガイドする
+// チュートリアル：執事ホネガワが最初の数日をガイドする
 import type { FacilityKey, Phase } from '../sim/types';
 import { RoomView } from './views/room';
 import { MonstersView } from './views/monsters';
@@ -50,13 +50,13 @@ export class Coach {
     this.steps = [
       {
         when: () => st().phase === 'morning',
-        text: () => 'これが旅館の断面図でございます。左下の門から勇者やお客様が入り、最上階には支配人の源泉。いま使えるのは1階と2階だけで、上の階は崩れております。',
+        text: () => 'これが魔王城の断面図でございます。左下の門から勇者やお客様が入り、最上階には魔王様の玉座。いま使えるのは1階と2階だけで、上の階は崩れております。',
         button: 'つぎへ',
         expired: notMorning,
       },
       {
         when: () => st().phase === 'morning',
-        text: () => '画面の上は旅館の台所事情。左から「お金」「食料」「資材」「評判」です。お金は建設とお給料、食料は魔物とお客様のごはん、資材は建設に使います。タップすると説明が出ますぞ。',
+        text: () => '画面の上は城の台所事情。左から「お金」「食料」「資材」「評判」です。お金は建設とお給料、食料は魔物とお客様のごはん、資材は建設に使います。タップすると説明が出ますぞ。',
         targets: () => ['res'],
         button: 'つぎへ',
         expired: notMorning,
@@ -89,7 +89,7 @@ export class Coach {
       },
       {
         when: () => st().phase === 'morning',
-        text: () => '持ち場が決まりました。魔物をタップすると、満足度・おなか・元気や「個性」が見られます。おなかが減ったり疲れたりすると、自分で食堂や従業員寮へ行きますぞ。',
+        text: () => '持ち場が決まりました。魔物をタップすると、満足度・おなか・元気や「個性」が見られます。おなかが減ったり疲れたりすると、自分で食堂や宿舎へ行きますぞ。',
         button: 'わかった',
         expired: notMorning,
       },
@@ -118,7 +118,7 @@ export class Coach {
       },
       {
         when: () => st().phase === 'morning' && st().day >= 2,
-        text: () => 'おはようございます、支配人。今日の夕方は、いよいよ勇者がやってまいります！ 朝のうちに守りを固めましょう。',
+        text: () => 'おはようございます、魔王様。今日の夕方は、いよいよ勇者がやってまいります！ 朝のうちに守りを固めましょう。',
         button: 'つぎへ',
         expired: () => st().day >= 2 && notMorning(),
       },
@@ -139,14 +139,14 @@ export class Coach {
       },
       {
         when: () => st().phase === 'raid',
-        text: () => '勇者襲来です！ 勇者は1階の門から部屋を通って源泉を目指します。警備の魔物と罠で迎え撃ちましょう。魔力がたまったら下の［支配人のカミナリ］→勇者をタップで攻撃できます！',
+        text: () => '勇者襲来です！ 勇者は1階の門から部屋を通って玉座を目指します。警備の魔物と罠で迎え撃ちましょう。魔力がたまったら下の［魔王の雷］→勇者をタップで攻撃できます！',
         button: 'まかせろ',
         block: true,
         targets: () => ['skill-thunder'],
       },
       {
         when: () => st().phase === 'morning' && st().day >= 3,
-        text: () => '初陣、お疲れさまでした。ここから先は支配人のお好きなように。罠は「罠工房」、研究は「研究室」を建てると使えます。わたくしは陰ながら見守っておりますぞ。',
+        text: () => '初陣、お疲れさまでした。ここから先は魔王様のお好きなように。罠は「罠工房」、研究は「研究室」を建てると使えます。わたくしは陰ながら見守っておりますぞ。',
         button: 'まかせろ',
         expired: () => st().day >= 3 && notMorning(),
       },
@@ -302,7 +302,7 @@ export class Coach {
       'div',
       { class: 'coach', role: 'status' },
       h('div', { class: 'portrait round sm' }, h('img', { src: npcPortrait('honegawa', 48), alt: '' })),
-      h('div', { class: 'grow col', style: 'gap:2px' }, h('div', { class: 'who' }, h('span', { text: '番頭ホネガワ' }), skip), h('div', { class: 'say', text: step.text() }), acts),
+      h('div', { class: 'grow col', style: 'gap:2px' }, h('div', { class: 'who' }, h('span', { text: '執事ホネガワ' }), skip), h('div', { class: 'say', text: step.text() }), acts),
     );
     this.ui.root.append(this.el);
     this.ui.root.classList.add('has-coach');

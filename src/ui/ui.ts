@@ -275,7 +275,7 @@ export class UI {
     this.g.r.selection = { kind: 'monster', id };
   }
 
-  /** 表示中のビューに合わせて旅館の選択表示を更新 */
+  /** 表示中のビューに合わせて城の選択表示を更新 */
   syncSelection(): void {
     const v = this.topView();
     if (v instanceof RoomView) this.g.r.selection = { kind: 'room', id: v.id };
@@ -396,14 +396,14 @@ export class UI {
 
   lordTalk(): void {
     const lines = [
-      'ホネガワ「源泉の湯加減は、今日も上々でございます」',
-      'ホネガワ「支配人、背筋をお伸ばしください。旅館の顔でございますぞ」',
-      'ホネガワ「先代様は源泉につかって居眠りばかりしておりました」',
-      'ホネガワ「勇者が来たら、支配人ご自身も源泉を守って戦うことになります。お体を大事に」',
-      'ホネガワ「魔物たちの笑顔が、いちばんのおもてなしでございます」',
+      'ホネガワ「玉座の座り心地はいかがですか、魔王様」',
+      'ホネガワ「魔王様、背筋をお伸ばしください。威厳が大事ですぞ」',
+      'ホネガワ「先代様は玉座で居眠りばかりしておりました」',
+      'ホネガワ「勇者が来たら、魔王様ご自身も戦うことになります。お体を大事に」',
+      'ホネガワ「魔物たちの笑顔が、城の強さでございます」',
     ];
     const st = this.st;
-    if (st) this.toast(`支配人 HP ${Math.ceil(st.lordHp)}/${st.lordHpMax}`, 'info');
+    if (st) this.toast(`魔王 HP ${Math.ceil(st.lordHp)}/${st.lordHpMax}`, 'info');
     this.toast(lines[Math.floor(Math.random() * lines.length)], 'info');
   }
 
@@ -418,7 +418,7 @@ export class UI {
     if (!cost) return;
     this.dialogs.confirm({
       title: `${floor + 1}階を修復しますか？`,
-      text: `崩れた${floor + 1}階を修復すると、新しく4部屋が使えるようになります。勇者の通り道も長くなり、源泉が遠くなります。`,
+      text: `崩れた${floor + 1}階を修復すると、新しく4部屋が使えるようになります。勇者の通り道も長くなり、玉座が遠くなります。`,
       cost,
       ok: '修復する',
       onOk: () => {

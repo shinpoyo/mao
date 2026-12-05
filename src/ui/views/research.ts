@@ -6,8 +6,8 @@ import type { ResearchKey } from '../../sim/types';
 import { btn, h, ic, meter, View } from '../dom';
 import type { UI } from '../ui';
 
-const CATS = ['罠', '支配人スキル', '魔物対策', '経営', '旅館'] as const;
-const CAT_ICON: Record<string, string> = { 罠: 'trap', 支配人スキル: 'thunder', 魔物対策: 'monster', 経営: 'gold', 旅館: 'build' };
+const CATS = ['罠', '魔王スキル', '魔物対策', '経営', '城'] as const;
+const CAT_ICON: Record<string, string> = { 罠: 'trap', 魔王スキル: 'thunder', 魔物対策: 'monster', 経営: 'gold', 城: 'build' };
 
 export class ResearchView extends View {
   tall = true;
@@ -39,7 +39,7 @@ export class ResearchView extends View {
           'div',
           { class: 'card alert col', style: 'gap:8px' },
           h('div', { class: 'h4', text: '研究には「研究室」が必要です' }),
-          h('div', { class: 'small', text: '空き部屋に研究室を建てて魔物を働かせると、研究ポイントがたまります。新しい罠や支配人スキルが使えるようになります。' }),
+          h('div', { class: 'small', text: '空き部屋に研究室を建てて魔物を働かせると、研究ポイントがたまります。新しい罠や魔王スキルが使えるようになります。' }),
           btn([ic('build', 'sm'), '施設の一覧へ'], () => this.ui.openTab('castle'), 'small'),
         ),
       );

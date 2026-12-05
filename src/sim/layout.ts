@@ -1,7 +1,7 @@
-// 旅館の幾何（ワールド座標）と、勇者が通る一本道の経路。
+// 魔王城の幾何（ワールド座標）と、勇者が通る一本道の経路。
 //
-//   ・左右に塔、中央に 4 列 × 5 階の部屋、最上階（6F）が源泉の間
-//   ・勇者は 1F 左の玄関から入り、各階を蛇行しながら階段を登って源泉を目指す
+//   ・左右に塔、中央に 4 列 × 5 階の部屋、最上階（6F）が玉座の間
+//   ・勇者は 1F 左の城門から入り、各階を蛇行しながら階段を登って玉座を目指す
 //   ・魔物と客は塔の「転移陣」で階を移動する（勇者は使えない）
 
 export const ROOM_W = 150;
@@ -14,9 +14,9 @@ export const ROOM_FLOORS = 5;
 export const THRONE_FLOOR = 5;
 export const THRONE_H = 150;
 export const CASTLE_W = TOWER_W * 2 + COLS * ROOM_W; // 820
-export const X_OUT = -340; // 旅館外の出現位置
+export const X_OUT = -340; // 城外の出現位置
 export const GATE_X = 0;
-export const THRONE_X = CASTLE_W / 2; // 源泉の位置
+export const THRONE_X = CASTLE_W / 2; // 玉座の位置
 export const LT_L = 16;
 export const LT_R = TOWER_W - 16;
 export const RT_L = TOWER_W + COLS * ROOM_W + 16;
@@ -39,7 +39,7 @@ export function roomIdOf(floor: number, col: number): number {
   return floor * COLS + col;
 }
 
-/** x 座標がどの列の部屋か（塔・旅館外なら -1） */
+/** x 座標がどの列の部屋か（塔・城外なら -1） */
 export function colAt(x: number): number {
   if (x < TOWER_W || x >= TOWER_W + COLS * ROOM_W) return -1;
   return Math.floor((x - TOWER_W) / ROOM_W);

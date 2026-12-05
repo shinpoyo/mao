@@ -209,7 +209,7 @@ export function drawMountains(ctx: CanvasRenderingContext2D, cam: Camera, at: At
     ctx.closePath();
     ctx.fillStyle = col;
     ctx.fill();
-    // 遠景の小さな旅館や木
+    // 遠景の小さな城や木
     if (i === 2) {
       ctx.fillStyle = shade(col, -0.12);
       for (let j = 0; j < rg.pts.length; j += 3) {
@@ -445,7 +445,7 @@ function drawSign(ctx: CanvasRenderingContext2D, x: number, y: number, at: Atmos
   ctx.font = 'bold 13px "M PLUS Rounded 1c", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('♨ 旅館 →', 0, -47.5);
+  ctx.fillText('魔王城 →', 0, -47.5);
   ctx.restore();
 }
 
