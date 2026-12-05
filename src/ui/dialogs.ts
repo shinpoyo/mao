@@ -322,7 +322,7 @@ export class Dialogs {
       g.audio.setVolumes(meta.bgm ?? 0.55, meta.se ?? 0.8, !!meta.muted);
       g.saveMetaNow();
     });
-    const hold = h('input', { id: 'hold', type: 'checkbox', style: 'width:22px;height:22px;accent-color:#e0413f' }) as HTMLInputElement;
+    const hold = h('input', { id: 'hold', type: 'checkbox', style: 'width:22px;height:22px;flex:none;margin-top:2px;accent-color:#e0413f' }) as HTMLInputElement;
     hold.checked = meta.pauseOnSheet ?? true;
     hold.addEventListener('change', () => {
       meta.pauseOnSheet = hold.checked;
