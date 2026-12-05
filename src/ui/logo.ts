@@ -1,0 +1,95 @@
+// タイトルロゴ「勇者に攻められる魔王城ですが、昼は普通に営業しています」
+//
+//   上段：王道RPG風（明朝・石と鉄の質感）。「魔」にツノ、「王」に王冠。
+//   下段：お店の看板風（木の板＋赤白のテント屋根）。「昼」の後ろに太陽。
+//         漢字は大きく、ひらがなは小さく、文字を少しずつガタガタさせてドタバタ感を出す。
+//   副題：看板から鎖でぶら下がるプレート。
+
+const HORNS =
+  '<svg class="lg-horns" viewBox="0 0 100 40" aria-hidden="true">' +
+  '<path d="M30 38 C14 30 8 16 14 2 C20 14 30 22 42 30 Z"/>' +
+  '<path d="M70 38 C86 30 92 16 86 2 C80 14 70 22 58 30 Z"/>' +
+  '</svg>';
+
+const CROWN =
+  '<svg class="lg-crown" viewBox="0 0 60 40" aria-hidden="true">' +
+  '<path d="M6 36 L4 10 L18 22 L30 4 L42 22 L56 10 L54 36 Z"/>' +
+  '<circle cx="30" cy="25" r="4.5" class="gem"/>' +
+  '</svg>';
+
+function rays(): string {
+  let s = '';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const x1 = 50 + Math.cos(a) * 38;
+    const y1 = 50 + Math.sin(a) * 38;
+    const x2 = 50 + Math.cos(a) * 49;
+    const y2 = 50 + Math.sin(a) * 49;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  }
+  return s;
+}
+const SUN = `<svg class="lg-sun" viewBox="0 0 100 100" aria-hidden="true"><g class="rays">${rays()}</g><circle cx="50" cy="50" r="31"/></svg>`;
+
+function awning(): string {
+  const n = 9;
+  const w = 100 / n;
+  let stripes = '';
+  let scallops = '';
+  for (let i = 0; i < n; i++) {
+    const x = i * w;
+    const col = i % 2 ? '#fff4e0' : '#e0413f';
+    stripes += `<rect x="${x.toFixed(2)}" y="0" width="${(w + 0.2).toFixed(2)}" height="14" fill="${col}"/>`;
+    scallops += `<path d="M${x.toFixed(2)} 14 a${(w / 2).toFixed(2)} 6 0 0 0 ${w.toFixed(2)} 0 Z" fill="${col}"/>`;
+  }
+  return (
+    '<svg class="lg-awning" viewBox="0 0 100 21" preserveAspectRatio="none" aria-hidden="true">' +
+    stripes +
+    scallops +
+    '<path d="M0 0 H100 V14 ' +
+    Array.from({ length: n }, (_, i) => `a${(w / 2).toFixed(2)} 6 0 0 1 -${w.toFixed(2)} 0`).join(' ') +
+    ' Z" fill="none" stroke="#2a1d2e" stroke-width="1.1" vector-effect="non-scaling-stroke"/>' +
+    '</svg>'
+  );
+}
+
+/** 1文字ずつ span で包み、少しずつ傾けてドタバタ感を出す */
+function chars(text: string, cls: string, seed: number): string {
+  return [...text]
+    .map((c, i) => {
+      const k = Math.sin((seed + i) * 12.9898) * 43758.5453;
+      const r = k - Math.floor(k);
+      const rot = ((r - 0.5) * 9).toFixed(1);
+      const dy = ((((r * 7) % 1) - 0.5) * 0.09).toFixed(3);
+      return `<span class="${cls}" style="--r:${rot}deg;--dy:${dy}em">${c}</span>`;
+    })
+    .join('');
+}
+
+export function titleLogoHTML(): string {
+  return (
+    '<h1 class="lg" aria-label="勇者に攻められる魔王城ですが、昼は普通に営業しています">' +
+    '<div class="lg-rpg" aria-hidden="true">' +
+    '勇者に攻められる' +
+    `<span class="lg-ma">魔${HORNS}</span><span class="lg-ou">王${CROWN}</span>城ですが、` +
+    '</div>' +
+    '<div class="lg-shop" aria-hidden="true">' +
+    awning() +
+    '<div class="lg-board">' +
+    '<div class="lg-line">' +
+    `<span class="k lg-hiru" style="--r:-4deg;--dy:0em">${SUN}<b>昼</b></span>` +
+    chars('は', 'h', 3) +
+    chars('普通', 'k', 5) +
+    chars('に', 'h', 9) +
+    '</div>' +
+    '<div class="lg-line">' +
+    chars('営業', 'k gold', 11) +
+    chars('しています', 'h', 17) +
+    '</div>' +
+    '<i class="nail n1"></i><i class="nail n2"></i><i class="nail n3"></i><i class="nail n4"></i>' +
+    '</div>' +
+    '<div class="lg-hang"><i class="chain"></i><i class="chain"></i><div class="lg-plate">クセ者魔物とドタバタ経営記</div></div>' +
+    '</div>' +
+    '</h1>'
+  );
+}

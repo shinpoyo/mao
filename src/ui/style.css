@@ -1430,34 +1430,203 @@ img {
   gap: 8px;
   text-align: center;
 }
-.logo .ttl {
-  font: 400 clamp(44px, 11vw, 76px) / 1.05 var(--display);
-  letter-spacing: -0.03em;
-  color: #fff3d6;
-  -webkit-text-stroke: 4px var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0 6px 0 var(--ink);
+/* ---------------------------------------------------------------- タイトルロゴ */
+.lg {
+  --u: clamp(34px, 11.5vw, 66px);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 400;
+  user-select: none;
 }
-.logo .ttl em {
-  font-style: normal;
+/* 上段：王道RPG風 */
+.lg-rpg {
+  position: relative;
+  padding-top: calc(var(--u) * 0.2);
+  z-index: 2;
+  font: 800 calc(var(--u) * 0.44) / 1.2 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  letter-spacing: 0.04em;
+  color: #e4dcf0;
+  -webkit-text-stroke: calc(var(--u) * 0.075) #1a1022;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #1a1022;
+  margin-bottom: calc(var(--u) * 0.16);
+  white-space: nowrap;
+}
+.lg-ma,
+.lg-ou {
+  position: relative;
+  display: inline-block;
+}
+.lg-ma {
+  color: #c98aff;
+}
+.lg-ou {
+  color: #ffd86a;
+}
+.lg-horns {
+  position: absolute;
+  left: -0.35em;
+  top: -0.82em;
+  width: 1.7em;
+  height: 0.98em;
+  fill: #f2e8d2;
+  stroke: #1a1022;
+  stroke-width: 2.5;
+  overflow: visible;
+}
+.lg-crown {
+  position: absolute;
+  left: 0.12em;
+  top: -0.52em;
+  width: 0.7em;
+  height: 0.5em;
+  transform: rotate(14deg);
+  fill: #ffc93c;
+  stroke: #1a1022;
+  stroke-width: 3.5;
+  overflow: visible;
+}
+.lg-crown .gem {
+  fill: #e0413f;
+  stroke-width: 2.5;
+}
+/* 下段：お店の看板 */
+.lg-shop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: rotate(-2.5deg);
+}
+.lg-awning {
+  position: relative;
+  z-index: 1;
+  width: calc(100% + var(--u) * 0.5);
+  height: calc(var(--u) * 0.48);
+  margin-bottom: calc(var(--u) * -0.12);
+  filter: drop-shadow(0 3px 0 rgba(26, 16, 34, 0.55));
+}
+.lg-board {
+  position: relative;
+  padding: calc(var(--u) * 0.2) calc(var(--u) * 0.32) calc(var(--u) * 0.12);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--u) * 0.62), rgba(60, 30, 10, 0.35) calc(var(--u) * 0.62) calc(var(--u) * 0.65)),
+    linear-gradient(180deg, #a8683a 0%, #8a5028 60%, #74401e 100%);
+  border: 3.5px solid #2a1d2e;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 220, 170, 0.35),
+    inset 0 -4px 0 rgba(40, 18, 6, 0.4),
+    0 6px 0 #2a1d2e;
+}
+.lg-line {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  white-space: nowrap;
+  line-height: 1.12;
+}
+.lg-line span {
+  display: inline-block;
+  position: relative;
+  font-family: var(--display);
+  color: #fff3d6;
+  -webkit-text-stroke: calc(var(--u) * 0.075) #2a1d2e;
+  paint-order: stroke fill;
+  text-shadow: 0 calc(var(--u) * 0.07) 0 #2a1d2e;
+  transform: translateY(var(--dy, 0)) rotate(var(--r, 0deg));
+}
+.lg-line .k {
+  font-size: var(--u);
+}
+.lg-line .h {
+  font-size: calc(var(--u) * 0.68);
+}
+.lg-line .gold {
   color: var(--gold);
 }
-.logo .ttl .pre {
-  display: block;
-  font-size: 0.4em;
-  letter-spacing: 0;
-  margin-bottom: 0.18em;
-  -webkit-text-stroke-width: 3px;
+.lg-hiru b {
+  position: relative;
+  z-index: 1;
+  font-weight: 400;
+  color: #fff3d6;
 }
-.logo .sub {
-  padding: 4px 14px;
+.lg-sun {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.55em;
+  height: 1.55em;
+  margin: -0.8em 0 0 -0.775em;
+  overflow: visible;
+  animation: lg-spin 24s linear infinite;
+}
+.lg-sun circle {
+  fill: #ffb627;
+  stroke: #2a1d2e;
+  stroke-width: 3;
+}
+.lg-sun .rays line {
+  stroke: #ffd447;
+  stroke-width: 7;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 0 #2a1d2e);
+}
+.nail {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d8c8b0;
+  border: 1.5px solid #2a1d2e;
+}
+.nail.n1 { left: 7px; top: 7px; }
+.nail.n2 { right: 7px; top: 7px; }
+.nail.n3 { left: 7px; bottom: 7px; }
+.nail.n4 { right: 7px; bottom: 7px; }
+/* 副題：鎖でぶら下がるプレート */
+.lg-hang {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: calc(var(--u) * 0.3);
+  transform-origin: 50% 0;
+  animation: lg-swing 3.2s ease-in-out infinite;
+}
+.lg-hang .chain {
+  position: absolute;
+  top: -2px;
+  width: 6px;
+  height: calc(var(--u) * 0.36);
+  background: repeating-linear-gradient(180deg, #c8c0d0 0 5px, #6a6078 5px 7px);
+  border: 1.5px solid #2a1d2e;
+  border-radius: 3px;
+}
+.lg-hang .chain:nth-child(1) { left: 22%; }
+.lg-hang .chain:nth-child(2) { right: 22%; }
+.lg-plate {
+  position: relative;
+  padding: 4px 16px;
   font-weight: 900;
-  font-size: clamp(14px, 3.6vw, 18px);
+  font-size: clamp(13px, 3.4vw, 17px);
   color: #fff;
   background: var(--red);
   border: 2.5px solid var(--ink);
-  border-radius: 99px;
-  box-shadow: 0 3px 0 var(--ink);
+  border-radius: 8px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 3px 0 var(--ink);
+  white-space: nowrap;
+}
+@keyframes lg-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes lg-swing {
+  0%, 100% { transform: rotate(1.6deg); }
+  50% { transform: rotate(-1.6deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-sun, .lg-hang { animation: none; }
 }
 .menu {
   display: flex;
