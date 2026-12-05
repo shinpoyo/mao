@@ -1,4 +1,5 @@
 // 画面上のUIをまとめる：上のHUD、下のタブ、右/下のパネル、通知、ダイアログ、全画面。
+import { floorY } from '../sim/layout';
 import type { Game } from '../game/game';
 import { GAMEOVER_TEXT, type EndingInfo } from '../sim/ending';
 import { HERO_CLASSES } from '../sim/data/heroes';
@@ -40,6 +41,9 @@ export class UI {
   private inGame = false;
   private hintEl: HTMLElement | null = null;
   private raidTitle: HTMLElement | null = null;
+  private jumpBtn: HTMLButtonElement;
+  private jumpCount: HTMLElement;
+  private jumpIdx = 0;
 
   constructor(g: Game, root: HTMLElement) {
     this.g = g;
@@ -58,7 +62,16 @@ export class UI {
     this.coach = new Coach(this);
     this.dialogs = new Dialogs(this);
     this.screens = new Screens(this);
-    root.append(this.hud.el, this.nav.el, this.sheetEl, this.brief.el, this.toasts);
+    this.jumpCount = h('span', { class: 'n', text: '0' });
+    this.jumpBtn = h(
+      'button',
+      { class: 'trouble-jump hit', type: 'button', 'aria-label': 'トラブルの場所へ移動', title: 'トラブルの場所へ移動', onclick: () => this.jumpToTrouble() },
+      ic('warn', 'sm'),
+      h('span', { text: 'トラブル' }),
+      this.jumpCount,
+    );
+    this.jumpBtn.style.display = 'none';
+    root.append(this.hud.el, this.nav.el, this.sheetEl, this.brief.el, this.toasts, this.jumpBtn);
     this.hud.el.classList.add('hit');
     this.nav.el.classList.add('hit');
     const ro = new ResizeObserver(() => this.layout());
@@ -151,6 +164,7 @@ export class UI {
         this.sheetSub.textContent = (top as View & { subtitle?: () => string }).subtitle?.() ?? '';
       }
       this.nav.update();
+      this.updateJump();
       this.brief.update();
       this.hud.update();
       this.dialogs.update();
@@ -283,16 +297,43 @@ export class UI {
     else this.g.r.selection = null;
   }
 
+  // ---------------------------------------------------------------- トラブルの場所へ移動
+  private updateJump(): void {
+    const st = this.st;
+    const n = st && st.phase === 'day' ? st.troubles.length : 0;
+    const show = n > 0 && !this.sheetEl.classList.contains('open');
+    this.jumpBtn.style.display = show ? '' : 'none';
+    this.jumpCount.textContent = String(n);
+  }
+
+  private jumpToTrouble(): void {
+    const st = this.st;
+    if (!st || !st.troubles.length) return;
+    // 残り時間の少ない順に、押すたびに次のトラブルへ
+    const list = [...st.troubles].sort((a, b) => a.t - b.t);
+    const tr = list[this.jumpIdx++ % list.length];
+    const m = st.monsters.find((x) => x.id === tr.monster);
+    if (!m) return;
+    const cam = this.g.r.cam;
+    const z = Math.max(cam.tz, Math.min(1.25, cam.fitZoom() * 1.9));
+    cam.follow = null;
+    cam.lookAt(m.x, floorY(m.floor) - 60, z);
+    this.g.audio.sfx('click');
+  }
+
   // ---------------------------------------------------------------- 通知
   toast(text: string, tone: 'good' | 'bad' | 'info' | 'warn' = 'info'): void {
     const iconName = tone === 'good' ? 'check' : tone === 'bad' ? 'warn' : tone === 'warn' ? 'warn' : 'help';
-    const el = h('div', { class: `toast ${tone}` }, ic(iconName, 'sm'), h('span', { text }));
+    // スマホでは城を隠さないよう、1行・同時に2つまで。かっこ書きの補足は省く
+    const narrow = window.innerWidth < 600;
+    const shown = narrow ? text.replace(/[（(][^）)]*[）)]\s*$/, '').trim() || text : text;
+    const el = h('div', { class: `toast ${tone}`, title: text }, ic(iconName, 'sm'), h('span', { text: shown }));
     this.toasts.append(el);
-    while (this.toasts.children.length > 3) this.toasts.firstElementChild?.remove();
+    while (this.toasts.children.length > (narrow ? 2 : 3)) this.toasts.firstElementChild?.remove();
     window.setTimeout(() => {
       el.classList.add('out');
       window.setTimeout(() => el.remove(), 320);
-    }, 2600);
+    }, narrow ? 2300 : 2600);
   }
 
   coinTarget(): { x: number; y: number } | null {

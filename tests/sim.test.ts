@@ -64,3 +64,48 @@ describe('シミュレーション', () => {
     expect(res.logs.length).toBeGreaterThan(3);
   });
 });
+
+describe('施設の移動', () => {
+  it('朝に空き部屋へ移せて、働き手と費用が正しく動く', async () => {
+    const { moveFacility, moveCost } = await import('../src/sim/commands');
+    setFxEnabled(false);
+    const st = newGame(7, 'normal');
+    const from = st.rooms.find((r) => r.kind === 'facility' && r.facility === 'bed')!;
+    const to = st.rooms.find((r) => r.kind === 'empty' && r.floor < st.floorsOpen)!;
+    const sleepers = st.monsters.filter((m) => m.bed === from.id).length;
+    st.gold = 1000;
+    st.mat = 100;
+    const [g, m] = moveCost(st, from.id, to.id);
+    expect(g).toBeGreaterThan(0);
+    expect(m).toBeGreaterThan(0);
+    const res = moveFacility(st, from.id, to.id);
+    expect(res.ok).toBe(true);
+    expect(st.gold).toBe(1000 - g);
+    expect(st.mat).toBe(100 - m);
+    expect(to.facility).toBe('bed');
+    expect(from.kind).toBe('empty');
+    expect(st.monsters.filter((mm) => mm.bed === to.id).length).toBe(sleepers);
+  });
+  it('入れ替えは両方ぶんの費用で、昼はできない', async () => {
+    const { moveFacility, moveCost, buildFacility } = await import('../src/sim/commands');
+    setFxEnabled(false);
+    const st = newGame(3, 'normal');
+    st.gold = 5000;
+    st.mat = 500;
+    const empty = st.rooms.find((r) => r.kind === 'empty' && r.floor < st.floorsOpen)!;
+    buildFacility(st, empty.id, 'kitchen');
+    empty.build = 0;
+    const bed = st.rooms.find((r) => r.facility === 'bed')!;
+    const worker = st.monsters[0];
+    worker.job = { kind: 'work', room: empty.id };
+    const [g1] = moveCost(st, empty.id, st.rooms.find((r) => r.kind === 'empty' && r.floor < st.floorsOpen)!.id);
+    const [g2] = moveCost(st, empty.id, bed.id);
+    expect(g2).toBe(g1 * 2);
+    expect(moveFacility(st, empty.id, bed.id).ok).toBe(true);
+    expect(bed.facility).toBe('kitchen');
+    expect(empty.facility).toBe('bed');
+    expect(worker.job).toEqual({ kind: 'work', room: bed.id });
+    startDay(st);
+    expect(moveFacility(st, bed.id, empty.id).ok).toBe(false);
+  });
+});

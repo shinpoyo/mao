@@ -86,6 +86,7 @@ export const ICONS = {
   ),
   check: svg(`<path d="M6 16.5 L13 23.5 L26 9" fill="none" stroke="${K}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 16.5 L13 23.5 L26 9" fill="none" stroke="#7ae07a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`),
   lock: svg(`<path d="M10 14 V10 C10 6.5 12.5 4.5 16 4.5 C19.5 4.5 22 6.5 22 10 V14" fill="none" stroke="${K}" stroke-width="3"/><rect x="6" y="13.5" width="20" height="15" rx="3" fill="#ffc93c" ${S}/><circle cx="16" cy="20" r="2.2" fill="${K}"/><path d="M16 21 V24.5" stroke="${K}" stroke-width="2.2" stroke-linecap="round"/>`),
+  move: svg(`<path d="M4 16 H28 M16 4 V28" stroke="${K}" stroke-width="2.4" stroke-linecap="round"/><path d="M16 2.5 L20.5 8 H11.5 Z M16 29.5 L11.5 24 H20.5 Z M2.5 16 L8 11.5 V20.5 Z M29.5 16 L24 20.5 V11.5 Z" fill="#ffc93c" ${S}/><rect x="12" y="12" width="8" height="8" rx="1.5" fill="#fff6e0" ${S}/>`),
   up: svg(`<path d="M16 4 L27 16 H20.5 V28 H11.5 V16 H5 Z" fill="#7ae07a" ${S}/>`),
   trash: svg(`<path d="M7 9 H25 L23 28 H9 Z" fill="#c8ccd6" ${S}/><path d="M5 8.5 H27 M12.5 8.5 V5 H19.5 V8.5" fill="none" stroke="${K}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 13 V24 M19 13 V24" stroke="${K}" stroke-width="1.8" stroke-linecap="round"/>`),
   users: svg(

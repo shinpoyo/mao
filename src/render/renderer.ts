@@ -926,7 +926,7 @@ export class Renderer {
   private drawLabels(st: GameState): void {
     const ctx = this.ctx;
     const z = this.cam.zoom;
-    const fs = Math.max(9.5, Math.min(13, 11 * Math.sqrt(z * 1.4)));
+    const fs = Math.max(10, Math.min(14, 11.5 * Math.sqrt(z * 1.4)));
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const r of st.rooms) {

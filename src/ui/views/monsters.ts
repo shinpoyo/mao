@@ -154,8 +154,8 @@ export class MonsterView extends View {
     const bars = h('div', { class: 'bars card flat' });
     const gauges: [string, string, () => number, () => string][] = [
       ['満足度', 'sat', () => m.sat / 100, () => `${Math.round(m.sat)}　${satFace(m.sat)}`],
-      ['おなか', 'hunger', () => m.hunger / 100, () => (m.hunger < 40 ? 'ぺこぺこ' : m.hunger < 70 ? 'ふつう' : 'まんぷく')],
-      ['元気', 'fatigue', () => 1 - m.fatigue / 100, () => (m.fatigue > 75 ? 'ヘトヘト' : m.fatigue > 45 ? 'お疲れ' : '元気')],
+      ['おなか', 'hunger', () => m.hunger / 100, () => `${Math.round(m.hunger)}　${m.hunger < 40 ? 'ぺこぺこ' : m.hunger < 70 ? 'ふつう' : 'まんぷく'}`],
+      ['元気', 'fatigue', () => 1 - m.fatigue / 100, () => `${Math.round(100 - m.fatigue)}　${m.fatigue > 75 ? 'ヘトヘト' : m.fatigue > 45 ? 'お疲れ' : '元気'}`],
       ['忠誠度', 'loyal', () => m.loyal / 100, () => `${Math.round(m.loyal)}`],
       ['体力', 'hp', () => m.hp / m.hpMax, () => `${Math.ceil(m.hp)}/${m.hpMax}`],
     ];

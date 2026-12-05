@@ -11,6 +11,10 @@ import {
   guardCount,
   installTrap,
   maxLevel,
+  moveBlock,
+  moveCost,
+  moveFacility,
+  moveSynergyPreview,
   rearmTrap,
   removeTrap,
   trapAvailable,
@@ -248,7 +252,14 @@ export class RoomView extends View {
           onOk: () => g.cmd(demolish(st, r.id)),
         });
       }, 'ghost small');
-      box.append(h('div', { class: 'row', style: 'justify-content:flex-end' }, del));
+      const mv = btn([ic('move', 'sm'), '移動する'], () => this.ui.push(new MoveView(this.ui, r.id)), 'ghost small');
+      this.bind(() => {
+        const why = moveBlock(st, r.id);
+        mv.disabled = !!why;
+        mv.title = why ?? '別の部屋へ移す・入れ替える（お金と資材がかかります）';
+      });
+      box.append(h('div', { class: 'row', style: 'justify-content:flex-end;gap:8px' }, mv, del));
+      if (st.phase !== 'morning') box.append(h('div', { class: 'tiny muted', style: 'text-align:right', text: '施設の移動は朝だけできます' }));
       this.root.append(box);
     }
   }
@@ -402,6 +413,95 @@ export class PickerView extends View {
       );
     }
     if (ms.length === 0) list.append(h('div', { class: 'empty-note', text: '魔物がいません' }));
+    this.root.append(list);
+  }
+}
+
+/** 施設の移動先を選ぶ。移動先に施設があれば入れ替え */
+export class MoveView extends View {
+  constructor(
+    private ui: UI,
+    private fromId: number,
+  ) {
+    super('move-view');
+  }
+
+  override title(): string {
+    const r = this.ui.st ? roomById(this.ui.st, this.fromId) : undefined;
+    return r?.facility ? `${FACILITIES[r.facility].name}を移動` : '施設を移動';
+  }
+
+  signature(): string {
+    const st = this.ui.st;
+    return st ? `${st.phase}|${st.gold}|${st.mat}|` + st.rooms.map((r) => `${r.kind}${r.facility ?? ''}${r.level}${r.build > 0 ? 'b' : ''}`).join(',') : '';
+  }
+
+  build(): void {
+    const st = this.ui.st!;
+    const g = this.ui.g;
+    const from = roomById(st, this.fromId);
+    if (!from || from.kind !== 'facility' || !from.facility) return;
+    const name = FACILITIES[from.facility].name;
+    const why = moveBlock(st, from.id);
+    this.root.append(
+      h('div', { class: 'small muted', text: `${name}を別の部屋へ移します。施設のある部屋を選ぶと入れ替えます。レベル・働き手・罠はそのまま。費用は施設のレベルで変わり、入れ替えは両方ぶんかかります。` }),
+    );
+    if (why) {
+      this.root.append(h('div', { class: 'card flat small bad-t', text: why }));
+      return;
+    }
+    const now = synergiesOf(st, from);
+    if (now.length) {
+      const chips = h('div', { class: 'chips' }, h('span', { class: 'tiny muted', text: 'いまのシナジー：' }));
+      for (const s of now) chips.append(h('span', { class: `chip ${s.bad ? 'bad' : 'good'}`, title: s.desc }, ic(s.bad ? 'warn' : 'heart'), s.name));
+      this.root.append(chips);
+    }
+    const list = h('div', { class: 'list' });
+    const cands = st.rooms.filter((r) => r.id !== from.id && r.floor < st.floorsOpen && r.kind !== 'rubble');
+    cands.sort((a, b) => b.floor - a.floor || a.col - b.col);
+    for (const r of cands) {
+      const block = moveBlock(st, from.id, r.id);
+      const [gold, mat] = moveCost(st, from.id, r.id);
+      const other = r.kind === 'facility' && r.facility ? FACILITIES[r.facility].name : null;
+      const syn = block ? [] : moveSynergyPreview(st, from.id, r.id);
+      const chips = h('div', { class: 'chips' });
+      for (const s of syn) chips.append(h('span', { class: `chip ${s.bad ? 'bad' : 'good'}`, title: s.desc }, ic(s.bad ? 'warn' : 'heart'), s.name));
+      if (!syn.length && !block) chips.append(h('span', { class: 'tiny muted', text: 'シナジーなし' }));
+      const where = `${r.floor + 1}F・左から${r.col + 1}番目`;
+      const go = btn([other ? '入れ替え' : '移動', costTag(gold, mat)], () => {
+        this.ui.dialogs.confirm({
+          title: other ? `${name}と${other}を入れ替えますか？` : `${name}を${where}へ移しますか？`,
+          text: `${gold}G と資材${mat} がかかります。レベル・働き手・罠はそのまま移ります。`,
+          ok: other ? '入れ替える' : '移す',
+          onOk: () => {
+            if (g.cmd(moveFacility(st, from.id, r.id))) {
+              g.audio.sfx('click');
+              this.ui.openRoom(r.id);
+            }
+          },
+        });
+      }, other ? 'blue small' : 'red small');
+      go.disabled = !!block || !canPay(st, gold, mat);
+      list.append(
+        h(
+          'div',
+          { class: 'card col', style: 'gap:8px' },
+          h(
+            'div',
+            { class: 'row top' },
+            h('div', { class: 'thumb' }, h('img', { src: roomThumb(r.kind === 'facility' && r.facility ? r.facility : 'empty', r.level), alt: '' })),
+            h(
+              'div',
+              { class: 'grow col', style: 'gap:4px' },
+              h('div', { class: 'h4', text: where }),
+              h('div', { class: 'small', text: block ? block : other ? `${other}（Lv${r.level}）と入れ替え` : '空き部屋へ移動' }),
+              chips,
+            ),
+          ),
+          h('div', { class: 'row', style: 'justify-content:flex-end' }, go),
+        ),
+      );
+    }
     this.root.append(list);
   }
 }

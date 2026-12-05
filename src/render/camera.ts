@@ -73,9 +73,12 @@ export class Camera {
   }
 
   fit(immediate = false): void {
-    this.tz = this.fitZoom();
+    // 横長の画面（PC）では城が小さくなりすぎるので、屋根の先と地面を少し切って部屋を大きく見せる
+    const wide = this.viewW() > this.viewH() * 1.25;
+    const bh = CASTLE_BOX.y1 - CASTLE_BOX.y0;
+    this.tz = this.fitZoom() * (wide ? 1.16 : 1);
     this.tx = (CASTLE_BOX.x0 + CASTLE_BOX.x1) / 2;
-    this.ty = (CASTLE_BOX.y0 + CASTLE_BOX.y1) / 2;
+    this.ty = (CASTLE_BOX.y0 + CASTLE_BOX.y1) / 2 + (wide ? bh * 0.05 : 0);
     this.clampTarget();
     if (immediate) this.snap();
   }

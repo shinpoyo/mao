@@ -19,9 +19,11 @@ import {
   monsterById,
   roomById,
   slotsOf,
+  synergiesOf,
   workersOf,
 } from './state';
-import type { FacilityKey, GameState, Job, Monster, ResearchKey, TrapKey } from './types';
+import type { FacilityKey, GameState, Job, Monster, ResearchKey, Room, TrapKey } from './types';
+import type { Synergy } from './data/facilities';
 import { rint } from './rng';
 
 export interface CmdResult {
@@ -132,6 +134,94 @@ export function demolish(st: GameState, roomId: number): CmdResult {
   if (key === 'bed') assignBeds(st);
   for (const mm of st.monsters) if (st.phase === 'day' && mm.act !== 'walk') decide(st, mm);
   return ok(`${FACILITIES[key].name}を解体した（${refund}G 返金）`);
+}
+
+// ---------------------------------------------------------------- 施設の移動
+/** 移動のコスト。入れ替え（移動先にも施設がある）なら両方ぶん */
+export function moveCost(st: GameState, fromId: number, toId: number): [number, number] {
+  let g = 0;
+  let m = 0;
+  for (const id of [fromId, toId]) {
+    const r = roomById(st, id);
+    if (!r || r.kind !== 'facility') continue;
+    const i = Math.max(0, Math.min(2, r.level - 1));
+    g += B.MOVE_GOLD[i];
+    m += B.MOVE_MAT[i];
+  }
+  return [g, m];
+}
+
+/** 移動できる理由がなければ null、できないなら理由 */
+export function moveBlock(st: GameState, fromId: number, toId?: number): string | null {
+  if (st.phase !== 'morning') return '移動は朝だけできます';
+  const a = roomById(st, fromId);
+  if (!a || a.kind !== 'facility' || !a.facility) return '施設がありません';
+  if (a.build > 0) return '工事中は動かせません';
+  if (a.fire > 0) return '火事のあいだは動かせません';
+  if (toId === undefined) return null;
+  const b = roomById(st, toId);
+  if (!b || b.id === a.id || b.floor >= st.floorsOpen) return 'そこには移せません';
+  if (b.kind === 'rubble') return '瓦礫の部屋には移せません';
+  if (b.build > 0) return '工事中の部屋には移せません';
+  if (b.fire > 0) return '火事の部屋には移せません';
+  return null;
+}
+
+type RoomBody = Pick<Room, 'kind' | 'facility' | 'level' | 'build' | 'buildTotal' | 'buildKind' | 'trap' | 'trapArmed' | 'fire' | 'dirt'>;
+function bodyOf(r: Room): RoomBody {
+  return {
+    kind: r.kind,
+    facility: r.facility,
+    level: r.level,
+    build: r.build,
+    buildTotal: r.buildTotal,
+    buildKind: r.buildKind,
+    trap: r.trap,
+    trapArmed: r.trapArmed,
+    fire: r.fire,
+    dirt: r.dirt,
+  };
+}
+
+/** 移動したと仮定したときの、移動先でのシナジー（プレビュー用） */
+export function moveSynergyPreview(st: GameState, fromId: number, toId: number): Synergy[] {
+  const rooms = st.rooms.map((r) => ({ ...r }));
+  const a = rooms[fromId];
+  const b = rooms[toId];
+  if (!a || !b) return [];
+  const ba = bodyOf(a);
+  Object.assign(a, bodyOf(b));
+  Object.assign(b, ba);
+  return synergiesOf({ ...st, rooms }, b);
+}
+
+/** 施設を別の部屋へ移す。移動先に施設があれば入れ替え。レベル・働き手・罠はそのまま */
+export function moveFacility(st: GameState, fromId: number, toId: number): CmdResult {
+  const why = moveBlock(st, fromId, toId);
+  if (why) return ng(why);
+  const a = roomById(st, fromId)!;
+  const b = roomById(st, toId)!;
+  const [g, m] = moveCost(st, fromId, toId);
+  if (!canPay(st, g, m)) return ng(`お金か資材が足りません（${g}G・資材${m}）`);
+  const nameA = FACILITIES[a.facility!].name;
+  const nameB = b.kind === 'facility' && b.facility ? FACILITIES[b.facility].name : null;
+  pay(st, g, m, nameB ? '施設の入れ替え' : '施設の移動');
+  const ba = bodyOf(a);
+  Object.assign(a, bodyOf(b));
+  Object.assign(b, ba);
+  // 部屋IDで覚えているものを付け替える
+  const swap = (id: number) => (id === a.id ? b.id : id === b.id ? a.id : id);
+  for (const mm of st.monsters) {
+    if (mm.job.kind !== 'none' && mm.job.room >= 0) mm.job = { ...mm.job, room: swap(mm.job.room) };
+    if (mm.bed !== null) mm.bed = swap(mm.bed);
+  }
+  for (const p of st.prisoners) p.room = swap(p.room);
+  if (a.facility === 'bed' || b.facility === 'bed') assignBeds(st);
+  for (const r of [a, b]) emit({ k: 'puff', x: roomCenterX(r.col), y: floorY(r.floor) - 30, color: '#d8cbb0', n: 14 });
+  emit({ k: 'sfx', name: 'build' });
+  const msg = nameB ? `${nameA}と${nameB}を入れ替えた` : `${nameA}を移した`;
+  logMsg(st, `${msg}（${g}G・資材${m}）`, 'info');
+  return ok();
 }
 
 export function floorCost(st: GameState): [number, number] | null {
