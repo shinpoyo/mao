@@ -63,7 +63,7 @@ export class Hud {
       center = h('div', { class: 'res-row' });
       for (const k of ['gold', 'food', 'mat', 'rep'] as ResKey[]) {
         const val = h('span');
-        const el = h('div', { class: 'res', role: 'button', tabindex: '0', title: RES_HELP[k], onclick: () => this.ui.toast(RES_HELP[k], 'info') }, ic(k), val);
+        const el = h('div', { class: 'res', 'data-tut': 'res', role: 'button', tabindex: '0', title: RES_HELP[k], onclick: () => this.ui.toast(RES_HELP[k], 'info') }, ic(k), val);
         center.append(el);
         this.res.set(k, { el, val, last: this.value(k), pend: 0 });
       }

@@ -3,6 +3,7 @@ import { GameAudio } from '../audio/audio';
 import type { TrackName } from '../audio/tracks';
 import { Renderer } from '../render/renderer';
 import type { CmdResult } from '../sim/commands';
+import { kitchenRequired } from '../sim/commands';
 import { RESEARCH } from '../sim/data/research';
 import { computeEnding } from '../sim/ending';
 import { dropEvent, resolveEvent, viewEvent, type EventResult } from '../sim/events';
@@ -207,6 +208,11 @@ export class Game {
     if (!st || st.phase !== 'morning') return;
     if (st.events.length > 0) {
       this.ui.toast('先に朝の用件を片付けましょう', 'warn');
+      return;
+    }
+    if (kitchenRequired(st)) {
+      this.ui.toast('まずは空き部屋に「食堂」を建てましょう。食堂がないとお客さんが来ず、稼げません', 'warn');
+      this.audio.sfx('error');
       return;
     }
     startDay(st);

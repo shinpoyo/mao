@@ -16,6 +16,8 @@ interface Step {
   rooms?: () => number[];
   /** 自動で次へ進む条件 */
   done?: () => boolean;
+  /** この条件になったら、見せずに次へ（朝の説明を読まずに営業を始めた など） */
+  expired?: () => boolean;
   /** 「次へ」ボタン */
   button?: string;
   /** 表示中は時間を止める */
@@ -43,32 +45,63 @@ export class Coach {
       const v = this.ui.topView();
       return v instanceof RoomView && st().rooms[v.id]?.kind === 'empty';
     };
+    const hireOpen = () => this.ui.tab === 'hire';
+    const notMorning = () => st().phase !== 'morning';
     this.steps = [
       {
         when: () => st().phase === 'morning',
-        text: () => (emptyOpen() ? '「食堂」の［建設］ボタンを押してください。食堂はお客さんに料理を出して稼ぐ、魔王城の稼ぎ頭でございます。' : 'まずは稼ぎ頭の「食堂」を建てましょう。光っている空き部屋をタップしてください。'),
+        text: () => 'これが魔王城の断面図でございます。左下の門から勇者やお客様が入り、最上階には魔王様の玉座。いま使えるのは1階と2階だけで、上の階は崩れております。',
+        button: 'つぎへ',
+        expired: notMorning,
+      },
+      {
+        when: () => st().phase === 'morning',
+        text: () => '画面の上は城の台所事情。左から「お金」「食料」「資材」「評判」です。お金は建設とお給料、食料は魔物とお客様のごはん、資材は建設に使います。タップすると説明が出ますぞ。',
+        targets: () => ['res'],
+        button: 'つぎへ',
+        expired: notMorning,
+      },
+      {
+        when: () => st().phase === 'morning',
+        text: () =>
+          emptyOpen()
+            ? '「食堂」の［建設］ボタンを押してください。最初は食堂しか建てられません。ほかの施設は、食堂のあとでございます。'
+            : 'まずは稼ぎ頭の「食堂」を建てましょう。食堂がないとお客様が来ず、お金が稼げません。光っている空き部屋をタップしてください。',
         targets: () => (emptyOpen() ? ['build-kitchen'] : []),
         rooms: () => (emptyOpen() ? [] : emptyRooms()),
         done: kitchenExists,
       },
       {
         when: () => st().phase === 'morning',
+        text: () => 'お見事！ 工事は営業中（昼）に進み、お昼ごろには完成します。資材はもう残りわずか。ほかの施設は、畑や鉱山で資材をためてから建てましょう。',
+        button: 'わかった',
+        onShow: () => this.ui.closeSheet(),
+        expired: notMorning,
+      },
+      {
+        when: () => st().phase === 'morning',
         text: () =>
           this.ui.topView() instanceof MonstersView
             ? '［おまかせ配置］を押すと、空いている持ち場に相性のいい魔物が自動で入ります。'
-            : 'お見事！ 工事は営業中に進みます。次は魔物の配置です。下の「魔物」タブを開いてください。',
+            : '次は魔物の配置です。魔物は持ち場がないと働きません。下の「魔物」タブを開いてください。',
         targets: () => (this.ui.topView() instanceof MonstersView ? ['auto'] : ['tab-monsters']),
         done: () => this.autoAssigned || st().monsters.every((m) => m.job.kind !== 'none'),
       },
       {
         when: () => st().phase === 'morning',
-        text: () => '準備ができたら［営業開始］！ 魔王城の一日が始まります。朝のあいだは時間が止まっているので、ゆっくり準備できますぞ。',
+        text: () => '持ち場が決まりました。魔物をタップすると、満足度・おなか・元気や「個性」が見られます。おなかが減ったり疲れたりすると、自分で食堂や宿舎へ行きますぞ。',
+        button: 'わかった',
+        expired: notMorning,
+      },
+      {
+        when: () => st().phase === 'morning',
+        text: () => '準備ができたら［営業開始］！ 朝のあいだは時間が止まっているので、ゆっくり準備できます。営業は夕方の18時まで、夜には一日の収支が出ます。',
         targets: () => ['start', 'start2'],
         done: () => st().phase !== 'morning',
       },
       {
         when: () => st().phase === 'day',
-        text: () => '営業中です。お客さんが食堂や温泉でお金を払っていきます。画面はドラッグで移動、ピンチやホイールで拡大。右上で速度を変えられます。',
+        text: () => '営業中です。魔界のお客様が食堂に来て、お金を払っていきます。画面はドラッグで移動、ピンチやホイールで拡大。右上で一時停止や速度の切り替えができます。',
         button: 'わかった',
         done: () => st().troubles.length > 0,
       },
@@ -80,8 +113,29 @@ export class Coach {
       },
       {
         when: () => st().phase === 'day' || st().phase === 'morning',
-        text: () => 'お見事です！ 満足度が低い魔物ほどトラブルを起こします。食事・お風呂・ベッド・お給料に気を配ってくださいませ。魔物をタップすると様子が見られます。',
+        text: () => 'お見事です！ 満足度が低い魔物ほどトラブルを起こします。食事・お風呂・ベッド・お給料に気を配ってくださいませ。',
         button: 'わかった',
+      },
+      {
+        when: () => st().phase === 'morning' && st().day >= 2,
+        text: () => 'おはようございます、魔王様。今日の夕方は、いよいよ勇者がやってまいります！ 朝のうちに守りを固めましょう。',
+        button: 'つぎへ',
+        expired: () => st().day >= 2 && notMorning(),
+      },
+      {
+        when: () => st().phase === 'morning' && st().day >= 2,
+        text: () => '勇者と戦うのは「警備」の魔物です。部屋をタップして［警備を置く］を押すと、その部屋で勇者を迎え撃ちます（警備の魔物は働きません）。勇者は全部の部屋を通るので、入口に近い1階が勝負どころですぞ。',
+        rooms: () => st().rooms.filter((r) => r.floor === 0 && r.kind === 'facility').map((r) => r.id),
+        button: 'つぎへ',
+        expired: () => st().day >= 2 && notMorning(),
+      },
+      {
+        when: () => st().phase === 'morning' && st().day >= 2,
+        text: () => '仲間を増やすなら下の「求人」タブへ。評判が上がるほど、強くて珍しい魔物が応募してきます。お給料がかかるので、雇いすぎにはご注意を。',
+        targets: () => ['tab-hire'],
+        done: hireOpen,
+        button: 'わかった',
+        expired: () => st().day >= 2 && notMorning(),
       },
       {
         when: () => st().phase === 'raid',
@@ -89,6 +143,12 @@ export class Coach {
         button: 'まかせろ',
         block: true,
         targets: () => ['skill-thunder'],
+      },
+      {
+        when: () => st().phase === 'morning' && st().day >= 3,
+        text: () => '初陣、お疲れさまでした。ここから先は魔王様のお好きなように。罠は「罠工房」、研究は「研究室」を建てると使えます。わたくしは陰ながら見守っておりますぞ。',
+        button: 'まかせろ',
+        expired: () => st().day >= 3 && notMorning(),
       },
     ];
   }
@@ -192,6 +252,11 @@ export class Coach {
       return;
     }
     if (!step.when()) {
+      if (step.expired?.()) {
+        this.idx = st.tutorial + 1;
+        this.shownIdx = -2;
+        if (this.idx >= this.steps.length) this.finish();
+      }
       if (this.el) this.hide();
       return;
     }

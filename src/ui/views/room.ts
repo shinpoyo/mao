@@ -4,6 +4,7 @@ import {
   assignJob,
   buildCost,
   buildFacility,
+  kitchenRequired,
   canPay,
   clearRubble,
   demolish,
@@ -101,7 +102,12 @@ export class RoomView extends View {
     const g = this.ui.g;
     this.root.append(h('div', { class: 'section-title' }, ic('build', 'sm'), 'この部屋に建てる'));
     const list = h('div', { class: 'list' });
-    for (const key of FACILITY_ORDER) {
+    // 1日目は食堂が先（ほかは食堂のあと）
+    const first = kitchenRequired(st);
+    if (first) this.root.append(h('div', { class: 'card alert small', style: 'font-weight:800;margin-bottom:8px' }, ic('warn', 'sm'), ' 最初は「食堂」を建てましょう。お客さんに料理を出して稼ぐ、魔王城の稼ぎ頭です。ほかの施設は食堂のあとで建てられます。'));
+    const order = first ? (['kitchen', ...FACILITY_ORDER.filter((k) => k !== 'kitchen')] as FacilityKey[]) : FACILITY_ORDER;
+    for (const key of order) {
+      const lockedFirst = first && key !== 'kitchen';
       const def = FACILITIES[key];
       const [gold, mat] = buildCost(key, 1);
       const syn = previewSynergies(st, r, key);
@@ -114,13 +120,14 @@ export class RoomView extends View {
           this.ui.coach.onBuilt(key);
         }
       }, 'red small', { 'data-tut': `build-${key}` });
-      this.bind(() => (buildBtn.disabled = !canPay(st, gold, mat)));
+      this.bind(() => (buildBtn.disabled = !canPay(st, gold, mat) || (key !== 'kitchen' && kitchenRequired(st))));
+      if (lockedFirst) buildBtn.replaceChildren('食堂のあと');
       const c = costTag(gold, mat);
       this.bind(() => c.classList.toggle('short', !canPay(st, gold, mat)));
       list.append(
         h(
           'div',
-          { class: 'card col', style: 'gap:8px' },
+          { class: 'card col', style: `gap:8px${lockedFirst ? ';opacity:0.55' : ''}` },
           h(
             'div',
             { class: 'row top' },

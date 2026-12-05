@@ -63,10 +63,16 @@ export function buildCost(key: FacilityKey, level: number): [number, number] {
   return FACILITIES[key].cost[level - 1];
 }
 
+/** 1日目は、食堂を建てるまでほかの施設を建てられない（資材が足りなくなって詰まないように） */
+export function kitchenRequired(st: GameState): boolean {
+  return st.day === 1 && !st.rooms.some((r) => r.kind === 'facility' && r.facility === 'kitchen');
+}
+
 export function buildFacility(st: GameState, roomId: number, key: FacilityKey): CmdResult {
   const r = roomById(st, roomId);
   if (!r || r.kind !== 'empty' || r.floor >= st.floorsOpen) return ng('ここには建てられません');
   if (busyPhase(st)) return ng('今は工事できません');
+  if (key !== 'kitchen' && kitchenRequired(st)) return ng('最初は「食堂」を建てましょう。食堂がないとお客さんが来ません');
   const [g, m] = buildCost(key, 1);
   if (!canPay(st, g, m)) return ng(`お金か資材が足りません（${g}G・資材${m}）`);
   pay(st, g, m, `${FACILITIES[key].name}の建設`);
