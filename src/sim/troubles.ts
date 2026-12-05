@@ -22,6 +22,9 @@ export const TROUBLE_INFO: Record<TroubleKind, { title: string; hint: string; du
   stone: { title: '石像に戻って固まった', hint: 'タップで起こす', dur: 11 },
   scream: { title: '叫びそう！', hint: 'タップでなだめる', dur: 7 },
   scratch: { title: '爪とぎ中', hint: 'タップでやめさせる', dur: 10 },
+  vanish: { title: '姿を消しかけている', hint: 'タップで呼び戻す', dur: 10 },
+  bite: { title: 'お客様の血を吸おうとしている', hint: 'タップで止める', dur: 7 },
+  heads: { title: '三つの頭がケンカ中', hint: 'タップでなでる', dur: 10 },
 };
 
 const MAX_TROUBLES = 4;
@@ -178,6 +181,44 @@ export function rollTroubles(st: GameState, m: Monster, dtMin: number): void {
       if (room && rnd(st.rng) < per(p)) {
         startTrouble(st, 'scream', m, { target: room.id });
         logMsg(st, `${m.name}がプルプル震えている…叫ぶ寸前だ！`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'ghost': {
+      // 気まぐれに姿を消す（仕事中）
+      const p = 0.035 + 0.05 * unsat;
+      if (m.act === 'work' && rnd(st.rng) < per(p)) {
+        startTrouble(st, 'vanish', m);
+        m.act = 'trouble';
+        emit({ k: 'sfx', name: 'ghost' });
+        logMsg(st, `${m.name}の姿がうすくなっていく…どこかへ行ってしまいそう！`, 'warn');
+        return;
+      }
+      break;
+    }
+    case 'vampire': {
+      // お客様の血を吸おうとする
+      if (room) {
+        const g = st.guests.find(
+          (g) => g.act === 'visit' && g.floor === m.floor && Math.abs(g.x - m.x) < ROOM_W * 0.9 && !st.troubles.some((t) => t.target === g.id),
+        );
+        if (g && rnd(st.rng) < per(0.05 + 0.1 * unsat)) {
+          startTrouble(st, 'bite', m, { target: g.id });
+          m.act = 'trouble';
+          logMsg(st, `${m.name}がお客様の首すじをじっと見つめている…！`, 'warn');
+          return;
+        }
+      }
+      break;
+    }
+    case 'cerberus': {
+      const p = 0.03 + 0.06 * unsat;
+      if ((m.act === 'work' || m.act === 'guard' || m.act === 'idle') && rnd(st.rng) < per(p)) {
+        startTrouble(st, 'heads', m, { target: room?.id ?? -1 });
+        m.act = 'trouble';
+        emit({ k: 'sfx', name: 'growl' });
+        logMsg(st, `${m.name}の三つの頭がケンカを始めた！`, 'warn');
         return;
       }
       break;
@@ -424,6 +465,43 @@ function expire(st: GameState, t: Trouble, m: Monster): void {
       logMsg(st, `${m.name}が叫んだ！ 魔物${knocked}体が気絶${fled > 0 ? `、お客様${fled}人が逃げ帰った` : ''}`, 'bad');
       break;
     }
+    case 'vanish':
+      m.sat = clamp(m.sat - 1, 0, 100);
+      logMsg(st, `${m.name}が消えてしまった。しばらく戻ってこない…`, 'bad');
+      finish(st, t, m);
+      m.act = 'rest';
+      m.actT = 100;
+      m.emote = 'zzz';
+      m.emoteT = 6;
+      return;
+    case 'bite': {
+      const g = st.guests.find((x) => x.id === t.target);
+      if (g) {
+        g.act = 'leave';
+        g.happy = 0;
+        g.paid = true;
+        g.tFloor = 0;
+        g.tx = -400;
+      }
+      addRep(st, -3);
+      m.sat = clamp(m.sat + 6, 0, 100);
+      emit({ k: 'sfx', name: 'chomp' });
+      emit({ k: 'float', x: m.x, y, text: 'カプッ', color: '#ff6b7a', big: true });
+      logMsg(st, `${m.name}がお客様の血を吸った！ お客様は青い顔で帰っていった…`, 'bad');
+      break;
+    }
+    case 'heads': {
+      const r = roomById(st, t.target);
+      if (r) r.dirt = clamp(r.dirt + 40, 0, 100);
+      for (const o of st.monsters) {
+        if (o.id !== m.id && o.floor === m.floor && Math.abs(o.x - m.x) < ROOM_W) o.sat = clamp(o.sat - 2, 0, 100);
+      }
+      logMsg(st, `${m.name}の頭どうしが大ゲンカ。部屋がめちゃくちゃになった…`, 'bad');
+      finish(st, t, m);
+      m.act = 'rest';
+      m.actT = 60;
+      return;
+    }
     case 'scratch': {
       const r = roomById(st, t.target);
       if (r) r.dirt = clamp(r.dirt + 70, 0, 100);
@@ -533,6 +611,26 @@ export function tapTrouble(st: GameState, troubleId: number): boolean {
       emit({ k: 'hearts', x: m.x, y });
       emit({ k: 'float', x: m.x, y: y - 10, text: 'よしよし…', color: '#ffe58a', big: true });
       logMsg(st, `${m.name}をなだめた。叫ばずにすんだ`, 'good');
+      break;
+    case 'vanish':
+      m.loyal = clamp(m.loyal + 1, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: 'あ、見つかった…', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}を呼び戻した`, 'good');
+      break;
+    case 'bite': {
+      const g = st.guests.find((x) => x.id === t.target);
+      if (g) emit({ k: 'hearts', x: g.x, y: floorY(g.floor) - 40 });
+      addRep(st, 0.4);
+      m.sat = clamp(m.sat - 2, 0, 100);
+      emit({ k: 'float', x: m.x, y, text: 'トマトジュースで我慢!', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}を止めた。トマトジュースで我慢してもらった`, 'good');
+      break;
+    }
+    case 'heads':
+      m.sat = clamp(m.sat + 4, 0, 100);
+      emit({ k: 'hearts', x: m.x, y });
+      emit({ k: 'float', x: m.x, y: y - 10, text: 'よしよしよし', color: '#ffe58a', big: true });
+      logMsg(st, `${m.name}の三つの頭を順番になでて、仲直りさせた`, 'good');
       break;
     case 'scratch':
       m.sat = clamp(m.sat - 1, 0, 100);

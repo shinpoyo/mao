@@ -12,10 +12,13 @@ export function candidateWeights(st: GameState): [SpeciesKey, number][] {
     ['goblin', 3],
     ['zombie', 2.4],
     ['mandrake', rep >= SPECIES.mandrake.repReq ? 1.6 : 0],
+    ['ghost', rep >= SPECIES.ghost.repReq ? 1.3 : 0],
     ['imp', rep >= SPECIES.imp.repReq ? 2.2 : 0],
     ['nekomata', rep >= SPECIES.nekomata.repReq ? 1.4 : 0],
     ['gargoyle', rep >= SPECIES.gargoyle.repReq ? 1.2 : 0],
+    ['vampire', rep >= SPECIES.vampire.repReq ? 1.0 : 0],
     ['mimic', rep >= SPECIES.mimic.repReq ? 1.5 : 0],
+    ['cerberus', rep >= SPECIES.cerberus.repReq ? 0.9 : 0],
     ['dragon', rep >= SPECIES.dragon.repReq ? 1.1 + Math.max(0, rep - 60) * 0.03 : 0],
   ];
   return w;

@@ -610,6 +610,18 @@ export class Renderer {
           anim = 'fight';
           mood = 'smug';
           break;
+        case 'vanish':
+          anim = 'idle';
+          mood = 'smug';
+          break;
+        case 'bite':
+          anim = 'chomp';
+          mood = 'evil';
+          break;
+        case 'heads':
+          anim = 'fight';
+          mood = 'angry';
+          break;
         default:
           break;
       }
@@ -637,6 +649,9 @@ export class Renderer {
       sy = 1 + (1 - k) * 0.6;
       alpha = 0.3 + k * 0.7;
     }
+    // ゴーストが消えている最中はほぼ透明
+    if (tr?.kind === 'vanish') alpha *= 0.18 + 0.1 * Math.sin(this.t * 5);
+    else if (m.species === 'ghost') alpha *= 0.85;
     // 影
     const sw = 14 * SPECIES_SCALE[m.species] * scale;
     ctx.fillStyle = 'rgba(20,10,30,0.22)';
@@ -692,8 +707,11 @@ export class Renderer {
     let anim: Anim = 'walk';
     let mood: Mood = 'normal';
     if (g.act === 'visit') {
-      anim = room?.facility === 'onsen' ? 'bathe' : 'eat';
+      const fac = room?.facility;
+      anim = fac === 'onsen' ? 'bathe' : fac === 'kitchen' ? 'eat' : 'idle';
       mood = g.happy >= 1 ? 'happy' : 'sad';
+      // お化け屋敷ではときどき驚く
+      if (fac === 'haunted' && Math.sin(this.t * 1.7 + g.id) > 0.55) mood = 'shock';
     } else if (g.act === 'queue') {
       anim = 'idle';
       mood = 'sad';
@@ -755,6 +773,10 @@ export class Renderer {
       case 'loot':
         anim = 'carry';
         mood = 'smug';
+        break;
+      case 'stop':
+        anim = 'idle';
+        mood = h.stopMood ?? 'shock';
         break;
       default:
         break;
@@ -1102,6 +1124,9 @@ export class Renderer {
         stone: 'rock',
         scream: 'scream',
         scratch: 'claw',
+        vanish: 'boo',
+        bite: 'fang',
+        heads: 'heads',
       };
       icon(ctx, kindIcon[tr.kind] ?? '!', r * 0.68, this.t);
       ctx.restore();

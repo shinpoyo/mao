@@ -1,4 +1,4 @@
-// 魔物9種の描画（スライム・ゴブリン・ゾンビ・インプ・ミミック・ドラゴン・ガーゴイル・マンドラゴラ・ネコマタ）。
+// 魔物12種の描画（スライム・ゴブリン・ゾンビ・インプ・ミミック・ドラゴン・ガーゴイル・マンドラゴラ・ネコマタ・ゴースト・ヴァンパイア・ケルベロス）。
 import type { SpeciesKey } from '../../sim/types';
 import { INK, circ, ell, shade } from '../colors';
 import { Painter, arm, blush, eyes, leg, mouth, tool, walkPhase, type Pose } from './common';
@@ -21,6 +21,9 @@ export const SPECIES_SCALE: Record<SpeciesKey, number> = {
   gargoyle: 1.05,
   mandrake: 0.9,
   nekomata: 0.95,
+  ghost: 0.95,
+  vampire: 1.0,
+  cerberus: 1.2,
 };
 
 /** 頭のてっぺんの高さ（ローカル単位、吹き出し位置用） */
@@ -34,6 +37,9 @@ export const SPECIES_TOP: Record<SpeciesKey, number> = {
   gargoyle: 54,
   mandrake: 53,
   nekomata: 46,
+  ghost: 46,
+  vampire: 50,
+  cerberus: 48,
 };
 
 const SLIME_COLORS = ['#5ec8f0', '#5ec8f0', '#5ec8f0', '#56d0c0', '#7ad98a', '#f59ac8', '#b8a2f7', '#5ec8f0', '#7cb8ff', '#ffb070'];
@@ -52,6 +58,11 @@ const NEKO_FUR: [string, string][] = [
   ['#fbf6ec', '#3a3442'], // 白黒
 ];
 const NEKO_HAPPI = ['#3f6fbf', '#c8404a', '#3f8f5a', '#7a4fb0'];
+const GHOST_BODY = ['#f4f6ff', '#e6f0ff', '#efe6ff', '#e4fbf2', '#f4f6ff'];
+const VAMP_SKIN = ['#e9e4f0', '#f1e2dc', '#dcdcec', '#e6d8e8'];
+const VAMP_LINING = ['#c8243a', '#7a2ab0', '#1e6ab0', '#c8243a', '#2a8a5a'];
+const VAMP_HAIR = ['#1e1626', '#3a2a4a', '#f0e6d0', '#6a1e2a'];
+const CERB_FUR = ['#3a3442', '#6a4a36', '#5a5866', '#3a3442', '#8a5a3a'];
 const DRAGON_SKIN = ['#e0533d', '#e0533d', '#4fae5a', '#4a86d6', '#8a5ad0', '#4f4a5e', '#e07a2d'];
 
 export function slimeColor(variant: number, rare: boolean): string {
@@ -79,6 +90,12 @@ export function monsterColor(look: MonLook): string {
       return look.rare ? '#ffd447' : MANDRAKE_ROOT[v % MANDRAKE_ROOT.length];
     case 'nekomata':
       return look.rare ? '#ffe9a0' : NEKO_FUR[v % NEKO_FUR.length][0];
+    case 'ghost':
+      return look.rare ? '#fff1b0' : GHOST_BODY[v % GHOST_BODY.length];
+    case 'vampire':
+      return look.rare ? '#e0a020' : VAMP_LINING[(v >> 1) % VAMP_LINING.length];
+    case 'cerberus':
+      return look.rare ? '#e8c060' : CERB_FUR[v % CERB_FUR.length];
   }
 }
 
@@ -89,7 +106,7 @@ export function drawMonster(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.scale(s * pose.facing, s);
   const p = new Painter(ctx, { ...pose, seed: pose.seed ?? look.variant });
   const lying = pose.anim === 'ko' || pose.anim === 'sleep';
-  if (lying && look.species !== 'slime' && look.species !== 'mimic' && look.species !== 'mandrake') {
+  if (lying && look.species !== 'slime' && look.species !== 'mimic' && look.species !== 'mandrake' && look.species !== 'ghost' && look.species !== 'cerberus') {
     ctx.translate(-4, -2);
     ctx.rotate(-Math.PI / 2 * 0.92);
     ctx.translate(0, 8);
@@ -121,6 +138,15 @@ export function drawMonster(ctx: CanvasRenderingContext2D, x: number, y: number,
       break;
     case 'nekomata':
       nekomata(p, look);
+      break;
+    case 'ghost':
+      ghost(p, look);
+      break;
+    case 'vampire':
+      vampire(p, look);
+      break;
+    case 'cerberus':
+      cerberus(p, look);
       break;
   }
   if (look.rare && look.species !== 'slime' && !lying) crown(p, look.species);
@@ -1428,6 +1454,380 @@ function nekomata(p: Painter, look: MonLook): void {
       ctx.stroke();
     }
   }
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- ゴースト
+function ghost(p: Painter, look: MonLook): void {
+  const ctx = p.ctx;
+  const a = p.pose.anim;
+  const t = p.t;
+  const body = look.rare ? '#fff1b0' : GHOST_BODY[look.variant % GHOST_BODY.length];
+  const mv = moving(p);
+  const lying = a === 'ko' || a === 'sleep';
+  // ふわふわ浮く（寝ているときは床に近い）
+  const float = lying ? 2 : 6 + Math.sin(t * 2.4 + look.variant) * 2;
+  const lean = mv ? -0.12 : 0;
+  ctx.save();
+  ctx.translate(lungeX(p), -float);
+  ctx.rotate(lean);
+  ctx.globalAlpha *= a === 'ko' ? 0.55 : 0.92;
+  // 影っぽいオーラ
+  const g = ctx.createRadialGradient(0, -18, 2, 0, -18, 22);
+  g.addColorStop(0, 'rgba(220,235,255,0.35)');
+  g.addColorStop(1, 'rgba(200,220,255,0)');
+  ctx.fillStyle = g;
+  circ(ctx, 0, -18, 22);
+  ctx.fill();
+  // 体（しずく形・すそがひらひら）
+  const hem = -2;
+  ctx.beginPath();
+  ctx.moveTo(-12, hem);
+  ctx.bezierCurveTo(-14, -18, -12, -36, 0, -37);
+  ctx.bezierCurveTo(12, -36, 14, -18, 12, hem);
+  const waves = 4;
+  for (let i = 0; i < waves; i++) {
+    const x1 = 12 - ((i + 0.5) * 24) / waves;
+    const x2 = 12 - ((i + 1) * 24) / waves;
+    const w = Math.sin(t * 5 + i * 1.6) * 1.6;
+    ctx.quadraticCurveTo(x1, hem + 5 + w, x2, hem);
+  }
+  ctx.closePath();
+  p.fill(body, 1.7);
+  // 手（ちょこんと）
+  const wave = a === 'work' ? Math.sin(t * 6) * 0.5 : a === 'fight' ? -1.2 : Math.sin(t * 2) * 0.2;
+  for (const s of [-1, 1]) {
+    ctx.save();
+    ctx.translate(s * 11, -16);
+    ctx.rotate(s * (0.6 + (s > 0 ? wave : 0)));
+    ell(ctx, s * 3, 0, 4.2, 2.6);
+    p.fill(body, 1.3);
+    ctx.restore();
+  }
+  // 三角の額あて（日本の幽霊らしく）
+  if (look.variant % 3 === 0) {
+    ctx.beginPath();
+    ctx.moveTo(-4, -33);
+    ctx.lineTo(0, -40);
+    ctx.lineTo(4, -33);
+    ctx.closePath();
+    p.fill('#ffffff', 1.1);
+  }
+  // 顔
+  const hy = -24;
+  const mood = a === 'ko' ? 'dizzy' : a === 'sleep' ? 'sleep' : p.mood;
+  const saved = p.mood;
+  p.mood = mood;
+  eyes(p, -4.5, 4.5, hy, 2.4);
+  p.mood = saved;
+  if (mood === 'happy' || mood === 'smug' || mood === 'normal') {
+    // ぺろっと舌
+    ctx.beginPath();
+    ctx.ellipse(0, hy + 5, 3.2, 2.2, 0, 0, Math.PI);
+    p.fill('#3a2a3e', 1);
+    ell(ctx, 0.8, hy + 6.6, 1.6, 1.4);
+    ctx.fillStyle = '#ff7f9a';
+    ctx.fill();
+  } else mouth(p, 0, hy + 5, 5);
+  blush(p, -7.5, 7.5, hy + 3, 1.8, '#c8b8ff');
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- ヴァンパイア
+function vampire(p: Painter, look: MonLook): void {
+  const ctx = p.ctx;
+  const a = p.pose.anim;
+  const t = p.t;
+  const skin = look.rare ? '#f6e3b0' : VAMP_SKIN[look.variant % VAMP_SKIN.length];
+  const lining = look.rare ? '#e0a020' : VAMP_LINING[(look.variant >> 1) % VAMP_LINING.length];
+  const hair = VAMP_HAIR[(look.variant >> 2) % VAMP_HAIR.length];
+  const mv = moving(p);
+  const wp = walkPhase(p, a === 'run' || a === 'panic' ? 14 : 9);
+  const legA = mv ? Math.sin(wp) * 0.55 : 0;
+  let bob = mv ? -Math.abs(Math.sin(wp)) * 1.4 : Math.sin(t * 1.8) * 0.4;
+  const sit = a === 'eat' || a === 'bathe' || a === 'sit' || a === 'rest';
+  if (sit) bob = 4;
+  const capeFlap = Math.sin(t * (mv ? 9 : 2.2)) * (mv ? 3 : 1);
+  ctx.save();
+  ctx.translate(lungeX(p), 0);
+  // マント（背面）
+  ctx.beginPath();
+  ctx.moveTo(-8, -27 + bob);
+  ctx.quadraticCurveTo(-17 - capeFlap, -12, -14 - capeFlap * 1.4, -1);
+  ctx.lineTo(9, -1);
+  ctx.quadraticCurveTo(12, -12, 8, -27 + bob);
+  ctx.closePath();
+  p.fill('#1e1626', 1.6);
+  ctx.beginPath();
+  ctx.moveTo(-7, -25 + bob);
+  ctx.quadraticCurveTo(-14 - capeFlap, -12, -12 - capeFlap * 1.4, -2.5);
+  ctx.lineTo(-4, -2.5);
+  ctx.closePath();
+  ctx.fillStyle = p.c(lining);
+  ctx.fill();
+  // 脚
+  if (sit) {
+    leg(p, -3, -9, 8, 4.2, -1.35, '#2a2236', '#120c18');
+    leg(p, 3, -9, 8, 4.2, -1.25, '#2a2236', '#120c18');
+  } else {
+    leg(p, -3, -12, 11, 4.2, legA, '#2a2236', '#120c18');
+    leg(p, 3, -12, 11, 4.2, -legA, '#2a2236', '#120c18');
+  }
+  ctx.save();
+  ctx.translate(0, bob);
+  arm(p, -5, -24, 9, 3.4, mv ? -legA * 0.8 : 0.25, '#2a2236', skin);
+  // 胴：ベストとシャツ
+  ctx.beginPath();
+  ctx.roundRect(-7, -27, 14, 16, 4);
+  p.fill('#2a2236', 1.6);
+  ctx.beginPath();
+  ctx.moveTo(-3, -27);
+  ctx.lineTo(0, -19);
+  ctx.lineTo(3, -27);
+  ctx.closePath();
+  ctx.fillStyle = p.c('#f4ecd8');
+  ctx.fill();
+  // 赤いブローチ
+  circ(ctx, 0, -22, 1.6);
+  ctx.fillStyle = '#e0304a';
+  ctx.fill();
+  // 立てえり
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 4, -27);
+    ctx.lineTo(s * 12, -37);
+    ctx.lineTo(s * 8, -27);
+    ctx.closePath();
+    p.fill(lining, 1.2);
+  }
+  // 頭
+  const hy = -34;
+  ell(ctx, 0, hy, 8.5, 8.8);
+  p.fill(skin, 1.7);
+  // 尖った耳
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 7.5, hy - 1);
+    ctx.lineTo(s * 12, hy - 4.5);
+    ctx.lineTo(s * 7.8, hy + 2.5);
+    ctx.closePath();
+    p.fill(skin, 1.2);
+  }
+  // オールバックの髪（富士額）
+  ctx.beginPath();
+  ctx.moveTo(-8.6, hy - 1);
+  ctx.quadraticCurveTo(-9, hy - 10, 0, hy - 10.5);
+  ctx.quadraticCurveTo(9, hy - 10, 8.6, hy - 1);
+  ctx.lineTo(5, hy - 5);
+  ctx.lineTo(0, hy - 2.5);
+  ctx.lineTo(-5, hy - 5);
+  ctx.closePath();
+  p.fill(hair, 1.4);
+  // 顔
+  const mood = a === 'ko' ? 'dizzy' : a === 'sleep' ? 'sleep' : p.mood;
+  if ((mood === 'normal' || mood === 'smug' || mood === 'evil' || mood === 'determined') && !p.blink()) {
+    for (const ex of [-3.2, 3.2]) {
+      ell(ctx, ex, hy + 0.5, 1.9, 1.5);
+      ctx.fillStyle = '#e0304a';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+    // 眉
+    ctx.beginPath();
+    ctx.moveTo(-5.5, hy - 2.6);
+    ctx.lineTo(-1.5, hy - 1.6);
+    ctx.moveTo(5.5, hy - 2.6);
+    ctx.lineTo(1.5, hy - 1.6);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  } else {
+    const saved = p.mood;
+    p.mood = mood;
+    eyes(p, -3.2, 3.2, hy + 0.5, 1.9);
+    p.mood = saved;
+  }
+  // 口元と牙
+  ctx.beginPath();
+  ctx.moveTo(-2.4, hy + 4.4);
+  ctx.quadraticCurveTo(0, hy + (mood === 'sad' ? 3.6 : 5.6), 2.4, hy + 4.4);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  for (const fx of [-1.4, 1.4]) {
+    ctx.beginPath();
+    ctx.moveTo(fx - 0.7, hy + 4.7);
+    ctx.lineTo(fx, hy + 6.6);
+    ctx.lineTo(fx + 0.7, hy + 4.7);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+  // 手前の腕（マントをひるがえす）
+  const tk = p.pose.tool ?? 'none';
+  let armA = 0.3;
+  if (mv) armA = legA * 0.9;
+  else if (a === 'work') armA = -1.0 + Math.sin(t * 5) * 0.3;
+  else if (a === 'fight') {
+    const sw = p.pose.swing ?? (t * 1.6) % 1;
+    armA = sw < 0.25 ? -2.4 : -1.2;
+  } else if (a === 'idle' || a === 'guard') armA = -0.9 + Math.sin(t * 1.2) * 0.15;
+  const hand = arm(p, 5, -24, 9, 3.4, armA, '#2a2236', skin);
+  if (a === 'work' && tk !== 'none') tool(p, tk, hand.x, hand.y, armA + 1.3, 0.8);
+  if (a === 'fight') {
+    // 赤い斬撃
+    ctx.strokeStyle = 'rgba(255,80,110,0.8)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(hand.x + 2, hand.y, 6, -1.2, 0.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- ケルベロス
+function cerberus(p: Painter, look: MonLook): void {
+  const ctx = p.ctx;
+  const a = p.pose.anim;
+  const t = p.t;
+  const fur = look.rare ? '#e8c060' : CERB_FUR[look.variant % CERB_FUR.length];
+  const dark = shade(fur, -0.22);
+  const mv = moving(p);
+  const wp = walkPhase(p, a === 'run' || a === 'panic' ? 15 : 10);
+  const legA = mv ? Math.sin(wp) * 0.55 : 0;
+  const bob = mv ? -Math.abs(Math.sin(wp)) * 1.4 : Math.sin(t * 2) * 0.4;
+  const sit = a === 'eat' || a === 'bathe' || a === 'sit' || a === 'rest';
+  ctx.save();
+  ctx.translate(lungeX(p), 0);
+  // しっぽ（へびのように揺れる）
+  const tw = Math.sin(t * 4 + look.variant) * 3;
+  ctx.beginPath();
+  ctx.moveTo(-15, -17 + bob);
+  ctx.quadraticCurveTo(-25, -22 + tw, -24, -32 + tw);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.strokeStyle = p.c(dark);
+  ctx.lineWidth = 3.2;
+  ctx.stroke();
+  // 脚（4本）
+  const legs: [number, number, string][] = [
+    [-12, legA, dark],
+    [6, -legA, dark],
+    [-8, -legA, fur],
+    [10, legA, fur],
+  ];
+  for (const [lx, la, c] of legs) {
+    if (sit && lx < 0) leg(p, lx, -9, 6, 5, -1.3, c, shade(c, -0.15));
+    else leg(p, lx, -11, 10, 5, la, c, shade(c, -0.15));
+  }
+  // 胴
+  ctx.save();
+  ctx.translate(0, bob + (sit ? 3 : 0));
+  ell(ctx, -2, -17, 17, 9.5);
+  p.fill(fur, 1.8);
+  ell(ctx, 2, -13, 9, 4.5);
+  ctx.fillStyle = p.c(shade(fur, 0.12));
+  ctx.fill();
+  // 三つの頭（奥・左、奥・右、手前・中央）
+  const mood = a === 'ko' ? 'dizzy' : a === 'sleep' ? 'sleep' : p.mood;
+  const quarrel = mood === 'angry';
+  const heads: [number, number, number, number][] = [
+    [6, -36, 0.85, quarrel ? -0.35 : 0.15], // 奥
+    [17, -30, 0.85, quarrel ? 0.35 : 0.05], // 右
+    [10, -26, 1, 0], // 手前
+  ];
+  heads.forEach(([hx, hy, s, rot], i) => {
+    const nod = Math.sin(t * 3 + i * 1.9) * (a === 'fight' ? 1.6 : 0.6);
+    ctx.save();
+    ctx.translate(hx, hy + nod);
+    ctx.rotate(rot);
+    ctx.scale(s, s);
+    // 首輪（トゲつき）
+    ctx.beginPath();
+    ctx.roundRect(-6, 5, 12, 3.4, 1.5);
+    p.fill('#c43a4a', 1.1);
+    ctx.fillStyle = '#e8e0d0';
+    for (let k = -1; k <= 1; k++) {
+      ctx.beginPath();
+      ctx.moveTo(k * 3.6 - 1.1, 5);
+      ctx.lineTo(k * 3.6, 2.6);
+      ctx.lineTo(k * 3.6 + 1.1, 5);
+      ctx.fill();
+    }
+    // 耳
+    ctx.beginPath();
+    ctx.moveTo(-5.5, -4);
+    ctx.lineTo(-4, -12);
+    ctx.lineTo(0, -6);
+    ctx.closePath();
+    p.fill(dark, 1.2);
+    ctx.beginPath();
+    ctx.moveTo(1, -6);
+    ctx.lineTo(4.5, -12.5);
+    ctx.lineTo(6, -3.5);
+    ctx.closePath();
+    p.fill(dark, 1.2);
+    // 頭とマズル
+    ell(ctx, 0, -1, 7.2, 6.6);
+    p.fill(fur, 1.5);
+    ell(ctx, 5.5, 1.6, 4.6, 3.4);
+    p.fill(shade(fur, 0.1), 1.3);
+    ell(ctx, 9.3, 0.6, 1.5, 1.2);
+    ctx.fillStyle = INK;
+    ctx.fill();
+    // 目
+    const saved = p.mood;
+    p.mood = i === 2 ? mood : quarrel ? 'angry' : mood;
+    if (p.mood === 'normal' && !p.blink()) {
+      ell(ctx, 1.5, -2.5, 1.5, 1.7);
+      ctx.fillStyle = '#ffcf3a';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ell(ctx, 1.8, -2.5, 0.6, 1.2);
+      ctx.fillStyle = INK;
+      ctx.fill();
+    } else eyes(p, 1.5, 1.5, -2.5, 1.6);
+    p.mood = saved;
+    // 口（戦闘・ケンカ中は牙をむく）
+    if (a === 'fight' || quarrel || a === 'eat') {
+      ctx.beginPath();
+      ctx.moveTo(3, 3.4);
+      ctx.lineTo(9.5, 3.2);
+      ctx.lineTo(8.5, 5.6);
+      ctx.lineTo(3.5, 5.4);
+      ctx.closePath();
+      p.fill('#7a1e2e', 1);
+      ctx.fillStyle = '#ffffff';
+      for (const fx of [5, 7.5]) {
+        ctx.beginPath();
+        ctx.moveTo(fx - 0.7, 3.3);
+        ctx.lineTo(fx, 4.8);
+        ctx.lineTo(fx + 0.7, 3.3);
+        ctx.fill();
+      }
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(4, 3.6);
+      ctx.quadraticCurveTo(6.5, 4.8, 9, 3);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      if (i === 2 && (mood === 'happy' || mood === 'normal')) {
+        ell(ctx, 6.5, 5.2, 1.4, 1.8);
+        ctx.fillStyle = '#ff7f9a';
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  });
   ctx.restore();
   ctx.restore();
 }

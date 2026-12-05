@@ -128,7 +128,7 @@ export function settle(st: GameState): DayReport {
     const room = roomById(st, p.room);
     const jailers = room ? workersOf(st, room.id).length : 0;
     if (chance(st.rng, 0.22 + p.days * 0.1)) {
-      const amt = Math.round((60 + p.level * 28) * inc);
+      const amt = Math.round((60 + p.level * 28) * (p.cls === 'princess' ? 3 : 1) * inc);
       ransom += amt;
       addGold(st, amt, '捕虜の身代金');
       notes.push(`王国から${p.name}の身代金 ${amt}G が届いた`);

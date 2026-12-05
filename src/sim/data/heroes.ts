@@ -22,6 +22,8 @@ export const HERO_CLASSES: Record<HeroClassKey, HeroClassDef> = {
   cleric: { key: 'cleric', name: '僧侶', hp: 88, atk: 5, interval: 1.6, speed: 58, desc: '仲間を回復する', aoe: 0, heal: 20, armor: 0, disarm: 0 },
   knight: { key: 'knight', name: '王国騎士', hp: 205, atk: 13, interval: 1.4, speed: 54, desc: '重装備の騎士。かたい', aoe: 0, heal: 0, armor: 0.28, disarm: 0 },
   hero: { key: 'hero', name: '勇者', hp: 310, atk: 21, interval: 1.1, speed: 64, desc: '必殺の一撃を持つ選ばれし者', aoe: 0, heal: 0, armor: 0.15, disarm: 0 },
+  bard: { key: 'bard', name: '吟遊詩人', hp: 72, atk: 5, interval: 1.6, speed: 60, desc: '歌で仲間を強くし、少し回復もする。先に倒すと楽になる', aoe: 0, heal: 0, armor: 0, disarm: 0 },
+  princess: { key: 'princess', name: '姫騎士', hp: 175, atk: 14, interval: 1.3, speed: 60, desc: '王国のお姫さま。捕まえると身代金がとても高い', aoe: 0, heal: 0, armor: 0.18, disarm: 0 },
   legend: { key: 'legend', name: '伝説の勇者', hp: 720, atk: 32, interval: 1.0, speed: 66, desc: '聖剣に選ばれた本物の勇者', aoe: 0, heal: 0, armor: 0.25, disarm: 0 },
 };
 
@@ -52,8 +54,8 @@ export function buildRaidPlan(): RaidPlanEntry[] {
       party: [P('hero', 5, '勇者候補生カイル'), P('warrior', 4), P('cleric', 4)],
     },
     { day: 12, title: '盗賊団の夜襲', boss: false, final: false, party: [P('thief', 5), P('thief', 5), P('thief', 5), P('mage', 5)] },
-    { day: 14, title: '名うての冒険者', boss: false, final: false, party: [P('warrior', 6), P('mage', 6), P('cleric', 5), P('thief', 5)] },
-    { day: 16, title: '討伐隊', boss: false, final: false, party: [P('knight', 7), P('warrior', 7), P('mage', 6), P('cleric', 6)] },
+    { day: 14, title: '旅芸人の一座', boss: false, final: false, party: [P('bard', 6), P('warrior', 6), P('thief', 5), P('mage', 6)] },
+    { day: 16, title: '姫騎士の初陣', boss: false, final: false, party: [P('princess', 7, '姫騎士アリシア'), P('knight', 7), P('cleric', 6), P('bard', 6)] },
     { day: 18, title: '魔法学院の精鋭', boss: false, final: false, party: [P('mage', 8), P('mage', 8), P('cleric', 7), P('warrior', 8)] },
     {
       day: 20,
@@ -62,7 +64,7 @@ export function buildRaidPlan(): RaidPlanEntry[] {
       final: false,
       party: [P('knight', 8, '騎士団長グラハム'), P('knight', 7), P('knight', 7), P('cleric', 7), P('mage', 7)],
     },
-    { day: 22, title: '賞金稼ぎ', boss: false, final: false, party: [P('warrior', 9), P('thief', 9), P('mage', 8), P('cleric', 8)] },
+    { day: 22, title: '賞金稼ぎ', boss: false, final: false, party: [P('warrior', 9), P('thief', 9), P('mage', 8), P('bard', 8)] },
     { day: 24, title: '勇者の先輩', boss: false, final: false, party: [P('hero', 8, '元勇者ボルド'), P('warrior', 9), P('mage', 9), P('cleric', 9)] },
     { day: 26, title: '聖騎士隊', boss: false, final: false, party: [P('knight', 11), P('knight', 10), P('cleric', 10), P('mage', 10), P('thief', 10)] },
     { day: 28, title: '勇者パーティ前哨戦', boss: false, final: false, party: [P('warrior', 12), P('mage', 12), P('cleric', 11), P('thief', 11), P('knight', 11)] },

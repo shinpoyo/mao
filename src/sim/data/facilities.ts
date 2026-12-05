@@ -169,6 +169,53 @@ export const FACILITIES: Record<FacilityKey, FacilityDef> = {
     color: '#4a4a52',
     heroEffect: '捕虜が解放され、勇者パーティに加わってしまう',
   },
+  casino: {
+    key: 'casino',
+    name: 'カジノ',
+    short: '賭',
+    desc: 'お客さんが大金を賭けていく、いちばん稼げる施設。ただし、たまに大当たりが出て大損する。ディーラーがいると大当たりが出にくい。',
+    cost: [
+      [260, 50],
+      [480, 90],
+      [800, 140],
+    ],
+    slots: [1, 2, 2],
+    guestCap: [2, 3, 5],
+    buildMin: 100,
+    color: '#8a2a5a',
+    heroEffect: '勇者が賭けに夢中になって足止め（たまに勝ってお金を持っていかれる）',
+  },
+  haunted: {
+    key: 'haunted',
+    name: 'お化け屋敷',
+    short: '怖',
+    desc: 'お客さんを怖がらせて楽しませる。入場料は安いが、評判がぐんぐん上がる。おどかし役がいると盛り上がる。',
+    cost: [
+      [180, 35],
+      [340, 70],
+      [600, 110],
+    ],
+    slots: [1, 2, 3],
+    guestCap: [3, 4, 5],
+    buildMin: 80,
+    color: '#4a3a6a',
+    heroEffect: 'ビビった見習い・盗賊・吟遊詩人が逃げ出すことがある（ほかの勇者も足がすくむ）',
+  },
+  graveyard: {
+    key: 'graveyard',
+    name: '墓地',
+    short: '墓',
+    desc: '墓守がいると、襲撃で倒れた魔物が墓地の力で起き上がる（レベルの数だけ）。襲撃中の魔王の魔力の回復も早まる。',
+    cost: [
+      [140, 30],
+      [280, 60],
+      [480, 100],
+    ],
+    slots: [1, 1, 2],
+    buildMin: 70,
+    color: '#3d4a3a',
+    heroEffect: '僧侶が祈りを捧げて、パーティが立ち止まる',
+  },
 };
 
 export const FACILITY_ORDER: FacilityKey[] = [
@@ -182,6 +229,9 @@ export const FACILITY_ORDER: FacilityKey[] = [
   'trapshop',
   'treasury',
   'prison',
+  'casino',
+  'haunted',
+  'graveyard',
 ];
 
 export const PRISON_CAP = [2, 3, 4];
@@ -205,7 +255,12 @@ export const SYNERGIES: Synergy[] = [
   { a: 'mine', b: 'trapshop', name: '直送資材', desc: '鉱山と罠工房が隣同士。採掘と工作の効率アップ', sat: 1, prod: 0.15 },
   { a: 'bed', b: 'onsen', name: '寝湯', desc: '宿舎と温泉が隣同士。よく眠れて疲れが取れる', sat: 3, prod: 0.1 },
   { a: 'treasury', b: 'prison', name: '鉄壁の守り', desc: '宝物庫と牢屋が隣同士。番人の目が光る', sat: 0, prod: 0.2 },
+  { a: 'casino', b: 'treasury', name: '胴元', desc: 'カジノと宝物庫が隣同士。賭け金の回収が早く、カジノの売上が上がる', sat: 0, prod: 0.25 },
+  { a: 'haunted', b: 'graveyard', name: '本物が出る', desc: 'お化け屋敷と墓地が隣同士。本物の幽霊が出ると大評判', sat: 1, prod: 0.25 },
+  { a: 'graveyard', b: 'lab', name: 'ネクロマンシー', desc: '墓地と研究室が隣同士。死霊術の研究がはかどる', sat: 0, prod: 0.2 },
   { a: 'bed', b: 'mine', name: '採掘の騒音', desc: '宿舎の隣が鉱山。うるさくて眠れない', sat: -4, prod: 0, bad: true },
   { a: 'kitchen', b: 'prison', name: '臭い飯', desc: '食堂の隣が牢屋。客の評判が下がる', sat: -2, prod: -0.15, bad: true },
+  { a: 'haunted', b: 'onsen', name: '肝冷え湯', desc: 'お化け屋敷の隣が温泉。悲鳴が聞こえてくつろげない', sat: -2, prod: -0.15, bad: true },
+  { a: 'bed', b: 'graveyard', name: '墓地の隣で寝る', desc: '宿舎の隣が墓地。夜な夜な何かが出て眠れない', sat: -3, prod: 0, bad: true },
   { a: 'lab', b: 'training', name: '集中できない', desc: '研究室の隣が訓練場。掛け声がうるさい', sat: -2, prod: -0.15, bad: true },
 ];

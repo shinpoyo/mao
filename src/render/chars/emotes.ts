@@ -166,6 +166,63 @@ export function icon(ctx: CanvasRenderingContext2D, kind: string, r: number, t: 
       }
       break;
     }
+    case 'boo': {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.55, r * 0.6);
+      ctx.lineTo(-r * 0.55, -r * 0.1);
+      ctx.arc(0, -r * 0.1, r * 0.55, Math.PI, 0);
+      ctx.lineTo(r * 0.55, r * 0.6);
+      ctx.lineTo(r * 0.28, r * 0.4);
+      ctx.lineTo(0, r * 0.6);
+      ctx.lineTo(-r * 0.28, r * 0.4);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(230,230,255,0.9)';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = r * 0.1;
+      ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(-r * 0.2, -r * 0.12, r * 0.09, 0, Math.PI * 2);
+      ctx.arc(r * 0.2, -r * 0.12, r * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'fang': {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = r * 0.09;
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * r * 0.6, -r * 0.45);
+        ctx.lineTo(s * r * 0.1, -r * 0.45);
+        ctx.lineTo(s * r * 0.33, r * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#d0203a';
+      ctx.beginPath();
+      ctx.arc(r * 0.33, r * 0.78, r * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'heads': {
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(i * r * 0.5, (i === 0 ? -r * 0.25 : r * 0.1), r * 0.32, 0, Math.PI * 2);
+        ctx.fillStyle = '#5a4a5a';
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = r * 0.08;
+        ctx.stroke();
+        ctx.fillStyle = '#ff4a3a';
+        ctx.beginPath();
+        ctx.arc(i * r * 0.5 + r * 0.1, (i === 0 ? -r * 0.3 : r * 0.05), r * 0.07, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
     case 'claw': {
       ctx.strokeStyle = '#c0405a';
       ctx.lineWidth = r * 0.16;

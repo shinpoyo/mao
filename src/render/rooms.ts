@@ -1275,6 +1275,472 @@ function artRubble(ctx: CanvasRenderingContext2D, dark: boolean): void {
   vignette(ctx, dark ? 0.7 : 0.45);
 }
 
+// ---------------------------------------------------------------- 第1弾の追加施設
+function suit(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, s: number): void {
+  ctx.beginPath();
+  if (kind === 0) {
+    // ハート
+    heartPath(ctx, x, y, s);
+  } else if (kind === 1) {
+    // ダイヤ
+    ctx.moveTo(x, y - s);
+    ctx.lineTo(x + s * 0.75, y);
+    ctx.lineTo(x, y + s);
+    ctx.lineTo(x - s * 0.75, y);
+    ctx.closePath();
+  } else {
+    // スペード／クラブは丸3つ＋柄
+    const r = s * 0.42;
+    circ(ctx, x, y - r * 0.9, r);
+    circ(ctx, x - r * 0.95, y + r * 0.3, r);
+    circ(ctx, x + r * 0.95, y + r * 0.3, r);
+    ctx.rect(x - s * 0.12, y, s * 0.24, s * 0.9);
+  }
+}
+
+function artCasino(ctx: CanvasRenderingContext2D, lv: number): void {
+  // ワインレッドの壁紙に金のひし形模様
+  ctx.fillStyle = '#6a1838';
+  ctx.fillRect(0, 0, RW, FLOOR_TOP);
+  ctx.strokeStyle = 'rgba(232,190,90,0.28)';
+  ctx.lineWidth = 1;
+  for (let x = -60; x < RW + 60; x += 16) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 60, FLOOR_TOP);
+    ctx.moveTo(x + 60, 0);
+    ctx.lineTo(x, FLOOR_TOP);
+    ctx.stroke();
+  }
+  // 腰板
+  ctx.fillStyle = '#3a0e20';
+  ctx.fillRect(0, 70, RW, FLOOR_TOP - 70);
+  ctx.fillStyle = '#d8a83a';
+  ctx.fillRect(0, 69, RW, 2);
+  ceilingBeam(ctx, '#2a0818');
+  // じゅうたん
+  ctx.fillStyle = '#4a0a1e';
+  ctx.fillRect(0, FLOOR_TOP, RW, RH - FLOOR_TOP);
+  ctx.fillStyle = '#d8a83a';
+  for (let x = 4; x < RW; x += 10) ctx.fillRect(x, FLOOR_TOP + 5, 4, 1.5);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(0, FLOOR_TOP, RW, 1);
+  // 看板（トランプのマーク）
+  rr(ctx, RW / 2 - 30, 12, 60, 18, 4);
+  ctx.fillStyle = '#1e0a14';
+  ctx.fill();
+  outline(ctx, 1.4);
+  const cols = ['#ff4a6a', '#ffd24a', '#f4ecd8', '#ffd24a'];
+  for (let i = 0; i < 4; i++) {
+    suit(ctx, i % 3, RW / 2 - 19 + i * 12.5, 21, 4.4);
+    ctx.fillStyle = cols[i];
+    ctx.fill();
+  }
+  // スロットマシン（左）
+  const sx = 8;
+  rr(ctx, sx, FLOOR_TOP - 50, 28, 50, 4);
+  ctx.fillStyle = '#c43a4a';
+  ctx.fill();
+  outline(ctx, 1.4);
+  rr(ctx, sx + 4, FLOOR_TOP - 42, 20, 14, 2);
+  ctx.fillStyle = '#f4ecd8';
+  ctx.fill();
+  outline(ctx, 1);
+  ctx.fillStyle = '#ffd24a';
+  ctx.fillRect(sx + 3, FLOOR_TOP - 22, 22, 4);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(sx + 28, FLOOR_TOP - 36);
+  ctx.lineTo(sx + 33, FLOOR_TOP - 44);
+  ctx.stroke();
+  circ(ctx, sx + 33, FLOOR_TOP - 45, 2.6);
+  ctx.fillStyle = '#ff4a6a';
+  ctx.fill();
+  outline(ctx, 1);
+  // ルーレット台（中央）
+  const tx = 86;
+  ctx.beginPath();
+  ctx.rect(tx - 34, FLOOR_TOP - 22, 68, 6);
+  ctx.fillStyle = '#2e7a4a';
+  ctx.fill();
+  outline(ctx, 1.3);
+  ctx.beginPath();
+  ctx.rect(tx - 30, FLOOR_TOP - 16, 5, 16);
+  ctx.rect(tx + 25, FLOOR_TOP - 16, 5, 16);
+  ctx.fillStyle = '#5a2a18';
+  ctx.fill();
+  outline(ctx, 1);
+  // チップの山
+  const chips = ['#ff4a6a', '#4aa8ff', '#ffd24a', '#f4ecd8'];
+  for (let i = 0; i < (lv >= 2 ? 4 : 2); i++) {
+    for (let k = 0; k < 3 + i; k++) {
+      ell(ctx, tx + 8 + i * 6, FLOOR_TOP - 24 - k * 2, 2.6, 1.1);
+      ctx.fillStyle = chips[(i + k) % 4];
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+  }
+  // シャンデリア（Lv2以上）
+  if (lv >= 2) {
+    ctx.strokeStyle = '#d8a83a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(RW - 30, 5);
+    ctx.lineTo(RW - 30, 38);
+    ctx.stroke();
+    ell(ctx, RW - 30, 40, 12, 3);
+    ctx.fillStyle = '#d8a83a';
+    ctx.fill();
+    outline(ctx, 1);
+    for (let i = -1; i <= 1; i++) {
+      circ(ctx, RW - 30 + i * 9, 46, 1.8);
+      ctx.fillStyle = '#bfe8ff';
+      ctx.fill();
+    }
+  }
+  if (lv >= 3) {
+    // ポーカーテーブル（右）
+    ell(ctx, RW - 22, FLOOR_TOP - 14, 18, 5);
+    ctx.fillStyle = '#2e7a4a';
+    ctx.fill();
+    outline(ctx, 1.2);
+    ctx.beginPath();
+    ctx.rect(RW - 24, FLOOR_TOP - 10, 4, 10);
+    ctx.fillStyle = '#5a2a18';
+    ctx.fill();
+  }
+  vignette(ctx, 0.35);
+}
+
+function artHaunted(ctx: CanvasRenderingContext2D, lv: number): void {
+  // 古びた紫の壁紙と、はがれかけた板
+  planks(ctx, 0, 0, RW, FLOOR_TOP, '#3e3050', 141, 15);
+  for (let i = 0; i < 4; i++) {
+    const x = 10 + hash(i * 31 + 7) * (RW - 20);
+    ctx.save();
+    ctx.translate(x, 20 + hash(i * 11) * 50);
+    ctx.rotate((hash(i * 5) - 0.5) * 0.6);
+    ctx.fillStyle = 'rgba(20,10,30,0.35)';
+    ctx.fillRect(-7, -2, 14, 4);
+    ctx.restore();
+  }
+  ceilingBeam(ctx, '#1e1428');
+  floorBoards(ctx, '#3a2e30', 141);
+  // クモの巣（左上・右上）
+  for (const [cx, dir] of [
+    [0, 1],
+    [RW, -1],
+  ] as const) {
+    ctx.strokeStyle = 'rgba(230,230,240,0.55)';
+    ctx.lineWidth = 0.7;
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 4) * (Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(cx, 5);
+      ctx.lineTo(cx + dir * Math.cos(a) * 26, 5 + Math.sin(a) * 26);
+      ctx.stroke();
+    }
+    for (let r = 8; r <= 24; r += 8) {
+      ctx.beginPath();
+      for (let k = 0; k <= 4; k++) {
+        const a = (k / 4) * (Math.PI / 2);
+        const px = cx + dir * Math.cos(a) * r;
+        const py = 5 + Math.sin(a) * r;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.quadraticCurveTo(cx + dir * Math.cos(a - 0.2) * (r - 3), 5 + Math.sin(a - 0.2) * (r - 3), px, py);
+      }
+      ctx.stroke();
+    }
+  }
+  // かたむいた肖像画（目は live で動く）
+  ctx.save();
+  ctx.translate(RW / 2 + 8, 34);
+  ctx.rotate(-0.08);
+  rr(ctx, -15, -18, 30, 36, 2);
+  ctx.fillStyle = '#7a5a2a';
+  ctx.fill();
+  outline(ctx, 1.4);
+  ctx.fillStyle = '#2a2236';
+  ctx.fillRect(-11, -14, 22, 28);
+  ell(ctx, 0, 2, 7, 9);
+  ctx.fillStyle = '#c8b8a8';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.rect(-9, 9, 18, 5);
+  ctx.fillStyle = '#4a2a3a';
+  ctx.fill();
+  ctx.restore();
+  // ジャック・オ・ランタン
+  for (const [x, s] of [
+    [18, 1],
+    [RW - 18, lv >= 2 ? 1.15 : 0],
+  ] as const) {
+    if (!s) continue;
+    ell(ctx, x, FLOOR_TOP - 7 * s, 10 * s, 7.5 * s);
+    ctx.fillStyle = '#e8822a';
+    ctx.fill();
+    outline(ctx, 1.2);
+    ctx.fillStyle = '#4a7a2a';
+    ctx.fillRect(x - 1.2, FLOOR_TOP - 16 * s, 2.4, 4 * s);
+    ctx.fillStyle = '#ffe27a';
+    for (const dx of [-4, 4]) {
+      ctx.beginPath();
+      ctx.moveTo(x + dx * s - 2 * s, FLOOR_TOP - 8 * s);
+      ctx.lineTo(x + dx * s + 2 * s, FLOOR_TOP - 8 * s);
+      ctx.lineTo(x + dx * s, FLOOR_TOP - 11 * s);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(x - 5 * s, FLOOR_TOP - 5 * s);
+    ctx.lineTo(x + 5 * s, FLOOR_TOP - 5 * s);
+    ctx.lineTo(x + 3 * s, FLOOR_TOP - 3 * s);
+    ctx.lineTo(x - 3 * s, FLOOR_TOP - 3 * s);
+    ctx.fill();
+  }
+  // 古い棺（Lv3）
+  if (lv >= 3) {
+    ctx.beginPath();
+    ctx.moveTo(40, FLOOR_TOP);
+    ctx.lineTo(36, FLOOR_TOP - 34);
+    ctx.lineTo(44, FLOOR_TOP - 44);
+    ctx.lineTo(56, FLOOR_TOP - 44);
+    ctx.lineTo(62, FLOOR_TOP - 34);
+    ctx.lineTo(58, FLOOR_TOP);
+    ctx.closePath();
+    ctx.fillStyle = '#4a2e22';
+    ctx.fill();
+    outline(ctx, 1.3);
+    ctx.fillStyle = '#c9a03a';
+    ctx.fillRect(48.5, FLOOR_TOP - 38, 3, 14);
+    ctx.fillRect(45, FLOOR_TOP - 33, 10, 3);
+  }
+  vignette(ctx, 0.55);
+}
+
+function tomb(ctx: CanvasRenderingContext2D, x: number, w: number, h: number, kind: number): void {
+  const y = FLOOR_TOP;
+  ctx.beginPath();
+  if (kind === 0) {
+    ctx.moveTo(x - w / 2, y);
+    ctx.lineTo(x - w / 2, y - h + w / 2);
+    ctx.arc(x, y - h + w / 2, w / 2, Math.PI, 0);
+    ctx.lineTo(x + w / 2, y);
+  } else {
+    // 十字架
+    ctx.rect(x - w * 0.16, y - h, w * 0.32, h);
+    ctx.rect(x - w / 2, y - h * 0.75, w, w * 0.3);
+  }
+  ctx.closePath();
+  ctx.fillStyle = kind === 0 ? '#8a8a96' : '#76767e';
+  ctx.fill();
+  outline(ctx, 1.3);
+  if (kind === 0) {
+    ctx.strokeStyle = 'rgba(30,30,40,0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.25, y - h * 0.55);
+    ctx.lineTo(x + w * 0.25, y - h * 0.55);
+    ctx.moveTo(x - w * 0.2, y - h * 0.4);
+    ctx.lineTo(x + w * 0.2, y - h * 0.4);
+    ctx.stroke();
+  }
+  // 苔
+  ell(ctx, x - w * 0.2, y - 2, w * 0.35, 2);
+  ctx.fillStyle = 'rgba(90,140,70,0.75)';
+  ctx.fill();
+}
+
+function artGraveyard(ctx: CanvasRenderingContext2D, lv: number): void {
+  // 夜空が見える崩れた壁
+  const g = ctx.createLinearGradient(0, 0, 0, FLOOR_TOP);
+  g.addColorStop(0, '#141c30');
+  g.addColorStop(1, '#2c3a3a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, RW, FLOOR_TOP);
+  // 星と月
+  for (let i = 0; i < 12; i++) {
+    ctx.fillStyle = `rgba(255,255,240,${0.4 + hash(i * 3) * 0.5})`;
+    ctx.fillRect(hash(i * 7 + 1) * RW, 8 + hash(i * 13) * 40, 1.2, 1.2);
+  }
+  circ(ctx, RW - 30, 24, 9);
+  ctx.fillStyle = '#f4ecc8';
+  ctx.fill();
+  circ(ctx, RW - 26, 21, 8);
+  ctx.fillStyle = '#141c30';
+  ctx.fill();
+  // 左右の崩れた石壁
+  bricks(ctx, 0, 0, 18, FLOOR_TOP, '#4a4e58', 151, 18, 10, 0.1);
+  bricks(ctx, RW - 14, 40, 14, FLOOR_TOP - 40, '#4a4e58', 152, 14, 10, 0.1);
+  ceilingBeam(ctx, '#1a1e28');
+  // 土の地面
+  ctx.fillStyle = '#3a3226';
+  ctx.fillRect(0, FLOOR_TOP, RW, RH - FLOOR_TOP);
+  for (let i = 0; i < 20; i++) {
+    ctx.fillStyle = 'rgba(90,120,60,0.6)';
+    ctx.fillRect(hash(i * 17) * RW, FLOOR_TOP + hash(i * 5) * 3, 2, 1.4);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.1)';
+  ctx.fillRect(0, FLOOR_TOP, RW, 1);
+  // 枯れ木
+  ctx.strokeStyle = '#2a2018';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(30, FLOOR_TOP);
+  ctx.quadraticCurveTo(26, FLOOR_TOP - 30, 32, FLOOR_TOP - 52);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(30, FLOOR_TOP - 36);
+  ctx.quadraticCurveTo(20, FLOOR_TOP - 44, 14, FLOOR_TOP - 56);
+  ctx.moveTo(32, FLOOR_TOP - 46);
+  ctx.quadraticCurveTo(42, FLOOR_TOP - 54, 46, FLOOR_TOP - 66);
+  ctx.moveTo(31, FLOOR_TOP - 52);
+  ctx.lineTo(28, FLOOR_TOP - 64);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  // 墓石（レベルで増える）
+  const stones: [number, number, number, number][] = [
+    [62, 16, 26, 0],
+    [94, 12, 30, 1],
+    [122, 15, 22, 0],
+  ];
+  if (lv >= 2) stones.push([46, 12, 18, 0]);
+  if (lv >= 3) stones.push([108, 14, 18, 0]);
+  stones.sort((a, b) => a[2] - b[2]);
+  for (const [x, w, h, k] of stones) tomb(ctx, x, w, h, k);
+  // 墓守のランタン
+  ctx.beginPath();
+  ctx.rect(4, FLOOR_TOP - 14, 9, 12);
+  ctx.fillStyle = '#ffd98a';
+  ctx.fill();
+  outline(ctx, 1.1);
+  ctx.fillStyle = '#2a2018';
+  ctx.fillRect(3, FLOOR_TOP - 16, 11, 2.5);
+  vignette(ctx, 0.5);
+}
+
+function liveCasino(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
+  const t = lc.t;
+  // スロットのリール（回転中は記号が流れる）
+  const sx = 12;
+  const spin = lc.working > 0;
+  const syms = ['7', '★', '◆'];
+  ctx.font = 'bold 8px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 3; i++) {
+    const k = spin ? Math.floor(t * 8 + i * 3) % 3 : i;
+    ctx.fillStyle = k === 0 ? '#e0304a' : k === 1 ? '#d89a1a' : '#3a7ad8';
+    ctx.fillText(syms[k], sx + 3.5 + i * 6.5, FLOOR_TOP - 35);
+  }
+  // ランプの点滅
+  for (let i = 0; i < 5; i++) {
+    const on = Math.floor(t * 6 + i) % 2 === 0;
+    circ(ctx, 10 + i * 6, FLOOR_TOP - 47, 1.4);
+    ctx.fillStyle = on ? '#ffe27a' : '#7a3a2a';
+    ctx.fill();
+  }
+  // ルーレット
+  const cx = 74;
+  const cy = FLOOR_TOP - 24;
+  ell(ctx, cx, cy, 11, 3.4);
+  ctx.fillStyle = '#5a2a18';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const n = 8;
+  const rot = t * (spin ? 5 : 0.6);
+  for (let i = 0; i < n; i++) {
+    const a = rot + (i / n) * Math.PI * 2;
+    ctx.fillStyle = i % 2 ? '#e0304a' : '#1e1e24';
+    ell(ctx, cx + Math.cos(a) * 7.5, cy + Math.sin(a) * 2.2, 1.8, 0.9);
+    ctx.fill();
+  }
+  const ba = -rot * 1.7;
+  circ(ctx, cx + Math.cos(ba) * 9, cy + Math.sin(ba) * 2.6 - 0.8, 1.1);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+}
+
+function liveHaunted(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
+  const t = lc.t;
+  // 肖像画の目がきょろきょろ
+  const look = Math.sin(t * 0.9) > 0.6 ? 1.6 : Math.sin(t * 0.9) < -0.6 ? -1.6 : 0;
+  ctx.save();
+  ctx.translate(RW / 2 + 8, 34);
+  ctx.rotate(-0.08);
+  for (const dx of [-2.6, 2.6]) {
+    circ(ctx, dx, 0, 1.6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    circ(ctx, dx + look * 0.5, 0.2, 0.8);
+    ctx.fillStyle = '#e0304a';
+    ctx.fill();
+  }
+  ctx.restore();
+  // ふわふわ漂う白い影
+  const gx = 40 + Math.sin(t * 0.7) * 22;
+  const gy = 30 + Math.sin(t * 1.3) * 5;
+  ctx.save();
+  ctx.globalAlpha = 0.35 + Math.sin(t * 2) * 0.15;
+  ctx.beginPath();
+  ctx.arc(gx, gy, 6, Math.PI, 0);
+  ctx.lineTo(gx + 6, gy + 8);
+  for (let i = 0; i < 4; i++) ctx.lineTo(gx + 6 - (i + 0.5) * 3, gy + 8 + (i % 2 ? 0 : 2.5));
+  ctx.lineTo(gx - 6, gy + 8);
+  ctx.closePath();
+  ctx.fillStyle = '#f4f0ff';
+  ctx.fill();
+  ctx.fillStyle = '#2a2236';
+  circ(ctx, gx - 2, gy, 0.9);
+  ctx.fill();
+  circ(ctx, gx + 2, gy, 0.9);
+  ctx.fill();
+  ctx.restore();
+  // ランタンの灯がちらつく
+  for (const x of [18, RW - 18]) {
+    const a = 0.25 + Math.abs(Math.sin(t * 7 + x)) * 0.25;
+    const g = ctx.createRadialGradient(x, FLOOR_TOP - 8, 1, x, FLOOR_TOP - 8, 14);
+    g.addColorStop(0, `rgba(255,200,90,${a})`);
+    g.addColorStop(1, 'rgba(255,160,60,0)');
+    ctx.fillStyle = g;
+    circ(ctx, x, FLOOR_TOP - 8, 14);
+    ctx.fill();
+  }
+}
+
+function liveGraveyard(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
+  const t = lc.t;
+  // 地面を這う霧
+  for (let i = 0; i < 4; i++) {
+    const x = ((t * 6 + i * 45) % (RW + 60)) - 30;
+    ell(ctx, x, FLOOR_TOP - 4 - (i % 2) * 3, 30, 6);
+    ctx.fillStyle = 'rgba(200,220,220,0.13)';
+    ctx.fill();
+  }
+  // 鬼火
+  for (let i = 0; i < 3; i++) {
+    const x = 60 + i * 30 + Math.sin(t * 1.1 + i * 2) * 6;
+    const y = FLOOR_TOP - 40 - Math.sin(t * 1.7 + i) * 5 - i * 4;
+    const a = 0.55 + Math.sin(t * 3 + i) * 0.25;
+    const g = ctx.createRadialGradient(x, y, 0.5, x, y, 8);
+    g.addColorStop(0, `rgba(190,255,220,${a})`);
+    g.addColorStop(1, 'rgba(120,255,200,0)');
+    ctx.fillStyle = g;
+    circ(ctx, x, y, 8);
+    ctx.fill();
+    circ(ctx, x, y, 2);
+    ctx.fillStyle = `rgba(230,255,240,${a})`;
+    ctx.fill();
+  }
+  flame(ctx, 8.5, FLOOR_TOP - 6, 2.4, t, 0.8);
+}
+
 const ART: Record<FacilityKey, (ctx: CanvasRenderingContext2D, lv: number) => void> = {
   bed: artBed,
   farm: artFarm,
@@ -1286,6 +1752,9 @@ const ART: Record<FacilityKey, (ctx: CanvasRenderingContext2D, lv: number) => vo
   mine: artMine,
   treasury: artTreasury,
   prison: artPrison,
+  casino: artCasino,
+  haunted: artHaunted,
+  graveyard: artGraveyard,
 };
 
 /** 部屋の静的な内装を描く（左上が原点） */
@@ -1433,6 +1902,15 @@ export function drawRoomLive(ctx: CanvasRenderingContext2D, r: Room, x0: number,
       break;
     case 'treasury':
       liveTreasury(ctx, lc);
+      break;
+    case 'casino':
+      liveCasino(ctx, lc);
+      break;
+    case 'haunted':
+      liveHaunted(ctx, lc);
+      break;
+    case 'graveyard':
+      liveGraveyard(ctx, lc);
       break;
     case 'training':
       if (lc.working > 0) {
@@ -1981,6 +2459,21 @@ export function roomLightSpots(r: Room): { dx: number; dy: number; rad: number; 
       return [{ dx: RW / 2, dy: 80, rad: 70, color: '#ffe08a' }];
     case 'prison':
       return [{ dx: 105, dy: 30, rad: 40, color: '#a8b8ff' }];
+    case 'casino':
+      return [
+        { dx: 22, dy: 60, rad: 50, color: '#ff8aa8' },
+        { dx: RW - 30, dy: 44, rad: 60, color: '#ffe08a' },
+      ];
+    case 'haunted':
+      return [
+        { dx: 18, dy: 96, rad: 40, color: '#ffa04a' },
+        { dx: RW - 18, dy: 96, rad: 40, color: '#ffa04a' },
+      ];
+    case 'graveyard':
+      return [
+        { dx: 90, dy: 64, rad: 60, color: '#9affd0' },
+        { dx: RW - 30, dy: 24, rad: 40, color: '#f4ecc8' },
+      ];
     default:
       return [
         { dx: 12, dy: 18, rad: 55, color: '#ffcf8a' },

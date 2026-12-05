@@ -7,9 +7,9 @@ const SKINS = ['#f6d2b0', '#eec39a', '#d9a57a', '#f9dcc4', '#b07a52', '#e8b896']
 const HAIRS = ['#5a3a2a', '#2a2a35', '#c9772e', '#e8c46a', '#7a4a2a', '#a33a2a', '#c8c8d8'];
 
 type HairStyle = 'spiky' | 'short' | 'long' | 'bob' | 'none';
-type Hat = 'wizard' | 'mitre' | 'hood' | 'bandana' | 'circlet' | 'crown' | 'none';
+type Hat = 'wizard' | 'mitre' | 'hood' | 'bandana' | 'circlet' | 'crown' | 'beret' | 'tiara' | 'none';
 type Helmet = 'horned' | 'full' | 'none';
-type Weapon = 'sword' | 'greatsword' | 'dagger' | 'staff' | 'holystaff' | 'woodsword' | 'holysword' | 'none';
+type Weapon = 'sword' | 'greatsword' | 'dagger' | 'staff' | 'holystaff' | 'woodsword' | 'holysword' | 'lute' | 'rapier' | 'none';
 type Shield = 'pot' | 'kite' | 'round' | 'none';
 
 interface HumanSpec {
@@ -44,6 +44,8 @@ export const HERO_SCALE: Record<HeroClassKey, number> = {
   knight: 1.08,
   hero: 1.06,
   legend: 1.16,
+  bard: 0.98,
+  princess: 1.04,
 };
 
 export function heroSpec(cls: HeroClassKey, variant: number): HumanSpec {
@@ -133,6 +135,35 @@ export function heroSpec(cls: HeroClassKey, variant: number): HumanSpec {
         cape: '#ffffff',
         weapon: 'holysword',
         aura: '#fff3b0',
+      };
+    case 'bard':
+      return {
+        ...base,
+        hat: 'beret',
+        hatColor: ['#2a8a5a', '#a33a7a', '#3a5ad0'][variant % 3],
+        top: ['#e8a23a', '#d0504a', '#5a8ad0'][variant % 3],
+        trim: '#fff1c8',
+        pants: '#5a3a5a',
+        shoes: '#6a3a2a',
+        cape: '#7a3ad0',
+        weapon: 'lute',
+        hairStyle: 'bob',
+      };
+    case 'princess':
+      return {
+        ...base,
+        hairStyle: 'long',
+        hair: ['#f2c43a', '#e8c46a', '#c9772e'][variant % 3],
+        skin: '#f9dcc4',
+        hat: 'tiara',
+        top: '#e8eef6',
+        trim: '#ff8ac0',
+        pants: '#d8dfe8',
+        shoes: '#b06a8a',
+        cape: '#ff7ab0',
+        weapon: 'rapier',
+        shield: 'kite',
+        shieldColor: '#ff7ab0',
       };
   }
 }
@@ -297,7 +328,7 @@ function human(p: Painter, sp: HumanSpec, prisoner: boolean): void {
       armA = -2.4 + ((sw - 0.45) / 0.55) * 0.1;
       wA = -0.6;
     }
-    if (sp.weapon === 'staff' || sp.weapon === 'holystaff') {
+    if (sp.weapon === 'staff' || sp.weapon === 'holystaff' || sp.weapon === 'lute') {
       armA = -1.6;
       wA = 0.1;
     }
@@ -458,6 +489,33 @@ function head(p: Painter, sp: HumanSpec, hy: number): void {
       break;
   }
   switch (sp.hat) {
+    case 'beret': {
+      ctx.beginPath();
+      ctx.ellipse(0, hy - 8, 13, 5, -0.15, 0, Math.PI * 2);
+      p.fill(sp.hatColor, 1.4);
+      const fl = Math.sin(t * 4) * 1.2;
+      ctx.beginPath();
+      ctx.moveTo(6, hy - 11);
+      ctx.quadraticCurveTo(14, hy - 22 + fl, 20, hy - 20 + fl);
+      ctx.quadraticCurveTo(14, hy - 15, 8, hy - 9);
+      ctx.closePath();
+      p.fill('#fff1c8', 1.1);
+      break;
+    }
+    case 'tiara':
+      ctx.beginPath();
+      ctx.moveTo(-7, hy - 8.5);
+      ctx.lineTo(-4, hy - 12);
+      ctx.lineTo(-1, hy - 10);
+      ctx.lineTo(1, hy - 15);
+      ctx.lineTo(3, hy - 10);
+      ctx.lineTo(6, hy - 12);
+      ctx.lineTo(9, hy - 8.5);
+      ctx.closePath();
+      p.fill('#ffd447', 1.1);
+      circ(ctx, 1, hy - 11.5, 1.6);
+      p.fill('#ff5a9a', 0.8);
+      break;
     case 'bandana': {
       ctx.beginPath();
       ctx.roundRect(-10, hy - 8, 21, 4.5, 2);
@@ -642,6 +700,36 @@ function weapon(p: Painter, sp: HumanSpec, x: number, y: number, ang: number, a:
     case 'dagger':
       blade(8, 2.8, '#e8eef6', null);
       break;
+    case 'rapier':
+      blade(20, 2.2, '#f4f6fa', null);
+      circ(ctx, 0, -2.4, 3.2);
+      ctx.strokeStyle = '#e8b64a';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      break;
+    case 'lute': {
+      ctx.rotate(-ang * 0.6 + 0.5);
+      ctx.beginPath();
+      ctx.roundRect(-1.4, -22, 2.8, 16, 1);
+      p.fill('#6a4a2a', 1);
+      ctx.beginPath();
+      ctx.roundRect(-2.6, -26, 5.2, 5, 1.2);
+      p.fill('#4a3020', 1);
+      ctx.beginPath();
+      ctx.ellipse(0, -1, 7.5, 9, 0, 0, Math.PI * 2);
+      p.fill('#c9863a', 1.3);
+      circ(ctx, 0, -2, 2.4);
+      p.fill('#3a2414', 0.6);
+      ctx.strokeStyle = '#fff1c8';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(-1, -22);
+      ctx.lineTo(-1, 5);
+      ctx.moveTo(1, -22);
+      ctx.lineTo(1, 5);
+      ctx.stroke();
+      break;
+    }
     case 'staff':
     case 'holystaff': {
       ctx.rotate(-ang * 0.7);

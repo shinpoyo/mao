@@ -91,7 +91,7 @@ export class Brief {
     if (free > 0 && open > 0) out.push(`仕事のない魔物が${free}体います（魔物タブの「おまかせ配置」）`);
     const food = st.monsters.reduce((a, m) => a + appetiteOf(m), 0);
     if (st.food < food) out.push(`食料が足りなくなりそうです（必要 ${Math.ceil(food)}／在庫 ${Math.floor(st.food)}）`);
-    if (facilityRooms(st, 'kitchen', false).length === 0 && facilityRooms(st, 'onsen', false).length === 0) out.push('食堂か温泉がないと、お客さんが来ません');
+    if ((['kitchen', 'onsen', 'casino', 'haunted'] as const).every((k) => facilityRooms(st, k, false).length === 0)) out.push('食堂・温泉・カジノ・お化け屋敷のどれかがないと、お客さんが来ません');
     if (facilityRooms(st, 'lab').length > 0 && !st.researchCur && RESEARCH_ORDER.some((k) => researchAvailable(st, k))) out.push('研究テーマが決まっていません');
     const unarmed = st.rooms.filter((r) => r.trap && !r.trapArmed && r.floor < st.floorsOpen).length;
     if (unarmed > 0) out.push(`再装填していない罠が${unarmed}個あります`);

@@ -341,7 +341,7 @@ export function updateMonster(st: GameState, m: Monster, dtMin: number, dtSec: n
 
   // 欲求の変化（昼のみ）
   if (daytime) {
-    if (m.act !== 'eat') m.hunger = clamp(m.hunger - B.HUNGER_PER_MIN * dtMin * (m.traits.includes('glutton') ? 1.2 : 1), 0, 100);
+    if (m.act !== 'eat' && sp.appetite > 0) m.hunger = clamp(m.hunger - B.HUNGER_PER_MIN * dtMin * (m.traits.includes('glutton') ? 1.2 : 1), 0, 100);
     const fr = sp.fatigueRate * traitMul(m, 'fatigue');
     if (m.act === 'work') m.fatigue = clamp(m.fatigue + B.FATIGUE_PER_MIN * fr * dtMin, 0, 100);
     else if (m.act === 'wander' || m.act === 'guard' || m.act === 'idle') m.fatigue = clamp(m.fatigue + B.FATIGUE_PER_MIN * 0.25 * fr * dtMin, 0, 100);

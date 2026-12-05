@@ -346,6 +346,24 @@ export class GameAudio {
         T(110, 0.2, { wave: 'triangle', vol: 0.2, to: 60 });
         N(0.05, { type: 'highpass', f: 4000, vol: 0.15 }, 0.2);
         break;
+      case 'ghost':
+        // ゴーストが消える：ひゅ〜どろどろ
+        T(620, 0.9, { wave: 'sine', vol: 0.12, to: 260, vib: 7 });
+        T(930, 0.8, { wave: 'triangle', vol: 0.05, to: 390, vib: 9 }, 0.05);
+        break;
+      case 'growl':
+        T(90, 0.5, { wave: 'sawtooth', vol: 0.16, to: 70, cut: 500, q: 6, vib: 18 });
+        N(0.45, { type: 'lowpass', f: 400, vol: 0.25 });
+        T(120, 0.35, { wave: 'sawtooth', vol: 0.1, to: 80, cut: 600, vib: 22 }, 0.3);
+        break;
+      case 'jackpot':
+        seq(['C6', 'E6', 'G6', 'C7', 'G6', 'C7'], 0.07, { wave: 'square', vol: 0.07, cut: 4000 });
+        for (let i = 0; i < 6; i++) T(hz(86 + (i % 3) * 3), 0.07, { wave: 'square', vol: 0.06 }, 0.42 + i * 0.06);
+        break;
+      case 'song':
+        // 吟遊詩人のリュート
+        seq(['G5', 'B5', 'D6', 'G6', 'D6'], 0.1, { wave: 'triangle', vol: 0.12, d: 0.25, s: 0 }, 0.3);
+        break;
       case 'meow':
         T(700, 0.22, { wave: 'triangle', vol: 0.12, to: 1000, vib: 6 });
         T(1000, 0.2, { wave: 'triangle', vol: 0.1, to: 620 }, 0.18);

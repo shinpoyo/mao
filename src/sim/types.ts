@@ -1,6 +1,18 @@
 import type { Rng } from './rng';
 
-export type SpeciesKey = 'slime' | 'goblin' | 'dragon' | 'zombie' | 'mimic' | 'imp' | 'gargoyle' | 'mandrake' | 'nekomata';
+export type SpeciesKey =
+  | 'slime'
+  | 'goblin'
+  | 'dragon'
+  | 'zombie'
+  | 'mimic'
+  | 'imp'
+  | 'gargoyle'
+  | 'mandrake'
+  | 'nekomata'
+  | 'ghost'
+  | 'vampire'
+  | 'cerberus';
 export type FacilityKey =
   | 'bed'
   | 'farm'
@@ -11,9 +23,12 @@ export type FacilityKey =
   | 'trapshop'
   | 'mine'
   | 'treasury'
-  | 'prison';
+  | 'prison'
+  | 'casino'
+  | 'haunted'
+  | 'graveyard';
 export type TrapKey = 'spike' | 'rock' | 'sticky' | 'flame';
-export type HeroClassKey = 'novice' | 'warrior' | 'thief' | 'mage' | 'cleric' | 'knight' | 'hero' | 'legend';
+export type HeroClassKey = 'novice' | 'warrior' | 'thief' | 'mage' | 'cleric' | 'knight' | 'hero' | 'legend' | 'bard' | 'princess';
 export type GuestKind = 'ghost' | 'skeleton' | 'witch' | 'ogre' | 'bat';
 export type SkillKey = 'thunder' | 'roar' | 'summon' | 'sleep' | 'inferno';
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -180,7 +195,9 @@ export interface Hero {
   cd: number;
   s: number; // 経路上の位置
   speed: number;
-  state: 'walk' | 'fight' | 'down' | 'flee' | 'gone' | 'bath' | 'eat' | 'loot';
+  state: 'walk' | 'fight' | 'down' | 'flee' | 'gone' | 'bath' | 'eat' | 'loot' | 'stop';
+  /** state==='stop' のときの表情（カジノで夢中・墓地で祈る など） */
+  stopMood?: 'smug' | 'sad' | 'shock' | 'happy';
   stateT: number;
   slowT: number;
   sleepT: number;
@@ -219,7 +236,10 @@ export type TroubleKind =
   | 'nap'
   | 'stone'
   | 'scream'
-  | 'scratch';
+  | 'scratch'
+  | 'vanish'
+  | 'bite'
+  | 'heads';
 
 export interface Trouble {
   id: number;
@@ -289,6 +309,10 @@ export interface RaidState {
   visited: number[]; // 部屋効果を適用済み
   rally: number | null; // 集結地点
   slowmo: number;
+  /** 墓地の墓守による復活の残り回数 */
+  revives: number;
+  /** 墓地による魔力回復の倍率 */
+  manaMul: number;
   log: string[];
   outcomeShown: boolean;
 }

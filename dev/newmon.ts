@@ -8,7 +8,7 @@ c.width = W; c.height = H;
 const ctx = c.getContext('2d')!;
 const T = Number(new URLSearchParams(location.search).get('t') ?? 0.7);
 ctx.fillStyle = '#e9dcc0'; ctx.fillRect(0, 0, W, H);
-const species = ['gargoyle', 'mandrake', 'nekomata'] as const;
+const species = ['ghost', 'vampire', 'cerberus'] as const;
 const cells: [Anim, Mood | undefined, string][] = [
   ['idle', 'normal', 'idle'], ['walk', 'normal', 'walk'], ['work', 'normal', 'work'], ['eat', 'happy', 'eat'],
   ['fight', 'angry', 'fight'], ['sleep', 'sleep', 'sleep'], ['ko', 'dizzy', 'ko'], ['statue', 'normal', 'statue'],

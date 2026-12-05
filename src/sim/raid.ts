@@ -19,6 +19,7 @@ import {
   logMsg,
   newId,
   roomAt,
+  synergyProd,
   todaysRaid,
   workersOf,
 } from './state';
@@ -79,11 +80,19 @@ export function startRaid(st: GameState): void {
     visited: [],
     rally: null,
     slowmo: 0,
+    revives: 0,
+    manaMul: 1,
     log: [],
     outcomeShown: false,
   };
   st.mana = st.manaMax;
   st.lordHp = st.lordHpMax;
+  // 墓地：墓守がいる墓地のレベルの数だけ、倒れた魔物が起き上がる。魔力の回復も早まる
+  for (const r of facilityRooms(st, 'graveyard')) {
+    if (r.build > 0 || workersOf(st, r.id).length === 0) continue;
+    st.raid.revives += r.level;
+    st.raid.manaMul += 0.18 * r.level * synergyProd(st, r);
+  }
   st.heroes = plan.party.map((p, i) => makeHero(st, p, i));
   st.guests = [];
   // 残っていたトラブルは強制終了
@@ -121,7 +130,7 @@ export function startRaid(st: GameState): void {
 }
 
 function alive(h: Hero): boolean {
-  return h.state === 'walk' || h.state === 'fight' || h.state === 'bath' || h.state === 'eat' || h.state === 'loot';
+  return h.state === 'walk' || h.state === 'fight' || h.state === 'bath' || h.state === 'eat' || h.state === 'loot' || h.state === 'stop';
 }
 
 function canFight(m: Monster): boolean {
@@ -157,6 +166,11 @@ function dmgHero(st: GameState, h: Hero, amount: number, color = '#ffffff', crit
 }
 
 function dmgMonster(st: GameState, m: Monster, amount: number, crit = false): void {
+  // ゴースト：攻撃がすり抜けることがある
+  if (m.species === 'ghost' && rnd(st.rng) < 0.35) {
+    emit({ k: 'float', x: m.x, y: floorY(m.floor) - 50, text: 'すり抜けた', color: '#d6e4ff' });
+    return;
+  }
   let d = amount;
   if (m.job.kind === 'guard') d *= 0.9;
   if (m.species === 'slime') d *= 0.9;
@@ -174,6 +188,16 @@ function dmgMonster(st: GameState, m: Monster, amount: number, crit = false): vo
       emit({ k: 'sfx', name: 'groan' });
       return;
     }
+    // 墓地の墓守の力で起き上がる
+    if (st.raid && st.raid.revives > 0) {
+      st.raid.revives--;
+      m.hp = Math.round(m.hpMax * 0.5);
+      emit({ k: 'float', x: m.x, y: floorY(m.floor) - 70, text: '墓地の力で復活!', color: '#b6ff9e', big: true });
+      emit({ k: 'puff', x: m.x, y: floorY(m.floor) - 10, color: '#9fffc0', n: 14 });
+      emit({ k: 'sfx', name: 'ghost' });
+      logMsg(st, `${m.name}が墓地の力で起き上がった！`, 'good');
+      return;
+    }
     m.hp = 0;
     m.act = 'ko';
     m.emote = 'ko';
@@ -188,7 +212,7 @@ function heroDown(st: GameState, h: Hero): void {
   h.state = 'down';
   h.stateT = 1.1;
   const p = pathPos(heroPath(st.floorsOpen), h.s);
-  const gold = Math.round(B.LOOT_GOLD_PER_LV * h.level * (h.boss ? 3 : 1) * rrange(st.rng, 0.8, 1.2));
+  const gold = Math.round(B.LOOT_GOLD_PER_LV * h.level * (h.boss ? 3 : 1) * (h.cls === 'princess' ? 1.5 : 1) * rrange(st.rng, 0.8, 1.2));
   const mat = Math.round(B.LOOT_MAT_PER_LV * h.level * (h.boss ? 2 : 1) * rrange(st.rng, 0.7, 1.3));
   addGold(st, gold + h.stolen, '勇者の戦利品', p.x, p.y - 40);
   addMat(st, mat, '勇者の装備');
@@ -249,7 +273,7 @@ export function stepRaid(st: GameState, dt: number): void {
   const raid = st.raid;
   if (!raid || raid.result) return;
   raid.t += dt;
-  st.mana = Math.min(st.manaMax, st.mana + B.MANA_REGEN * dt);
+  st.mana = Math.min(st.manaMax, st.mana + B.MANA_REGEN * raid.manaMul * dt);
   if (raid.lordHitT > 0) raid.lordHitT -= dt;
   const path = heroPath(st.floorsOpen);
 
@@ -285,7 +309,10 @@ export function stepRaid(st: GameState, dt: number): void {
         raid.loot.captured++;
         st.stats.heroesCaptured++;
         emit({ k: 'puff', x: p.x, y: p.y - 20, color: '#c9c3d6', n: 12 });
-        logMsg(st, `${h.name}を牢屋に連行した`, 'info');
+        if (h.cls === 'princess') {
+          emit({ k: 'float', x: p.x, y: p.y - 70, text: 'くっ…覚えていなさい!', color: '#ffd6f0', big: true });
+          logMsg(st, `${h.name}を牢屋に連行した！ 王国から高額の身代金が届くはず`, 'good');
+        } else logMsg(st, `${h.name}を牢屋に連行した`, 'info');
       } else {
         emit({ k: 'puff', x: p.x, y: p.y - 20, color: '#e9e4f5', n: 10 });
       }
@@ -336,13 +363,16 @@ export function stepRaid(st: GameState, dt: number): void {
   if (!eng) {
     let speed = Infinity;
     for (const h of party) speed = Math.min(speed, h.speed * (h.slowT > 0 ? 0.45 : 1));
-    const waiting = party.some((h) => h.state === 'bath' || h.state === 'eat' || h.state === 'loot' || h.sleepT > 0);
+    const waiting = party.some((h) => h.state === 'bath' || h.state === 'eat' || h.state === 'loot' || h.state === 'stop' || h.sleepT > 0);
     const sorted = [...party].sort((a, b) => b.s - a.s);
     for (let i = 0; i < sorted.length; i++) {
       const h = sorted[i];
-      if (h.state === 'bath' || h.state === 'eat' || h.state === 'loot') {
+      if (h.state === 'bath' || h.state === 'eat' || h.state === 'loot' || h.state === 'stop') {
         h.stateT -= dt;
-        if (h.stateT <= 0) h.state = 'walk';
+        if (h.stateT <= 0) {
+          h.state = 'walk';
+          h.stopMood = undefined;
+        }
         continue;
       }
       h.state = 'walk';
@@ -494,6 +524,58 @@ function roomEffect(st: GameState, room: Room, party: Hero[]): void {
       }
       break;
     }
+    case 'casino': {
+      const winner = party.length > 0 && rnd(st.rng) < 0.3 ? pick(st.rng, party) : undefined;
+      for (const h of party) {
+        h.state = 'stop';
+        h.stateT = 3.2;
+        h.stopMood = 'smug';
+      }
+      if (winner && st.gold > 0) {
+        const amt = Math.min(Math.round(st.gold * 0.06), 30 + winner.level * 12);
+        st.gold -= amt;
+        winner.stolen += amt;
+        say(`${winner.name}がカジノで勝った! ${amt}G`, '#ffb3b3');
+        logMsg(st, `${winner.name}がカジノで ${amt}G 勝った…（倒せば取り返せる）`, 'warn');
+      } else {
+        say('勇者たちが賭けに夢中になっている…', '#ffd9f0');
+        logMsg(st, '勇者たちがカジノで足止めされている', 'good');
+      }
+      emit({ k: 'sfx', name: 'jackpot', vol: 0.5 });
+      break;
+    }
+    case 'haunted': {
+      let fled = 0;
+      const staff = workersOf(st, room.id).length;
+      for (const h of party) {
+        const timid = h.cls === 'novice' || h.cls === 'thief' || h.cls === 'bard';
+        if (timid && !h.boss && rnd(st.rng) < 0.25 + 0.1 * room.level + 0.08 * staff) {
+          h.state = 'flee';
+          fled++;
+        } else {
+          h.state = 'stop';
+          h.stateT = 1.6 + 0.4 * room.level;
+          h.stopMood = 'shock';
+        }
+      }
+      emit({ k: 'sfx', name: 'ghost' });
+      say(fled > 0 ? `ぎゃああ! ${fled}人が逃げ出した!` : 'ひっ…! 足がすくむ…', '#d9c8ff');
+      if (fled > 0) logMsg(st, `お化け屋敷で${fled}人の勇者が逃げ出した！`, 'good');
+      break;
+    }
+    case 'graveyard': {
+      const priest = party.find((h) => h.cls === 'cleric');
+      if (priest) {
+        for (const h of party) {
+          h.state = 'stop';
+          h.stateT = 2.4;
+          h.stopMood = 'sad';
+        }
+        say(`${priest.name}が祈りを捧げている…`, '#e8f0ff');
+        logMsg(st, '僧侶が墓地で祈りを捧げ、パーティが立ち止まった', 'good');
+      }
+      break;
+    }
     default:
       break;
   }
@@ -528,7 +610,7 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
       m.emoteT = 1.5;
       if (m.species === 'mimic') m.cd = 0.15;
     }
-    const ranged = m.species === 'imp' || m.species === 'goblin';
+    const ranged = m.species === 'imp' || m.species === 'goblin' || m.species === 'ghost';
     const want = fp.x + eng.dir * (ranged ? 70 + (k % 3) * 14 : 28 + (k % 3) * 12);
     const dx = want - m.x;
     if (Math.abs(dx) > 3) {
@@ -547,8 +629,20 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
     h.cd = h.interval * rrange(st.rng, 0.9, 1.1);
     h.actCount++;
     const def = HERO_CLASSES[h.cls];
-    const atk = h.atk * (h.weakT > 0 ? 0.7 : 1);
     const hp = pathPos(path, h.s);
+    // 吟遊詩人：3回に1回、歌で仲間を回復（ほかの勇者は歌で攻撃力アップ）
+    if (h.cls === 'bard' && h.actCount % 3 === 1) {
+      for (const x of party) {
+        if (x === h) continue;
+        const amt = x.hpMax * 0.05;
+        x.hp = Math.min(x.hpMax, x.hp + amt);
+      }
+      emit({ k: 'float', x: hp.x, y: hp.y - 70, text: '♪ 勇気の歌 ♪', color: '#ffe9a8', big: true });
+      emit({ k: 'sfx', name: 'song', vol: 0.6 });
+      continue;
+    }
+    const song = h.cls !== 'bard' && party.some((x) => x.cls === 'bard' && x.sleepT <= 0) ? 1.2 : 1;
+    const atk = h.atk * (h.weakT > 0 ? 0.7 : 1) * song;
     if (def.heal > 0) {
       const hurt = party.filter((x) => x.hp < x.hpMax * 0.7).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0];
       if (hurt) {
@@ -626,7 +720,30 @@ function combat(st: GameState, eng: Engagement, party: Hero[], dt: number): void
       for (const h of live) h.sleepT = Math.max(h.sleepT, 1.6);
       continue;
     }
-    emit({ k: 'sfx', name: sp === 'slime' ? 'boing' : sp === 'imp' ? 'zap' : sp === 'nekomata' ? 'slash' : 'punch', vol: 0.45 });
+    if (sp === 'cerberus') {
+      // 三つの頭で同時に噛みつく（相手が少なければ同じ相手に）
+      emit({ k: 'sfx', name: 'chomp', vol: 0.5 });
+      const order = [...live].sort(() => rnd(st.rng) - 0.5);
+      for (let i = 0; i < 3; i++) {
+        const t = order[i % order.length];
+        if (!alive(t)) continue;
+        dmgHero(st, t, atk * 0.62 * rrange(st.rng, 0.85, 1.15), '#ffd0a0', crit && i === 0);
+      }
+      continue;
+    }
+    if (sp === 'vampire') {
+      // 吸血：与えたダメージの4割を回復
+      const d = atk * 1.1 * rrange(st.rng, 0.85, 1.15);
+      emit({ k: 'sfx', name: 'slash', vol: 0.45 });
+      dmgHero(st, target, d, '#ff6b7a', crit);
+      const heal = Math.round(d * 0.4);
+      if (heal > 0 && m.hp < m.hpMax) {
+        m.hp = Math.min(m.hpMax, m.hp + heal);
+        emit({ k: 'float', x: m.x, y: floorY(m.floor) - 62, text: `+${heal}`, color: '#ff9bb0' });
+      }
+      continue;
+    }
+    emit({ k: 'sfx', name: sp === 'slime' ? 'boing' : sp === 'imp' ? 'zap' : sp === 'nekomata' ? 'slash' : sp === 'ghost' ? 'ghost' : 'punch', vol: 0.45 });
     if (sp === 'goblin' && rnd(st.rng) < 0.25) {
       atk *= 1.6;
       emit({ k: 'spell', skill: 'bomb', x: pathPos(path, target.s).x, y: pathPos(path, target.s).y - 20 });
