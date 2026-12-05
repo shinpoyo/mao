@@ -2018,3 +2018,7 @@ img {
 .chip.tap::after { content: '?'; display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-left: 4px; border-radius: 50%; font-size: 0.72em; background: rgba(0, 0, 0, 0.12); }
 .chip.tap.on { outline: 2px solid currentColor; outline-offset: 1px; }
 .trait-desc { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.06); font-size: 13px; font-weight: 700; line-height: 1.5; }
+/* 計の行のあとに続く行（食料の計 → 資材の明細）は少し間をあける */
+.ledger tr.total + tr td {
+  padding-top: 14px;
+}

@@ -217,9 +217,21 @@ export class Dialogs {
     );
 
     const det = h('details', { class: 'card flat small' });
-    det.append(h('summary', { class: 'h4', style: 'cursor:pointer', text: '食料と資材の出入り' }));
+    // 食料・資材ごとにまとめて、それぞれの計を出す（表示している数字の合計と一致させる）
+    const sums: string[] = [];
     const t2 = h('table', { class: 'ledger', style: 'margin-top:6px' });
-    for (const o of other.filter((x) => Math.round(x.amount) !== 0)) t2.append(h('tr', null, h('td', { text: `${o.kind === 'food' ? '食料' : '資材'}：${o.label}` }), h('td', { class: o.amount > 0 ? 'plus' : 'minus', text: signed(o.amount) })));
+    for (const [kind, name] of [['food', '食料'], ['mat', '資材']] as const) {
+      const list = other.filter((x) => x.kind === kind && Math.round(x.amount) !== 0).sort((a, b) => b.amount - a.amount);
+      if (!list.length) continue;
+      let sum = 0;
+      for (const o of list) {
+        sum += Math.round(o.amount);
+        t2.append(h('tr', null, h('td', { text: `${name}：${o.label}` }), h('td', { class: o.amount > 0 ? 'plus' : 'minus', text: signed(o.amount) })));
+      }
+      t2.append(h('tr', { class: 'total' }, h('td', { text: `${name}の計` }), h('td', { class: sum >= 0 ? 'plus' : 'minus', text: signed(sum) })));
+      sums.push(`${name} ${signed(sum)}`);
+    }
+    det.append(h('summary', { class: 'h4', style: 'cursor:pointer', text: `食料と資材の出入り${sums.length ? `（${sums.join('／')}）` : ''}` }));
     det.append(t2);
 
     const notes = h('ul', { class: 'notes' });
