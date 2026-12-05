@@ -1431,7 +1431,7 @@ img {
   text-align: center;
 }
 .logo .ttl {
-  font: 400 clamp(46px, 12vw, 100px) / 1.05 var(--display);
+  font: 400 clamp(44px, 11vw, 76px) / 1.05 var(--display);
   letter-spacing: -0.03em;
   color: #fff3d6;
   -webkit-text-stroke: 4px var(--ink);
@@ -1444,8 +1444,10 @@ img {
 }
 .logo .ttl .pre {
   display: block;
-  font-size: 0.62em;
-  margin-bottom: 0.08em;
+  font-size: 0.4em;
+  letter-spacing: 0;
+  margin-bottom: 0.18em;
+  -webkit-text-stroke-width: 3px;
 }
 .logo .sub {
   padding: 4px 14px;

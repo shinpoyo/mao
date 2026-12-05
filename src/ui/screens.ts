@@ -73,7 +73,7 @@ export class Screens {
     const el = h(
       'div',
       { class: 'screen title-screen' },
-      h('div', { class: 'logo' }, h('div', { class: 'ttl', html: '<span class="pre">魔王城、</span><em>本日も営業中</em>' }), h('div', { class: 'sub', text: 'クセ者魔物とドタバタ経営記' })),
+      h('div', { class: 'logo' }, h('div', { class: 'ttl', html: '<span class="pre">勇者に攻められる魔王城ですが、</span><em>昼は普通に<br>営業しています</em>' }), h('div', { class: 'sub', text: 'クセ者魔物とドタバタ経営記' })),
       h('div', { class: 'col', style: 'align-items:center;gap:10px;width:100%' }, menu, best, h('div', { class: 'title-foot', text: 'ドラッグで移動・ピンチ／ホイールで拡大　音が出ます' })),
     );
     this.show(el);

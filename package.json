@@ -2,7 +2,7 @@
   "name": "kyou-kara-maou",
   "version": "0.1.0",
   "private": true,
-  "description": "魔王城、本日も営業中 — ドタバタ魔王城運営シミュレーション（ブラウザゲーム）",
+  "description": "勇者に攻められる魔王城ですが、昼は普通に営業しています — ドタバタ魔王城運営シミュレーション（ブラウザゲーム）",
   "type": "module",
   "scripts": {
     "dev": "vite",
