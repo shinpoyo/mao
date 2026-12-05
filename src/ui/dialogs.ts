@@ -322,6 +322,12 @@ export class Dialogs {
       g.audio.setVolumes(meta.bgm ?? 0.55, meta.se ?? 0.8, !!meta.muted);
       g.saveMetaNow();
     });
+    const hold = h('input', { id: 'hold', type: 'checkbox', style: 'width:22px;height:22px;accent-color:#e0413f' }) as HTMLInputElement;
+    hold.checked = meta.pauseOnSheet ?? true;
+    hold.addEventListener('change', () => {
+      meta.pauseOnSheet = hold.checked;
+      g.saveMetaNow();
+    });
     const labels = h('input', { id: 'labels', type: 'checkbox', style: 'width:22px;height:22px;accent-color:#e0413f' }) as HTMLInputElement;
     labels.checked = g.r.showLabels;
     labels.addEventListener('change', () => (g.r.showLabels = labels.checked));
@@ -330,7 +336,7 @@ export class Dialogs {
       closeX: true,
       icon: ic('gear', 'lg'),
       body: [
-        h('div', { class: 'card flat col', style: 'gap:10px' }, vol('BGM の音量', 'bgm', 0.55), vol('効果音の音量', 'se', 0.8), h('label', { class: 'row', for: 'mute' }, mute, h('span', { class: 'h4', text: '音を消す' })), h('label', { class: 'row', for: 'labels' }, labels, h('span', { class: 'h4', text: '部屋の名前を表示' }))),
+        h('div', { class: 'card flat col', style: 'gap:10px' }, vol('BGM の音量', 'bgm', 0.55), vol('効果音の音量', 'se', 0.8), h('label', { class: 'row', for: 'mute' }, mute, h('span', { class: 'h4', text: '音を消す' })), h('label', { class: 'row', for: 'labels' }, labels, h('span', { class: 'h4', text: '部屋の名前を表示' })), h('label', { class: 'row top', for: 'hold' }, hold, h('span', { class: 'col', style: 'gap:2px' }, h('span', { class: 'h4', text: 'パネルを開いている間は時間を止める' }), h('span', { class: 'tiny muted', text: '施設・魔物・求人などの画面を開くと、閉じるまで時計が止まります' })))),
         h('div', { class: 'col' }, btn([ic('help', 'sm'), 'あそびかた'], () => this.help(), 'wide'), btn([ic('log', 'sm'), 'できごとの記録'], () => this.log(), 'wide')),
         h('div', { class: 'small muted', text: 'セーブは毎朝自動で行われます。キーボード：スペース＝一時停止／営業開始、1〜3＝速度、F＝全体表示、Esc＝閉じる' }),
       ],
@@ -360,7 +366,7 @@ export class Dialogs {
         sec('warn', 'トラブル', '魔物の頭の上に赤い吹き出しが出たらトラブル発生。時間切れの前にタップして止めましょう。右下の［トラブル］ボタンで、その場所へすぐ移動できます。ゴブリンの盗み、ミミックのつまみ食い、ドラゴンのくしゃみ（火事）など、種族ごとにクセがあります。'),
         sec('trap', '勇者を迎え撃つ', '勇者は1階の門から部屋を通って最上階の玉座を目指します。部屋の「警備」や「罠」で削り、最後は魔王様自身が戦います。襲撃中は魔力を使って魔王スキル（魔王の雷など）を使えます。'),
         sec('research', '研究と施設', '研究室で新しい罠や魔王スキルを研究。施設は強化でき、左右に並べる組み合わせで相性ボーナスが付きます。朝なら、お金と資材を払って施設を別の部屋へ移したり、入れ替えたりできます（部屋の画面の［移動する］）。崩れた上の階は修復すると使えるようになります。'),
-        sec('cam', '操作', 'ドラッグで移動、ホイールやピンチで拡大縮小。部屋や魔物をタップすると詳しい情報が出ます。'),
+        sec('cam', '操作', 'ドラッグで移動、ホイールやピンチで拡大縮小。部屋や魔物をタップすると詳しい情報が出ます。詳しい画面を開いている間は時計が止まります（メニューで切り替えできます）。'),
       ],
       foot: [btn('とじる', () => this.close(), 'red')],
     });

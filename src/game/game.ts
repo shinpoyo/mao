@@ -322,6 +322,14 @@ export class Game {
     else if (e.key === 'f' || e.key === 'F') this.r.cam.fit();
   }
 
+  /** パネルを開いていて、設定で「止める」にしているので時間が止まっている */
+  sheetPaused(): boolean {
+    const st = this.st;
+    if (!st || (this.meta.pauseOnSheet ?? true) === false) return false;
+    if (st.phase !== 'day' && st.phase !== 'raid' && st.phase !== 'night') return false;
+    return this.ui.isSheetOpen();
+  }
+
   // ---------------------------------------------------------------- ループ
   private frame(now: number): void {
     requestAnimationFrame((t) => this.frame(t));
@@ -330,7 +338,7 @@ export class Game {
     if (this.hidden) return;
     const st = this.st;
     if (st) {
-      const blocked = this.ui.blocking();
+      const blocked = this.ui.blocking() || this.sheetPaused();
       if (!blocked && this.speed > 0 && (st.phase === 'day' || st.phase === 'raid' || st.phase === 'night')) {
         const slow = this.r.slowmo > 0 ? 0.3 : 1;
         let sim = dt * this.speed * slow;

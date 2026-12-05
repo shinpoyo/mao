@@ -157,6 +157,8 @@ export class Hud {
       default:
         break;
     }
+    const held = this.ui.g.sheetPaused();
+    if (held) label = '一時停止中';
     this.clockEl.textContent = fmtClock(st.clock);
     if (this.phaseEl.textContent !== label) this.phaseEl.textContent = label;
     this.phaseEl.style.color = raidToday && (st.phase === 'day' || st.phase === 'morning') ? '#ff9a8a' : '';

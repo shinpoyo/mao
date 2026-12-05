@@ -14,6 +14,8 @@ export interface SaveMeta {
   bgm?: number;
   se?: number;
   tutorialDone?: boolean;
+  /** パネル（施設・魔物などの画面）を開いている間は時間を止める。未設定は「止める」 */
+  pauseOnSheet?: boolean;
 }
 
 function storage(): Storage | null {
