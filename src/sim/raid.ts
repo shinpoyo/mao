@@ -82,6 +82,7 @@ export function startRaid(st: GameState): void {
     slowmo: 0,
     revives: 0,
     manaMul: 1,
+    thunderUsed: 0,
     log: [],
     outcomeShown: false,
   };
@@ -937,11 +938,17 @@ export function skillAvailable(st: GameState, key: SkillKey): boolean {
   return !def.research || hasResearch(st, def.research);
 }
 
+/** 魔王の雷：この襲撃で残り何回撃てるか */
+export function thunderLeft(st: GameState): number {
+  return Math.max(0, B.THUNDER_PER_RAID - (st.raid?.thunderUsed ?? 0));
+}
+
 export function castSkill(st: GameState, key: SkillKey, targetHero?: number): string | null {
   const raid = st.raid;
   if (!raid || raid.result) return '今は使えません';
   const def = SKILLS[key];
   if (!skillAvailable(st, key)) return 'まだ研究されていません';
+  if (key === 'thunder' && thunderLeft(st) <= 0) return 'この襲撃では、もう雷は撃てません';
   if (st.mana < def.cost) return '魔力が足りません';
   const path = heroPath(st.floorsOpen);
   const party = st.heroes.filter(alive);
@@ -950,6 +957,7 @@ export function castSkill(st: GameState, key: SkillKey, targetHero?: number): st
     case 'thunder': {
       const h = party.find((x) => x.id === targetHero) ?? party.slice().sort((a, b) => b.s - a.s)[0];
       st.mana -= def.cost;
+      raid.thunderUsed = (raid.thunderUsed ?? 0) + 1;
       const p = pathPos(path, h.s);
       emit({ k: 'spell', skill: 'thunder', x: p.x, y: p.y });
       emit({ k: 'sfx', name: 'thunder' });

@@ -322,6 +322,8 @@ export interface RaidState {
   revives: number;
   /** 墓地による魔力回復の倍率 */
   manaMul: number;
+  /** 魔王の雷：この襲撃で撃った回数（上限は B.THUNDER_PER_RAID） */
+  thunderUsed?: number;
   log: string[];
   outcomeShown: boolean;
 }

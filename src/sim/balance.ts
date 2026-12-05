@@ -74,8 +74,9 @@ export const B = {
   // 戦闘（襲撃の主役は魔物。魔王の雷は「ここぞ」の必殺技）
   MON_ATK_MUL: 3, // 魔物の攻撃力の倍率
   MON_DMG_TAKEN: 0.42, // 魔物が受けるダメージの倍率（小さいほど打たれ強い）
-  THUNDER_BASE: 70,
-  THUNDER_PER_DAY: 7,
+  THUNDER_BASE: 100, // 必殺技なので威力は高い
+  THUNDER_PER_DAY: 10,
+  THUNDER_PER_RAID: 2, // 1回の襲撃で撃てる回数
   INFERNO_BASE: 40,
   INFERNO_PER_DAY: 5,
   LOOT_GOLD_PER_LV: 22,

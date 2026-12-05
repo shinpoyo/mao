@@ -1,7 +1,7 @@
 // 下のタブ。襲撃中は魔王スキルのボタンに切り替わる。
 import { researchAvailable } from '../sim/commands';
 import { RESEARCH_ORDER, SKILLS, SKILL_ORDER } from '../sim/data/research';
-import { skillAvailable } from '../sim/raid';
+import { skillAvailable, thunderLeft } from '../sim/raid';
 import { facilityRooms } from '../sim/state';
 import type { SkillKey } from '../sim/types';
 import { h, ic } from './dom';
@@ -21,7 +21,7 @@ export class Nav {
   el: HTMLElement;
   private ui: UI;
   private badges = new Map<TabKey, HTMLElement>();
-  private skills = new Map<SkillKey, { b: HTMLButtonElement; cool: HTMLElement }>();
+  private skills = new Map<SkillKey, { b: HTMLButtonElement; cool: HTMLElement; left?: HTMLElement }>();
   private mode = '';
 
   constructor(ui: UI) {
@@ -55,8 +55,13 @@ export class Nav {
           h('span', { class: 'mp', text: `魔力${def.cost}` }),
           cool,
         );
+        let left: HTMLElement | undefined;
+        if (k === 'thunder') {
+          left = h('span', { class: 'left' });
+          b.append(left);
+        }
         bar.append(b);
-        this.skills.set(k, { b, cool });
+        this.skills.set(k, { b, cool, left });
       }
       this.el.replaceChildren(bar);
     } else {
@@ -95,7 +100,13 @@ export class Nav {
     if (this.mode === 'raid') {
       for (const [k, s] of this.skills) {
         const cost = SKILLS[k].cost;
-        const ok = st.mana >= cost && !!st.raid && !st.raid.result;
+        const remain = k === 'thunder' ? thunderLeft(st) : 1;
+        if (s.left) {
+          const t = remain > 0 ? `残り${remain}回` : '使い切った';
+          if (s.left.textContent !== t) s.left.textContent = t;
+          s.b.classList.toggle('spent', remain <= 0);
+        }
+        const ok = remain > 0 && st.mana >= cost && !!st.raid && !st.raid.result;
         s.b.disabled = !ok;
         s.b.classList.toggle('on', this.ui.g.targeting === k);
         s.cool.style.height = ok ? '0' : `${Math.max(0, 1 - st.mana / cost) * 100}%`;

@@ -83,7 +83,7 @@ export interface SkillDef {
 }
 
 export const SKILLS: Record<SkillKey, SkillDef> = {
-  thunder: { key: 'thunder', name: '魔王の雷', desc: '必殺技。勇者ひとりに大きな雷を落とす（勇者をタップ）', cost: 50, research: null, target: 'hero' },
+  thunder: { key: 'thunder', name: '魔王の雷', desc: '必殺技。勇者ひとりに特大の雷を落とす（勇者をタップ）。1回の襲撃で2回まで', cost: 50, research: null, target: 'hero' },
   roar: { key: 'roar', name: '激励の咆哮', desc: '戦闘中の魔物を回復し攻撃力アップ', cost: 35, research: 'skill_roar', target: 'none' },
   summon: { key: 'summon', name: '緊急召集', desc: '手の空いた魔物を勇者の前へ転移', cost: 40, research: 'skill_summon', target: 'none' },
   sleep: { key: 'sleep', name: '眠りの霧', desc: '勇者全員を4秒眠らせる', cost: 45, research: 'skill_sleep', target: 'none' },
