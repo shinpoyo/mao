@@ -95,13 +95,32 @@ export function monsterRow(st: GameState, m: Monster, opts: { right?: HTMLElemen
 }
 
 export function traitChips(m: Monster): HTMLElement {
+  // スマホには title のツールチップが出ないので、タップで説明を下に出す
+  const wrap = h('div', { class: 'traits' });
   const c = h('div', { class: 'chips' });
+  const desc = h('div', { class: 'trait-desc', hidden: true });
+  let open = '';
   for (const t of m.traits) {
     const d = TRAITS[t];
-    c.append(h('span', { class: `chip ${d.rare ? 'rare' : d.good === true ? 'good' : d.good === false ? 'bad' : 'mixed'}`, title: d.desc, text: d.name }));
+    const chip = h('button', {
+      type: 'button',
+      class: `chip tap ${d.rare ? 'rare' : d.good === true ? 'good' : d.good === false ? 'bad' : 'mixed'}`,
+      title: d.desc,
+      'aria-label': `${d.name}：${d.desc}`,
+      text: d.name,
+      onclick: (e: Event) => {
+        e.stopPropagation();
+        open = open === t ? '' : t;
+        desc.textContent = open ? `${d.name}：${d.desc}` : '';
+        desc.hidden = !open;
+        for (const el of c.querySelectorAll('.chip')) el.classList.toggle('on', el === chip && !!open);
+      },
+    });
+    c.append(chip);
   }
   if (m.traits.length === 0) c.append(h('span', { class: 'chip', text: '特性なし' }));
-  return c;
+  wrap.append(c, desc);
+  return wrap;
 }
 
 export function iconLine(icon: string, text: string, cls = ''): HTMLElement {
