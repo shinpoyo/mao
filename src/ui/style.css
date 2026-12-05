@@ -680,7 +680,8 @@ img {
     left: 0;
     right: 0;
     bottom: var(--nav-h);
-    height: min(56%, 540px);
+    /* 上の HUD（スマホでは3段で背が高い）に頭が隠れないよう、HUD の下までに収める */
+    height: min(56%, 540px, calc(100% - var(--nav-h) - var(--hud-h) - 8px));
     border-radius: 20px 20px 0 0;
     border-bottom: 0;
     overflow: hidden;
@@ -690,7 +691,7 @@ img {
     transform: none;
   }
   .sheet.tall {
-    height: min(74%, 680px);
+    height: min(74%, 680px, calc(100% - var(--nav-h) - var(--hud-h) - 8px));
   }
   .sheet-head::before {
     content: '';
