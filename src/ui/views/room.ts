@@ -65,7 +65,7 @@ export class RoomView extends View {
       .filter((m) => m.job.kind !== 'none' && m.job.room === r.id)
       .map((m) => `${m.id}${m.job.kind[0]}`)
       .join(',');
-    return [r.kind, r.facility, r.level, r.build > 0, r.buildKind, r.trap, r.trapArmed, ws, st.phase === 'raid', st.researchDone.length, st.prisoners.length, facilityRooms(st, 'trapshop').length].join('|');
+    return [r.kind, r.facility, r.level, r.build > 0, r.buildKind, r.trap, r.trapArmed, ws, st.phase === 'raid', st.researchDone.length, st.prisoners.length, st.prisoners.reduce((a, p) => a + (p.unguarded ?? 0), 0), facilityRooms(st, 'trapshop').length].join('|');
   }
 
   build(): void {
@@ -222,7 +222,11 @@ export class RoomView extends View {
       const cap = PRISON_CAP[r.level - 1];
       const box = h('div', { class: 'card flat col', style: 'gap:6px' }, h('div', { class: 'h4', text: `捕虜 ${ps.length}/${cap}` }));
       for (const p of ps) box.append(h('div', { class: 'row small' }, portrait(heroPortrait(p.cls, p.id * 7, false, 40, 'sad'), 'sm'), h('span', { class: 'grow', text: `${p.name}（Lv${p.level}）` }), h('span', { class: 'muted', text: `${p.days}日目` })));
-      if (ps.length === 0) box.append(h('div', { class: 'small muted', text: '襲撃で倒れた勇者を捕まえると、毎晩身代金が届くことがあります。看守がいないと脱走されます。' }));
+      if (ps.length === 0) box.append(h('div', { class: 'small muted', text: '襲撃で倒れた勇者を捕まえると、毎晩身代金が届くことがあります。看守のいない夜が2晩続くと脱走されます。' }));
+      else if (workersOf(st, r.id).length === 0) {
+        const last = ps.some((p) => (p.unguarded ?? 0) >= B.PRISON_GRACE_NIGHTS);
+        box.append(h('div', { class: 'card alert small', style: 'font-weight:800', text: last ? '看守がいません！ 今夜も看守がいないと、捕虜が脱走します' : '看守がいません。看守のいない夜が2晩続くと、捕虜が脱走します' }));
+      }
       this.root.append(box);
     }
 

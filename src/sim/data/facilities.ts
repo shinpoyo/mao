@@ -158,7 +158,7 @@ export const FACILITIES: Record<FacilityKey, FacilityDef> = {
     key: 'prison',
     name: '牢屋',
     short: '牢',
-    desc: '倒した勇者を捕虜にする。王国から身代金が届くことがある。',
+    desc: '倒した勇者を捕虜にする。王国から身代金が届くことがある。看守のいない夜が2晩続くと脱走される。',
     cost: [
       [150, 40],
       [300, 70],

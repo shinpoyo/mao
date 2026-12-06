@@ -58,6 +58,7 @@ export const B = {
   INTEREST: [0.02, 0.03, 0.04],
   INTEREST_CAP: [40, 90, 170],
   CLEAR_COST: 30,
+  PRISON_GRACE_NIGHTS: 1, // 看守がいなくても捕虜が逃げない夜の数（この次の夜に脱走）
   // 施設の移動（朝だけ）：1施設あたり 基本 + レベルごと。入れ替えは両方ぶん
   MOVE_GOLD: [40, 70, 110],
   MOVE_MAT: [6, 10, 16],
