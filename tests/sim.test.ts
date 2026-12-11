@@ -108,4 +108,30 @@ describe('施設の移動', () => {
     startDay(st);
     expect(moveFacility(st, bed.id, empty.id).ok).toBe(false);
   });
+  it('看守がいなくても1晩目は脱走せず、2晩続くと脱走する', async () => {
+    const { buildFacility } = await import('../src/sim/commands');
+    const { settle } = await import('../src/sim/economy');
+    setFxEnabled(false);
+    for (let seed = 1; seed <= 12; seed++) {
+      const st = newGame(seed, 'normal');
+      st.gold = 5000;
+      st.mat = 500;
+      const room = st.rooms.find((r) => r.kind === 'empty' && r.floor < st.floorsOpen)!;
+      st.day = 3;
+      expect(buildFacility(st, room.id, 'prison').ok).toBe(true);
+      room.build = 0;
+      for (const m of st.monsters) if (m.job.kind === 'work' && m.job.room === room.id) m.job = { kind: 'none' };
+      st.prisoners.push({ id: 9999, cls: 'novice', name: 'テスト冒険者', level: 1, room: room.id, days: 0, x: 0.5 });
+      const r1 = settle(st);
+      expect(r1.notes.some((n) => n.includes('脱走した'))).toBe(false);
+      const p = st.prisoners.find((x) => x.id === 9999);
+      if (!p) continue; // 身代金で解放された
+      expect(p.unguarded).toBe(1);
+      const r2 = settle(st);
+      const still = st.prisoners.some((x) => x.id === 9999);
+      const ransomed = r2.notes.some((n) => n.includes('身代金'));
+      expect(still).toBe(false);
+      expect(ransomed || r2.notes.some((n) => n.includes('脱走した'))).toBe(true);
+    }
+  });
 });

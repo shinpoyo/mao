@@ -227,6 +227,8 @@ export interface Prisoner {
   room: number;
   days: number;
   x: number;
+  /** 看守がいないまま過ぎた夜の数（2晩で脱走） */
+  unguarded?: number;
 }
 
 export type TroubleKind =

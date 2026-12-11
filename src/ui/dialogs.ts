@@ -262,7 +262,7 @@ export class Dialogs {
     det.append(t2);
 
     const notes = h('ul', { class: 'notes' });
-    for (const n of rep.notes) notes.append(h('li', null, ic(n.includes('足りず') || n.includes('脱走') || n.includes('借金') || n.includes('払えなかった') ? 'warn' : 'help', 'sm'), h('span', { text: n })));
+    for (const n of rep.notes) notes.append(h('li', null, ic(n.includes('足りず') || n.includes('脱走') || n.includes('看守がいない') || n.includes('借金') || n.includes('払えなかった') ? 'warn' : 'help', 'sm'), h('span', { text: n })));
     for (const n of rep.levelUps) notes.append(h('li', null, ic('up', 'sm'), h('span', { text: `${n}がレベルアップ！` })));
     for (const n of rep.quitters) notes.append(h('li', null, ic('door', 'sm'), h('span', { text: `${n}が城を去った…` })));
     if (rep.ransom > 0) notes.append(h('li', null, ic('gold', 'sm'), h('span', { text: `身代金 ${rep.ransom}G を受け取った` })));
