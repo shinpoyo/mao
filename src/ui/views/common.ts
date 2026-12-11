@@ -81,7 +81,7 @@ export function monsterRow(st: GameState, m: Monster, opts: { right?: HTMLElemen
   const b = h(
     'button',
     { class: `item${opts.sel ? ' sel' : ''}`, type: 'button', onclick: opts.onclick },
-    portrait(monsterFace(m, 56), 'sm'),
+    portrait(monsterFace(m, 56), m.rare ? 'sm rare' : 'sm'),
     h(
       'div',
       { class: 'grow col', style: 'gap:3px' },

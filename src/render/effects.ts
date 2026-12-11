@@ -558,10 +558,12 @@ export class Effects {
       const size = (f.big ? base * 1.5 : base) * pop;
       ctx.globalAlpha = Math.min(1, f.life / 0.35);
       ctx.font = `900 ${size}px "M PLUS Rounded 1c", sans-serif`;
-      ctx.strokeStyle = 'rgba(30,18,40,0.92)';
-      ctx.lineWidth = Math.max(3, size * 0.24);
       const x = s.x + f.dx * cam.zoom;
       const y = s.y - rise;
+      ctx.strokeStyle = 'rgba(20,10,30,0.42)';
+      ctx.lineWidth = Math.max(3, size * 0.24);
+      ctx.strokeText(f.text, x, y + 2);
+      ctx.strokeStyle = 'rgba(30,18,40,0.95)';
       ctx.strokeText(f.text, x, y);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, x, y);
@@ -599,13 +601,16 @@ export class Effects {
       circ(ctx, 0, 0, r);
       ctx.fillStyle = '#ffd447';
       ctx.fill();
-      ctx.strokeStyle = '#8a5a12';
+      ctx.strokeStyle = '#6e450a';
       ctx.lineWidth = 1.6;
       ctx.stroke();
-      circ(ctx, 0, 0, r * 0.55);
-      ctx.strokeStyle = 'rgba(160,110,20,0.7)';
+      circ(ctx, 0, 0, r * 0.58);
+      ctx.strokeStyle = 'rgba(160,110,20,0.65)';
       ctx.lineWidth = 1;
       ctx.stroke();
+      circ(ctx, -r * 0.25, -r * 0.28, r * 0.22);
+      ctx.fillStyle = 'rgba(255,252,230,0.85)';
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -620,21 +625,21 @@ export class Effects {
     if (p < inT) slide = 1 - easeOut(p / inT);
     else if (p > outT) slide = -easeIn((p - outT) / (1 - outT));
     const cy = h * 0.38;
-    const bandH = Math.min(120, Math.max(78, h * 0.15));
+    const bandH = Math.min(124, Math.max(82, h * 0.155));
     const pal = {
-      raid: ['#b0182e', '#ff4a5a', '#ffffff', '#ffd0d0'],
-      boss: ['#1a0c1e', '#ff2a40', '#ffd447', '#ffb0b8'],
-      win: ['#c08a1a', '#ffe066', '#ffffff', '#fff4c0'],
-      info: ['#3a2a5a', '#a08af0', '#ffffff', '#e0d8ff'],
-      lose: ['#2a2a34', '#6a6a7a', '#ffffff', '#c8c8d8'],
+      raid: ['#9a1428', '#e6394c', '#fff6dc', '#ffd0c8', '#ffc93c'],
+      boss: ['#1a0c1e', '#c91c34', '#ffd85a', '#ffc0c8', '#ffd85a'],
+      win: ['#9c6a10', '#f6c43a', '#ffffff', '#fff7d6', '#fff2a8'],
+      info: ['#2e204c', '#6e56b0', '#fff8e8', '#e6dcff', '#f0cf70'],
+      lose: ['#24222c', '#545262', '#f2eef6', '#c8c4d4', '#9a96a8'],
     }[b.tone];
     ctx.save();
     ctx.globalAlpha = p > outT ? 1 - (p - outT) / (1 - outT) : Math.min(1, p / inT + 0.2);
     // 背景の帯
     const off = slide * w * 1.1;
     ctx.translate(off, 0);
-    ctx.fillStyle = 'rgba(10,5,20,0.45)';
-    ctx.fillRect(-w, cy - bandH / 2 - 10, w * 3, bandH + 20);
+    ctx.fillStyle = 'rgba(10,5,20,0.52)';
+    ctx.fillRect(-w, cy - bandH / 2 - 12, w * 3, bandH + 24);
     ctx.beginPath();
     ctx.moveTo(-w, cy - bandH / 2);
     ctx.lineTo(w * 2, cy - bandH / 2 - 14);
@@ -646,21 +651,48 @@ export class Effects {
     g.addColorStop(1, pal[0]);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.strokeStyle = pal[2];
-    ctx.lineWidth = 3;
+    // 帯内の斜めスピードストライプ
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    const shift = (b.t * 90) % 44;
+    for (let sx = -w - 60 + shift; sx < w * 2; sx += 44) {
+      ctx.beginPath();
+      ctx.moveTo(sx, cy - bandH);
+      ctx.lineTo(sx + 18, cy - bandH);
+      ctx.lineTo(sx - 10, cy + bandH);
+      ctx.lineTo(sx - 28, cy + bandH);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // 外枠＋内側の金ピンストライプ
+    ctx.strokeStyle = '#180c20';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-w, cy - bandH / 2 + 5);
+    ctx.lineTo(w * 2, cy - bandH / 2 - 9);
+    ctx.moveTo(-w, cy + bandH / 2 - 5);
+    ctx.lineTo(w * 2, cy + bandH / 2 - 19);
+    ctx.strokeStyle = pal[4];
+    ctx.lineWidth = 2;
     ctx.stroke();
     // 文字
-    const fs = Math.min(w * 0.12, bandH * 0.62);
+    const fs = Math.min(w * 0.12, bandH * 0.6);
     ctx.font = `${fs}px "Dela Gothic One", "M PLUS Rounded 1c", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const shake = b.tone === 'boss' && p < 0.5 ? Math.sin(b.t * 70) * 2 : 0;
     ctx.lineJoin = 'round';
     ctx.lineWidth = fs * 0.16;
+    const ty = cy - (b.sub ? bandH * 0.1 : 0) - 7;
+    ctx.strokeStyle = 'rgba(14,6,22,0.5)';
+    ctx.strokeText(b.text, w / 2 + shake, ty + 4);
     ctx.strokeStyle = '#1a0c1e';
-    ctx.strokeText(b.text, w / 2 + shake, cy - (b.sub ? bandH * 0.1 : 0) - 7);
+    ctx.strokeText(b.text, w / 2 + shake, ty);
     ctx.fillStyle = pal[2];
-    ctx.fillText(b.text, w / 2 + shake, cy - (b.sub ? bandH * 0.1 : 0) - 7);
+    ctx.fillText(b.text, w / 2 + shake, ty);
     if (b.sub) {
       const ss = Math.max(13, fs * 0.28);
       ctx.font = `800 ${ss}px "M PLUS Rounded 1c", sans-serif`;

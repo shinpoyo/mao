@@ -185,7 +185,7 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
     ctx.lineTo(bx + 16, y0 + 89);
     ctx.lineTo(bx + 16, y0 + 16);
     ctx.stroke();
-    emblem(ctx, bx, y0 + 52, 11, '#e8b64a');
+    emblem(ctx, bx, y0 + 52, 11, '#e8b64a', '#9a1f34');
     ctx.fillStyle = '#5a3a2a';
     ctx.fillRect(bx - 24, y0 + 9, 48, 4);
   }
@@ -214,7 +214,7 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = '#ffd447';
   ctx.fill();
   ctx.stroke();
-  emblem(ctx, wx, wy, 8, '#2a1d2e');
+  emblem(ctx, wx, wy, 8, '#2a1d2e', '#ffd447');
   // カーテン
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -285,7 +285,7 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
   ctx.strokeStyle = '#e8b64a';
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  emblem(ctx, THRONE_X, ty - 66, 7, '#e8b64a');
+  emblem(ctx, THRONE_X, ty - 66, 7, '#e8b64a', '#7a2a9a');
   // ひじ掛け
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -338,7 +338,7 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
 }
 
 /** 魔王軍の紋章（角の生えたドクロ） */
-export function emblem(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string): void {
+export function emblem(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string, hole = INK): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = color;
@@ -356,7 +356,7 @@ export function emblem(ctx: CanvasRenderingContext2D, x: number, y: number, s: n
     ctx.closePath();
     ctx.fill();
   }
-  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = hole;
   for (const sd of [-1, 1]) {
     ell(ctx, sd * s * 0.42, -s * 0.05, s * 0.28, s * 0.32);
     ctx.fill();
@@ -367,7 +367,6 @@ export function emblem(ctx: CanvasRenderingContext2D, x: number, y: number, s: n
   ctx.lineTo(-s * 0.15, s * 0.55);
   ctx.closePath();
   ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
 }
 
@@ -390,8 +389,8 @@ export function paintFrame(ctx: CanvasRenderingContext2D): void {
   // 外壁
   outerWall(ctx, -16, 0);
   outerWall(ctx, W, 1);
-  // 城門
-  gate(ctx);
+  // 城門の奥（暗いアーチ穴。手前の縁石と落とし格子はキャラの上に drawGateFront で描く）
+  gateBack(ctx);
   // 胸壁
   battlement(ctx, -16, CASTLE_TOP - SLAB, TOWER_W + 16);
   battlement(ctx, W - TOWER_W, CASTLE_TOP - SLAB, TOWER_W + 16);
@@ -420,19 +419,27 @@ export function paintFrame(ctx: CanvasRenderingContext2D): void {
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.6;
       ctx.stroke();
-      emblem(ctx, bx + s * 13, y + 30, 7, '#e8b64a');
+      emblem(ctx, bx + s * 13, y + 30, 7, '#e8b64a', '#8a1a30');
     }
   }
 }
 
 function slab(ctx: CanvasRenderingContext2D, y: number): void {
   const W = CASTLE_W;
+  // ジオラマ断面図の立体感：スラブ直下に柔らかな落ち影を焼き込む
+  const ao = ctx.createLinearGradient(0, y + SLAB, 0, y + SLAB + 9);
+  ao.addColorStop(0, 'rgba(18,10,28,0.34)');
+  ao.addColorStop(1, 'rgba(18,10,28,0)');
+  ctx.fillStyle = ao;
+  ctx.fillRect(0, y + SLAB, W, 9);
   ctx.fillStyle = STONE_DARK;
   ctx.fillRect(-16, y, W + 32, SLAB);
   ctx.fillStyle = STONE;
   ctx.fillRect(-16, y, W + 32, SLAB - 4);
   ctx.fillStyle = STONE_LIGHT;
-  ctx.fillRect(-16, y, W + 32, 2);
+  ctx.fillRect(-16, y, W + 32, 2.2);
+  ctx.fillStyle = 'rgba(255,244,220,0.12)';
+  ctx.fillRect(-16, y, W + 32, 1);
   ctx.strokeStyle = 'rgba(30,20,40,0.5)';
   ctx.lineWidth = 1;
   for (let x = -16; x < W + 16; x += 34) {
@@ -470,22 +477,23 @@ function outerWall(ctx: CanvasRenderingContext2D, x: number, side: 0 | 1): void 
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.strokeRect(x, top, 16, -top);
-  // 控え壁
-  ctx.beginPath();
-  const bx = side ? x + 16 : x;
-  const s = side ? 1 : -1;
-  ctx.moveTo(bx, 0);
-  ctx.lineTo(bx + s * 22, 0);
-  ctx.lineTo(bx + s * 22, -60);
-  ctx.lineTo(bx, -150);
-  ctx.closePath();
-  ctx.fillStyle = STONE_DARK;
-  ctx.fill();
-  ctx.stroke();
+  // 控え壁（左側は1Fに城門があるため右側のみに設ける）
+  if (side === 1) {
+    ctx.beginPath();
+    const bx = x + 16;
+    ctx.moveTo(bx, 0);
+    ctx.lineTo(bx + 22, 0);
+    ctx.lineTo(bx + 22, -60);
+    ctx.lineTo(bx, -150);
+    ctx.closePath();
+    ctx.fillStyle = STONE_DARK;
+    ctx.fill();
+    ctx.stroke();
+  }
 }
 
-function gate(ctx: CanvasRenderingContext2D): void {
-  // 城門のアーチ（左の外壁をくり抜く）
+function gateBack(ctx: CanvasRenderingContext2D): void {
+  // 城門のアーチ（左の外壁をくり抜いた奥の暗がり）
   const h = 92;
   ctx.save();
   ctx.beginPath();
@@ -497,7 +505,27 @@ function gate(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = '#2a2236';
   ctx.fill();
   ctx.restore();
-  // アーチの縁石
+}
+
+/** 城門の手前枠と落とし格子（通過するキャラクターの上に描く） */
+export function drawGateFront(ctx: CanvasRenderingContext2D): void {
+  const h = 92;
+  // 上がった落とし格子
+  ctx.fillStyle = '#4a4a54';
+  for (let x = -16; x <= 2; x += 6) {
+    ctx.fillRect(x, -h + 2, 2.4, 18);
+  }
+  ctx.fillRect(-18, -h + 10, 22, 2.4);
+  ctx.fillRect(-18, -h + 18, 22, 2.4);
+  for (let x = -16; x <= 2; x += 6) {
+    ctx.beginPath();
+    ctx.moveTo(x - 1, -h + 20);
+    ctx.lineTo(x + 1.2, -h + 25);
+    ctx.lineTo(x + 3.4, -h + 20);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // アーチの縁石（外側の石枠）
   ctx.beginPath();
   ctx.moveTo(-24, 0);
   ctx.lineTo(-24, -h + 26);
@@ -511,19 +539,14 @@ function gate(ctx: CanvasRenderingContext2D): void {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  // 上がった落とし格子
-  ctx.fillStyle = '#4a4a54';
-  for (let x = -16; x <= 2; x += 6) {
-    ctx.fillRect(x, -h + 2, 2.4, 18);
-  }
-  ctx.fillRect(-18, -h + 10, 22, 2.4);
-  ctx.fillRect(-18, -h + 18, 22, 2.4);
-  for (let x = -16; x <= 2; x += 6) {
+  // アーチ縁石の目地線
+  ctx.strokeStyle = 'rgba(42,29,46,0.4)';
+  ctx.lineWidth = 1;
+  for (const y of [-22, -44, -66]) {
     ctx.beginPath();
-    ctx.moveTo(x - 1, -h + 20);
-    ctx.lineTo(x + 1.2, -h + 25);
-    ctx.lineTo(x + 3.4, -h + 20);
-    ctx.fill();
+    ctx.moveTo(-24, y);
+    ctx.lineTo(-16, y);
+    ctx.stroke();
   }
 }
 
@@ -703,12 +726,13 @@ export function drawFlags(ctx: CanvasRenderingContext2D, t: number, raid: boolea
       ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.fillStyle = raid ? '#ff3a4a' : '#b01f38';
+    const flagCol = raid ? '#ff3a4a' : '#b01f38';
+    ctx.fillStyle = flagCol;
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    emblem(ctx, cx + 20, top + 12 + Math.sin(t * 5 - 3.5) * 1.5, 5, '#ffd447');
+    emblem(ctx, cx + 20, top + 12 + Math.sin(t * 5 - 3.5) * 1.5, 5, '#ffd447', flagCol);
   }
 }
 

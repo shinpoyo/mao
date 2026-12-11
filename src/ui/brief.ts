@@ -67,16 +67,20 @@ export class Brief {
     if (warns.length === 0) warnBox.append(h('div', null, ic('check', 'sm'), h('span', { text: '準備は万全です。今日もがんばりましょう！' })));
     const close = h('button', { class: 'closebtn collapse', type: 'button', 'aria-label': '閉じる', onclick: () => ((this.dismissedDay = st.day), this.hide()) }, ic('close'));
     this.el.replaceChildren(
-      close,
       h(
         'div',
-        { class: 'row', style: 'gap:10px;margin-bottom:8px;padding-right:44px' },
+        { class: 'brief-head' },
         h('div', { class: 'portrait round sm' }, h('img', { src: npcPortrait('honegawa', 48), alt: '' })),
-        h('div', { class: 'col', style: 'gap:0' }, h('div', { class: 'tiny muted', style: 'font-weight:800', text: 'ホネガワの朝礼' }), h('div', { class: 'h3', text: `${st.day}日目の朝です、魔王様` })),
+        h('div', { class: 'grow col', style: 'gap:0' }, h('div', { class: 'brief-kicker', text: 'ホネガワの朝礼' }), h('div', { class: 'h3', text: `${st.day}日目の朝です、魔王様` })),
+        close,
       ),
-      raidBox,
-      warnBox,
-      h('div', { class: 'row', style: 'margin-top:10px;justify-content:flex-end' }, btn([ic('play', 'sm'), '営業開始！'], () => this.ui.g.startDay(), 'red big', { 'data-tut': 'start2' })),
+      h(
+        'div',
+        { class: 'brief-body' },
+        raidBox,
+        warnBox,
+        h('div', { class: 'brief-foot' }, btn([ic('play', 'sm'), '営業開始！'], () => this.ui.g.startDay(), 'red big startbtn', { 'data-tut': 'start2' })),
+      ),
     );
   }
 

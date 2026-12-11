@@ -4,6 +4,7 @@ import { SPECIES_SCALE, SPECIES_TOP, drawMonster } from '../render/chars/monster
 import { HERO_SCALE, drawGuest, drawHero, drawLord, drawNpc, type NpcKind } from '../render/chars/people';
 import { paintRoomArt, type RoomArtKey } from '../render/rooms';
 import type { GuestKind, HeroClassKey, Monster, SpeciesKey } from '../sim/types';
+import { LORD_ART, getGuestArt, getHeroArt, getMonsterArt, getNpcArt } from './art';
 
 const cache = new Map<string, string>();
 const PX = 2; // 高解像度用
@@ -37,6 +38,8 @@ export function moodOf(m: Monster): Mood {
 
 /** 魔物の肖像（全身、少し大きめに） */
 export function monsterPortrait(sp: SpeciesKey, variant: number, rare: boolean, mood: Mood = 'normal', armLost = false, size = 64): string {
+  const art = getMonsterArt(sp);
+  if (art) return art;
   return make(`m|${sp}|${variant}|${rare}|${mood}|${armLost}|${size}`, size, size, (ctx) => {
     const top = SPECIES_TOP[sp] * SPECIES_SCALE[sp];
     const s = (size * (sp === 'dragon' ? 0.7 : 0.78)) / top;
@@ -49,6 +52,8 @@ export function monsterFace(m: Monster, size = 64): string {
 }
 
 export function heroPortrait(cls: HeroClassKey, variant: number, boss = false, size = 64, mood: Mood = 'determined'): string {
+  const art = getHeroArt(cls);
+  if (art) return art;
   return make(`h|${cls}|${variant}|${boss}|${size}|${mood}`, size, size, (ctx) => {
     const s = (size * 0.8) / (46 * HERO_SCALE[cls]);
     drawHero(ctx, size / 2, size * 0.95, s, { cls, variant, boss }, { anim: 'idle', t: 0.3, facing: 1, mood });
@@ -56,6 +61,8 @@ export function heroPortrait(cls: HeroClassKey, variant: number, boss = false, s
 }
 
 export function npcPortrait(kind: NpcKind, size = 64, mood: Mood = 'normal'): string {
+  const art = getNpcArt(kind);
+  if (art) return art;
   return make(`n|${kind}|${size}|${mood}`, size, size, (ctx) => {
     const s = (size * 0.8) / 50;
     drawNpc(ctx, size / 2, size * 0.95, s, kind, { anim: 'idle', t: 0.3, facing: 1, mood });
@@ -63,6 +70,8 @@ export function npcPortrait(kind: NpcKind, size = 64, mood: Mood = 'normal'): st
 }
 
 export function guestPortrait(kind: GuestKind, variant = 0, size = 64): string {
+  const art = getGuestArt(kind);
+  if (art) return art;
   return make(`g|${kind}|${variant}|${size}`, size, size, (ctx) => {
     const tall: Record<GuestKind, number> = { ghost: 40, skeleton: 46, witch: 52, ogre: 64, bat: 34 };
     const s = (size * 0.8) / tall[kind];
@@ -71,6 +80,7 @@ export function guestPortrait(kind: GuestKind, variant = 0, size = 64): string {
 }
 
 export function lordPortrait(size = 64, awakened = false): string {
+  if (LORD_ART) return LORD_ART;
   return make(`l|${size}|${awakened}`, size, size, (ctx) => {
     const s = (size * 0.86) / 78;
     drawLord(ctx, size / 2, size * 0.98, s, { state: 'stand', awakened }, { anim: 'idle', t: 0.3, facing: 1 });

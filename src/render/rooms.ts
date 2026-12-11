@@ -534,6 +534,22 @@ function artOnsen(ctx: CanvasRenderingContext2D, lv: number): void {
 function artTraining(ctx: CanvasRenderingContext2D, lv: number): void {
   planks(ctx, 0, 0, RW, FLOOR_TOP, '#a5814e', 51, 18, true);
   ceilingBeam(ctx, '#5a3a24');
+  // 道場の吊り提灯
+  for (const lx of [48, 102]) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(lx, 5);
+    ctx.lineTo(lx, 12);
+    ctx.stroke();
+    ell(ctx, lx, 18, 4.5, 6);
+    ctx.fillStyle = '#f8e6b8';
+    ctx.fill();
+    outline(ctx, 1);
+    ctx.fillStyle = '#5a3a24';
+    ctx.fillRect(lx - 3, 11.5, 6, 1.8);
+    ctx.fillRect(lx - 3, 23, 6, 1.8);
+  }
   // 掛け軸
   ctx.beginPath();
   ctx.rect(RW / 2 - 10, 12, 20, 44);
@@ -761,6 +777,25 @@ function artTrapshop(ctx: CanvasRenderingContext2D, lv: number): void {
   planks(ctx, 0, 0, RW, FLOOR_TOP, '#7a6446', 71, 16, false);
   ceilingBeam(ctx, '#3a2e24');
   floorBoards(ctx, '#6a5236', 71);
+  // 吊りランプ
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(88, 5);
+  ctx.lineTo(88, 13);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(81, 18);
+  ctx.lineTo(85, 13);
+  ctx.lineTo(91, 13);
+  ctx.lineTo(95, 18);
+  ctx.closePath();
+  ctx.fillStyle = '#4a4a54';
+  ctx.fill();
+  outline(ctx, 1);
+  circ(ctx, 88, 19, 2.2);
+  ctx.fillStyle = '#ffe59a';
+  ctx.fill();
   // 有孔ボード
   ctx.beginPath();
   ctx.rect(10, 12, 70, 40);
@@ -1163,49 +1198,81 @@ function artPrison(ctx: CanvasRenderingContext2D, lv: number): void {
   void lv;
 }
 
-function artEmpty(ctx: CanvasRenderingContext2D): void {
-  bricks(ctx, 0, 0, RW, FLOOR_TOP, '#6b6276', 101, 26, 13, 0.08);
-  ceilingBeam(ctx, '#3e3850');
-  floorBoards(ctx, '#6a5a50', 101);
-  // 木箱
-  for (const [x, y, s] of [
-    [24, FLOOR_TOP, 18],
-    [40, FLOOR_TOP, 14],
-    [30, FLOOR_TOP - 18, 13],
-  ] as [number, number, number][]) {
-    ctx.beginPath();
-    ctx.rect(x - s / 2, y - s, s, s);
-    ctx.fillStyle = '#a0784a';
-    ctx.fill();
-    outline(ctx, 1.1);
-    ctx.beginPath();
-    ctx.moveTo(x - s / 2, y - s);
-    ctx.lineTo(x + s / 2, y);
-    ctx.moveTo(x + s / 2, y - s);
-    ctx.lineTo(x - s / 2, y);
-    ctx.strokeStyle = '#7a5236';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-  // クモの巣
+function crate(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  ctx.beginPath();
+  ctx.rect(x - s / 2, y - s, s, s);
+  ctx.fillStyle = '#a0784a';
+  ctx.fill();
+  outline(ctx, 1.1);
+  ctx.beginPath();
+  ctx.moveTo(x - s / 2, y - s);
+  ctx.lineTo(x + s / 2, y);
+  ctx.moveTo(x + s / 2, y - s);
+  ctx.lineTo(x - s / 2, y);
+  ctx.strokeStyle = '#7a5236';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function barrel(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.beginPath();
+  ctx.roundRect(x - 8, y - 20, 16, 20, 5);
+  ctx.fillStyle = '#8e5f36';
+  ctx.fill();
+  outline(ctx, 1.1);
+  ctx.fillStyle = '#4a4a54';
+  ctx.fillRect(x - 8, y - 16, 16, 2.2);
+  ctx.fillRect(x - 8, y - 6, 16, 2.2);
+}
+
+function cobweb(ctx: CanvasRenderingContext2D, right: boolean, size = 22): void {
+  const cx = right ? RW - 2 : 2;
+  const dir = right ? -1 : 1;
   ctx.strokeStyle = 'rgba(240,240,250,0.45)';
   ctx.lineWidth = 0.7;
   for (let i = 0; i < 4; i++) {
     const a = (i / 3) * (Math.PI / 2);
     ctx.beginPath();
-    ctx.moveTo(RW - 2, 8);
-    ctx.lineTo(RW - 2 - Math.cos(a) * 22, 8 + Math.sin(a) * 22);
+    ctx.moveTo(cx, 8);
+    ctx.lineTo(cx + dir * Math.cos(a) * size, 8 + Math.sin(a) * size);
     ctx.stroke();
   }
   for (let k = 1; k <= 3; k++) {
     ctx.beginPath();
-    ctx.arc(RW - 2, 8, k * 6.5, Math.PI / 2, Math.PI);
+    if (right) ctx.arc(cx, 8, (k * size) / 3.4, Math.PI / 2, Math.PI);
+    else ctx.arc(cx, 8, (k * size) / 3.4, 0, Math.PI / 2);
     ctx.stroke();
   }
 }
 
-function artRubble(ctx: CanvasRenderingContext2D, dark: boolean): void {
-  bricks(ctx, 0, 0, RW, FLOOR_TOP, dark ? '#3a3444' : '#544c5e', 111, 26, 13, 0.12);
+function artEmpty(ctx: CanvasRenderingContext2D, variant = 0): void {
+  const v = ((variant % 3) + 3) % 3;
+  bricks(ctx, 0, 0, RW, FLOOR_TOP, '#6b6276', 101 + v * 37, 26, 13, 0.08);
+  ceilingBeam(ctx, '#3e3850');
+  floorBoards(ctx, '#6a5a50', 101 + v * 29);
+  if (v === 0) {
+    crate(ctx, 24, FLOOR_TOP, 18);
+    crate(ctx, 40, FLOOR_TOP, 14);
+    crate(ctx, 30, FLOOR_TOP - 18, 13);
+    cobweb(ctx, true, 22);
+  } else if (v === 1) {
+    crate(ctx, RW - 26, FLOOR_TOP, 17);
+    crate(ctx, RW - 43, FLOOR_TOP, 13);
+    barrel(ctx, 24, FLOOR_TOP);
+    cobweb(ctx, false, 20);
+  } else {
+    barrel(ctx, RW - 22, FLOOR_TOP);
+    barrel(ctx, RW - 38, FLOOR_TOP);
+    crate(ctx, 26, FLOOR_TOP, 15);
+    cobweb(ctx, false, 16);
+    cobweb(ctx, true, 18);
+  }
+}
+
+function artRubble(ctx: CanvasRenderingContext2D, dark: boolean, variant = 0): void {
+  const v = ((variant % 3) + 3) % 3;
+  const seed = 111 + v * 53;
+  bricks(ctx, 0, 0, RW, FLOOR_TOP, dark ? '#3a3444' : '#544c5e', seed, 26, 13, 0.12);
   ceilingBeam(ctx, '#2a2434');
   ctx.fillStyle = '#3a3238';
   ctx.fillRect(0, FLOOR_TOP, RW, RH - FLOOR_TOP);
@@ -1213,18 +1280,43 @@ function artRubble(ctx: CanvasRenderingContext2D, dark: boolean): void {
   ctx.strokeStyle = 'rgba(20,10,20,0.7)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(30, 6);
-  ctx.lineTo(38, 24);
-  ctx.lineTo(32, 36);
-  ctx.lineTo(44, 52);
-  ctx.moveTo(110, 8);
-  ctx.lineTo(102, 26);
-  ctx.lineTo(114, 40);
+  if (v === 0) {
+    ctx.moveTo(30, 6);
+    ctx.lineTo(38, 24);
+    ctx.lineTo(32, 36);
+    ctx.lineTo(44, 52);
+    ctx.moveTo(110, 8);
+    ctx.lineTo(102, 26);
+    ctx.lineTo(114, 40);
+  } else if (v === 1) {
+    ctx.moveTo(58, 6);
+    ctx.lineTo(50, 22);
+    ctx.lineTo(62, 38);
+    ctx.lineTo(54, 56);
+    ctx.moveTo(126, 10);
+    ctx.lineTo(118, 28);
+  } else {
+    ctx.moveTo(22, 10);
+    ctx.lineTo(32, 28);
+    ctx.lineTo(24, 44);
+    ctx.moveTo(92, 6);
+    ctx.lineTo(100, 24);
+    ctx.lineTo(90, 42);
+    ctx.lineTo(102, 54);
+  }
   ctx.stroke();
   // 折れた梁
   ctx.save();
-  ctx.translate(30, 30);
-  ctx.rotate(0.5);
+  if (v === 0) {
+    ctx.translate(30, 30);
+    ctx.rotate(0.5);
+  } else if (v === 1) {
+    ctx.translate(120, 34);
+    ctx.rotate(Math.PI - 0.44);
+  } else {
+    ctx.translate(18, 52);
+    ctx.rotate(0.24);
+  }
   ctx.beginPath();
   ctx.rect(0, 0, 90, 9);
   ctx.fillStyle = '#5a3e2a';
@@ -1233,28 +1325,42 @@ function artRubble(ctx: CanvasRenderingContext2D, dark: boolean): void {
   ctx.restore();
   // 瓦礫の山
   for (let i = 0; i < 26; i++) {
-    const x = 6 + hash(i * 23 + 7) * (RW - 12);
-    const hgt = 30 * Math.sin((x / RW) * Math.PI) + 4;
-    const y = FLOOR_TOP + 4 - hash(i * 29) * hgt;
-    const r = 5 + hash(i * 31) * 8;
+    const ii = i + v * 31;
+    const x = 6 + hash(ii * 23 + 7) * (RW - 12);
+    const peak = v === 1 ? 0.35 : v === 2 ? 0.65 : 0.5;
+    const hgt = 30 * Math.max(0.15, 1 - Math.abs(x / RW - peak) * 1.8) + 4;
+    const y = FLOOR_TOP + 4 - hash(ii * 29) * hgt;
+    const r = 5 + hash(ii * 31) * 8;
     ctx.beginPath();
     for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + i;
-      const rr2 = r * (0.7 + hash(i * 37 + k) * 0.5);
+      const a = (k / 6) * Math.PI * 2 + ii;
+      const rr2 = r * (0.7 + hash(ii * 37 + k) * 0.5);
       ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2 * 0.8);
     }
     ctx.closePath();
-    ctx.fillStyle = shade(dark ? '#5a5260' : '#7a7080', (hash(i * 41) - 0.5) * 0.3);
+    ctx.fillStyle = shade(dark ? '#5a5260' : '#7a7080', (hash(ii * 41) - 0.5) * 0.3);
     ctx.fill();
     outline(ctx, 1);
   }
   if (dark) {
-    // 板で封鎖
+    // 板で封鎖（部屋ごとに傾き・高さを微妙に変える）
+    const boards: [number, number][] =
+      v === 0
+        ? [
+            [40, -0.12],
+            [62, 0.1],
+          ]
+        : v === 1
+          ? [
+              [34, 0.08],
+              [60, -0.09],
+            ]
+          : [
+              [44, -0.06],
+              [66, 0.13],
+            ];
     ctx.save();
-    for (const [y, a] of [
-      [40, -0.12],
-      [62, 0.1],
-    ] as [number, number][]) {
+    for (const [y, a] of boards) {
       ctx.save();
       ctx.translate(RW / 2, y);
       ctx.rotate(a);
@@ -1277,24 +1383,36 @@ function artRubble(ctx: CanvasRenderingContext2D, dark: boolean): void {
 
 // ---------------------------------------------------------------- 第1弾の追加施設
 function suit(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number, s: number): void {
-  ctx.beginPath();
   if (kind === 0) {
     // ハート
     heartPath(ctx, x, y, s);
   } else if (kind === 1) {
     // ダイヤ
+    ctx.beginPath();
     ctx.moveTo(x, y - s);
     ctx.lineTo(x + s * 0.75, y);
     ctx.lineTo(x, y + s);
     ctx.lineTo(x - s * 0.75, y);
     ctx.closePath();
+  } else if (kind === 2) {
+    // クラブ（丸3つ＋柄を1つのパスで描く）
+    const r = s * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y - r * 0.9);
+    ctx.arc(x, y - r * 0.9, r, 0, Math.PI * 2);
+    ctx.moveTo(x - r * 0.9 + r, y + r * 0.25);
+    ctx.arc(x - r * 0.9, y + r * 0.25, r, 0, Math.PI * 2);
+    ctx.moveTo(x + r * 0.9 + r, y + r * 0.25);
+    ctx.arc(x + r * 0.9, y + r * 0.25, r, 0, Math.PI * 2);
+    ctx.rect(x - s * 0.14, y + s * 0.1, s * 0.28, s * 0.82);
   } else {
-    // スペード／クラブは丸3つ＋柄
-    const r = s * 0.42;
-    circ(ctx, x, y - r * 0.9, r);
-    circ(ctx, x - r * 0.95, y + r * 0.3, r);
-    circ(ctx, x + r * 0.95, y + r * 0.3, r);
-    ctx.rect(x - s * 0.12, y, s * 0.24, s * 0.9);
+    // スペード（逆ハート＋柄）
+    ctx.beginPath();
+    ctx.moveTo(x, y - s * 0.95);
+    ctx.bezierCurveTo(x - s * 1.15, y - s * 0.1, x - s * 0.95, y + s * 0.65, x, y + s * 0.35);
+    ctx.bezierCurveTo(x + s * 0.95, y + s * 0.65, x + s * 1.15, y - s * 0.1, x, y - s * 0.95);
+    ctx.closePath();
+    ctx.rect(x - s * 0.14, y + s * 0.2, s * 0.28, s * 0.72);
   }
 }
 
@@ -1332,7 +1450,7 @@ function artCasino(ctx: CanvasRenderingContext2D, lv: number): void {
   outline(ctx, 1.4);
   const cols = ['#ff4a6a', '#ffd24a', '#f4ecd8', '#ffd24a'];
   for (let i = 0; i < 4; i++) {
-    suit(ctx, i % 3, RW / 2 - 19 + i * 12.5, 21, 4.4);
+    suit(ctx, i, RW / 2 - 19 + i * 12.5, 21, 4.4);
     ctx.fillStyle = cols[i];
     ctx.fill();
   }
@@ -1412,7 +1530,6 @@ function artCasino(ctx: CanvasRenderingContext2D, lv: number): void {
     ctx.fillStyle = '#5a2a18';
     ctx.fill();
   }
-  vignette(ctx, 0.35);
 }
 
 function artHaunted(ctx: CanvasRenderingContext2D, lv: number): void {
@@ -1517,7 +1634,6 @@ function artHaunted(ctx: CanvasRenderingContext2D, lv: number): void {
     ctx.fillRect(48.5, FLOOR_TOP - 38, 3, 14);
     ctx.fillRect(45, FLOOR_TOP - 33, 10, 3);
   }
-  vignette(ctx, 0.55);
 }
 
 function tomb(ctx: CanvasRenderingContext2D, x: number, w: number, h: number, kind: number): void {
@@ -1620,7 +1736,6 @@ function artGraveyard(ctx: CanvasRenderingContext2D, lv: number): void {
   outline(ctx, 1.1);
   ctx.fillStyle = '#2a2018';
   ctx.fillRect(3, FLOOR_TOP - 16, 11, 2.5);
-  vignette(ctx, 0.5);
 }
 
 function liveCasino(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
@@ -1830,7 +1945,6 @@ function artLibrary(ctx: CanvasRenderingContext2D, lv: number): void {
   ell(ctx, RW / 2, FLOOR_TOP + 6, 34, 4);
   ctx.fillStyle = '#6a2a2a';
   ctx.fill();
-  vignette(ctx, 0.35);
 }
 
 function artWatchtower(ctx: CanvasRenderingContext2D, lv: number): void {
@@ -1931,7 +2045,6 @@ function artWatchtower(ctx: CanvasRenderingContext2D, lv: number): void {
     ctx.fill();
     outline(ctx, 1);
   }
-  vignette(ctx, 0.3);
 }
 
 function flask(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
@@ -1962,8 +2075,10 @@ function artAlchemy(ctx: CanvasRenderingContext2D, lv: number): void {
   floorTiles(ctx, '#4a4a42', '#3e3e38');
   // 棚と薬びん
   for (const sy of [26, 50]) {
+    ctx.beginPath();
+    ctx.rect(6, sy, 44, 4);
     ctx.fillStyle = '#6a4a2a';
-    ctx.fillRect(6, sy, 44, 4);
+    ctx.fill();
     outline(ctx, 0.8);
   }
   const cols = ['#e05a8a', '#5ae0a0', '#e0c050', '#7a8aff', '#ff8a4a'];
@@ -1999,8 +2114,10 @@ function artAlchemy(ctx: CanvasRenderingContext2D, lv: number): void {
     ctx.moveTo(RW - 22, FLOOR_TOP - 46);
     ctx.quadraticCurveTo(RW - 10, FLOOR_TOP - 56, RW - 8, FLOOR_TOP - 40);
     ctx.stroke();
+    ctx.beginPath();
+    ctx.rect(RW - 34, FLOOR_TOP - 30, 26, 30);
     ctx.fillStyle = '#5a3a22';
-    ctx.fillRect(RW - 34, FLOOR_TOP - 30, 26, 30);
+    ctx.fill();
     outline(ctx, 1);
   }
   // 錬成陣（レベル3）
@@ -2012,7 +2129,6 @@ function artAlchemy(ctx: CanvasRenderingContext2D, lv: number): void {
     starPath(ctx, 34, 76, 9);
     ctx.stroke();
   }
-  vignette(ctx, 0.4);
 }
 
 function liveLibrary(ctx: CanvasRenderingContext2D, lc: LiveCtx): void {
@@ -2124,17 +2240,18 @@ const ART: Record<FacilityKey, (ctx: CanvasRenderingContext2D, lv: number) => vo
 };
 
 /** 部屋の静的な内装を描く（左上が原点） */
-export function paintRoomArt(ctx: CanvasRenderingContext2D, key: RoomArtKey, level: number): void {
+export function paintRoomArt(ctx: CanvasRenderingContext2D, key: RoomArtKey, level: number, variant = 0): void {
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, RW, RH);
   ctx.clip();
-  if (key === 'empty') artEmpty(ctx);
-  else if (key === 'rubble') artRubble(ctx, false);
-  else if (key === 'locked') artRubble(ctx, true);
+  if (key === 'empty') artEmpty(ctx, variant);
+  else if (key === 'rubble') artRubble(ctx, false, variant);
+  else if (key === 'locked') artRubble(ctx, true, variant);
   else {
     ART[key](ctx, level);
-    vignette(ctx, 0.28);
+    const vig = key === 'haunted' ? 0.44 : key === 'graveyard' ? 0.4 : 0.28;
+    vignette(ctx, vig);
   }
   ctx.restore();
 }
@@ -2154,8 +2271,9 @@ export class RoomArtCache {
     this.map.clear();
   }
 
-  get(key: RoomArtKey, level: number): HTMLCanvasElement {
-    const k = `${key}:${level}`;
+  get(key: RoomArtKey, level: number, variant = 0): HTMLCanvasElement {
+    const v = key === 'empty' || key === 'rubble' || key === 'locked' ? ((variant % 3) + 3) % 3 : 0;
+    const k = `${key}:${level}:${v}`;
     let c = this.map.get(k);
     if (!c) {
       c = document.createElement('canvas');
@@ -2163,7 +2281,7 @@ export class RoomArtCache {
       c.height = Math.ceil(RH * this.scale);
       const ctx = c.getContext('2d')!;
       ctx.scale(this.scale, this.scale);
-      paintRoomArt(ctx, key, level);
+      paintRoomArt(ctx, key, level, v);
       this.map.set(k, c);
     }
     return c;
@@ -2349,6 +2467,9 @@ export function drawRoomFront(ctx: CanvasRenderingContext2D, r: Room, x0: number
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    // 手前の浴槽縁（岩の隙間からキャラがはみ出ないように底をふさぐ）
+    ctx.fillStyle = '#5a5a64';
+    ctx.fillRect(px0 - 6, y0 + RH - 6, px1 - px0 + 12, 6);
     // 手前の岩
     for (let x = px0 - 6; x < px1 + 4; x += 15) {
       ell(ctx, x + 6, y0 + RH - 4, 8, 5);
@@ -2789,27 +2910,36 @@ export function drawSynergyHeart(ctx: CanvasRenderingContext2D, x: number, y: nu
   ctx.translate(x, y);
   ctx.scale(s, s);
   if (bad) {
-    ctx.strokeStyle = '#7a6a9a';
+    // 石柱の背景に埋もれないよう、暗い丸バッジ＋鮮やかな赤オレンジの×で表示
+    circ(ctx, 0, 0, 6.2);
+    ctx.fillStyle = '#3b1c34';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.strokeStyle = '#ff6a5a';
     ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-4, -4);
-    ctx.lineTo(4, 4);
-    ctx.moveTo(4, -4);
-    ctx.lineTo(-4, 4);
+    ctx.moveTo(-3.1, -3.1);
+    ctx.lineTo(3.1, 3.1);
+    ctx.moveTo(3.1, -3.1);
+    ctx.lineTo(-3.1, 3.1);
     ctx.stroke();
   } else {
-    heartPath(ctx, 0, 0, 5);
+    heartPath(ctx, 0, 0, 5.4);
     ctx.fillStyle = '#ff7aa8';
     ctx.fill();
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.1;
     ctx.stroke();
   }
   ctx.restore();
 }
 
 export function roomLightSpots(r: Room): { dx: number; dy: number; rad: number; color: string }[] {
-  if (r.kind !== 'facility' || r.build > 0) return [{ dx: RW / 2, dy: 30, rad: 60, color: '#ffcf8a' }];
+  if (r.build > 0) return [{ dx: RW / 2, dy: 46, rad: 48, color: '#ffcf8a' }];
+  if (r.kind !== 'facility') return [];
   switch (r.facility) {
     case 'kitchen':
       return [
@@ -2821,6 +2951,13 @@ export function roomLightSpots(r: Room): { dx: number; dy: number; rad: number; 
         { dx: 36, dy: 62, rad: 50, color: '#ff8a6a' },
         { dx: RW - 36, dy: 62, rad: 50, color: '#ff8a6a' },
       ];
+    case 'training':
+      return [
+        { dx: 48, dy: 18, rad: 54, color: '#ffcf8a' },
+        { dx: 102, dy: 18, rad: 54, color: '#ffcf8a' },
+      ];
+    case 'trapshop':
+      return [{ dx: 88, dy: 20, rad: 68, color: '#ffcf8a' }];
     case 'lab':
       return [{ dx: RW - 14, dy: FLOOR_TOP - 38, rad: 70, color: '#c8a0ff' }];
     case 'farm':

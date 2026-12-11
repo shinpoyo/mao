@@ -23,7 +23,8 @@ export type Anim =
   | 'panic'
   | 'down'
   | 'cast'
-  | 'statue';
+  | 'statue'
+  | 'crumble';
 
 export type Tool = 'hoe' | 'ladle' | 'brush' | 'book' | 'hammer' | 'pick' | 'fist' | 'coin' | 'keys' | 'spear' | 'flask' | 'none';
 
@@ -130,13 +131,14 @@ export function eyes(p: Painter, x1: number, x2: number, y: number, r = 2.4, col
       ctx.lineTo(x2 + r, y + r);
       ctx.stroke();
       return;
-    case 'dizzy':
+    case 'dizzy': {
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = Math.max(0.7, Math.min(1.2, r * 0.44));
+      const turns = r < 2 ? Math.PI * 3.2 : Math.PI * 3.8;
       for (const x of [x1, x2]) {
         ctx.beginPath();
-        for (let a = 0; a < Math.PI * 4; a += 0.4) {
-          const rr = (a / (Math.PI * 4)) * r * 1.2;
+        for (let a = 0; a <= turns; a += 0.35) {
+          const rr = (a / turns) * r * 1.25;
           const px = x + Math.cos(a + p.t * 8) * rr;
           const py = y + Math.sin(a + p.t * 8) * rr;
           if (a === 0) ctx.moveTo(px, py);
@@ -145,6 +147,7 @@ export function eyes(p: Painter, x1: number, x2: number, y: number, r = 2.4, col
         ctx.stroke();
       }
       return;
+    }
     case 'shock':
       for (const x of [x1, x2]) {
         ell(ctx, x, y, r * 1.15, r * 1.35);

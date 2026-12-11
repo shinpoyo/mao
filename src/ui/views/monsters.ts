@@ -42,8 +42,8 @@ export class MonstersView extends View {
     const stats = h(
       'div',
       { class: 'statgrid' },
-      stat('平均満足度', `${Math.round(avg)}`, satFace(avg)),
-      stat('ベッド', `${bedNeed(st)}/${bedsTotal(st)}`, bedNeed(st) > bedsTotal(st) ? '足りない！' : ''),
+      stat('平均満足度', `${Math.round(avg)}`, satFace(avg), avg >= 75 ? 'good-t' : avg < 45 ? 'bad-t' : 'muted'),
+      stat('ベッド', `${bedNeed(st)}/${bedsTotal(st)}`, bedNeed(st) > bedsTotal(st) ? '足りない！' : '', 'bad-t'),
       stat('1日の給料', `${fmt(wage)}G`),
       stat('1日の食事', `${Math.round(food)}`),
     );
@@ -81,8 +81,8 @@ export class MonstersView extends View {
   }
 }
 
-function stat(k: string, v: string, note = ''): HTMLElement {
-  return h('div', { class: 'stat' }, h('span', { class: 'k', text: k }), h('span', { class: 'v', text: v }), note ? h('span', { class: 'tiny bad-t', text: note }) : null);
+function stat(k: string, v: string, note = '', cls = 'muted'): HTMLElement {
+  return h('div', { class: 'stat' }, h('span', { class: 'k', text: k }), h('span', { class: 'v', text: v }), note ? h('span', { class: `tiny ${cls}`, style: 'font-weight:800', text: note }) : null);
 }
 
 export class MonsterView extends View {
@@ -137,7 +137,7 @@ export class MonsterView extends View {
       h(
         'div',
         { class: 'card row top' },
-        h('div', { class: 'portrait lg' }, face),
+        h('div', { class: `portrait lg${m.rare ? ' rare' : ''}` }, face),
         h(
           'div',
           { class: 'grow col', style: 'gap:6px' },

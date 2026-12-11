@@ -61,7 +61,7 @@ export class HireView extends View {
           h(
             'div',
             { class: 'row top' },
-            portrait(monsterPortrait(m.species, m.variant, m.rare, 'happy', false, 88), 'lg'),
+            portrait(monsterPortrait(m.species, m.variant, m.rare, 'happy', false, 88), m.rare ? 'lg rare' : 'lg'),
             h(
               'div',
               { class: 'grow col', style: 'gap:4px' },
@@ -93,16 +93,16 @@ export class HireView extends View {
 
     // 評判と応募してくる種族
     const rep = h('div', { class: 'card dim col', style: 'gap:6px' }, h('div', { class: 'h4', text: '評判が上がると、珍しい魔物が応募してきます' }));
-    const row = h('div', { class: 'row wrap', style: 'gap:8px' });
+    const row = h('div', { class: 'row wrap top', style: 'gap:8px' });
     for (const k of SPECIES_ORDER) {
       const d = SPECIES[k];
       const ok = st.reputation >= d.repReq;
       row.append(
         h(
           'div',
-          { class: 'col', style: `align-items:center;gap:0;width:62px;opacity:${ok ? 1 : 0.45}` },
+          { class: 'col', style: `align-items:center;gap:2px;width:62px;text-align:center;opacity:${ok ? 1 : 0.45}` },
           portrait(monsterPortrait(k, 1, false, ok ? 'happy' : 'normal', false, 48), 'sm'),
-          h('span', { class: 'tiny', style: 'font-weight:800', text: d.name }),
+          h('span', { class: 'tiny', style: 'font-weight:800;line-height:1.25', text: d.name }),
           h('span', { class: 'tiny muted', text: ok ? '応募あり' : `評判${d.repReq}` }),
         ),
       );

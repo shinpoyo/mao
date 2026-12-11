@@ -4,6 +4,7 @@ import { avgSatisfaction, type EndingInfo } from '../sim/ending';
 import { DIFFICULTY_MUL } from '../sim/data/heroes';
 import { hasSave, loadGame } from '../sim/save';
 import type { Difficulty } from '../sim/types';
+import { KEY_VISUAL_URL } from './art';
 import { btn, fmt, h, ic } from './dom';
 import { npcPortrait } from './portraits';
 import type { UI } from './ui';
@@ -70,12 +71,15 @@ export class Screens {
         btn([ic('gear', 'sm'), '音の設定'], () => this.ui.dialogs.menu(), 'grow dark'),
       ),
     );
-    const best = g.meta.bestRank ? h('div', { class: 'title-foot', text: `これまでの最高ランク：${g.meta.bestRank}（${g.meta.bestScore}点）・クリア${g.meta.clears ?? 0}回` }) : null;
+    const best = g.meta.bestRank
+      ? h('div', { class: 'title-record' }, ic('crown', 'sm'), h('span', { text: `最高ランク ${g.meta.bestRank}（${g.meta.bestScore}点）・クリア${g.meta.clears ?? 0}回` }))
+      : null;
     const el = h(
       'div',
       { class: 'screen title-screen' },
+      h('img', { class: 'title-kv', src: KEY_VISUAL_URL, alt: '' }),
       h('div', { class: 'logo', html: titleLogoHTML() }),
-      h('div', { class: 'col', style: 'align-items:center;gap:10px;width:100%' }, menu, best, h('div', { class: 'title-foot', text: 'ドラッグで移動・ピンチ／ホイールで拡大　音が出ます' })),
+      h('div', { class: 'title-bottom' }, menu, best, h('div', { class: 'title-foot', text: 'ドラッグで移動・ピンチ／ホイールで拡大　音が出ます' })),
     );
     this.show(el);
   }

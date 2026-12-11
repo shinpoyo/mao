@@ -7,6 +7,7 @@ import {
   ROOM_FLOORS,
   ROOM_H,
   ROOM_W,
+  SLAB,
   THRONE_FLOOR,
   THRONE_X,
   TOWER_W,
@@ -20,7 +21,20 @@ import { TROUBLE_INFO } from '../sim/troubles';
 import type { GameState, Guest, Hero, Monster, Room, Trouble } from '../sim/types';
 import { floorCost } from '../sim/commands';
 import { Camera } from './camera';
-import { BACK_BOX, FRAME_BOX, drawBraziers, drawFlags, drawTowerLamps, drawWarpCircles, paintBack, paintFrame, throneLights, towerLamps } from './castle';
+import {
+  BACK_BOX,
+  CASTLE_TOP,
+  FRAME_BOX,
+  drawBraziers,
+  drawFlags,
+  drawGateFront,
+  drawTowerLamps,
+  drawWarpCircles,
+  paintBack,
+  paintFrame,
+  throneLights,
+  towerLamps,
+} from './castle';
 import { INK, circ, ell, rgba, rr } from './colors';
 import type { Anim, Mood, Pose, Tool } from './chars/common';
 import { drawEmote, icon } from './chars/emotes';
@@ -108,6 +122,10 @@ export class Renderer {
   private scaleTimer = 0;
   private light: HTMLCanvasElement;
   private lctx: CanvasRenderingContext2D;
+  private glow: HTMLCanvasElement;
+  private gctx: CanvasRenderingContext2D;
+  private maskSprite: HTMLCanvasElement;
+  private glowSprites = new Map<string, HTMLCanvasElement>();
   private warpActive = new Map<string, number>();
   private troubleHits: { id: number; x: number; y: number; r: number }[] = [];
   private heroHits: { id: number; x: number; y: number; r: number }[] = [];
@@ -119,6 +137,9 @@ export class Renderer {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
     this.light = document.createElement('canvas');
     this.lctx = this.light.getContext('2d')!;
+    this.glow = document.createElement('canvas');
+    this.gctx = this.glow.getContext('2d')!;
+    this.maskSprite = makeMaskSprite();
   }
 
   resize(w: number, h: number, dpr: number): void {
@@ -131,6 +152,8 @@ export class Renderer {
     this.canvas.style.height = `${h}px`;
     this.light.width = Math.max(1, Math.round(w / 2));
     this.light.height = Math.max(1, Math.round(h / 2));
+    this.glow.width = this.light.width;
+    this.glow.height = this.light.height;
     this.cam.resize(w, h);
   }
 
@@ -287,6 +310,7 @@ export class Renderer {
       this.drawCharacters(st);
       for (const r of st.rooms) if (r.floor < st.floorsOpen) drawRoomFront(ctx, r, roomX0(r.col), floorY(r.floor) - ROOM_H, t);
     }
+    drawGateFront(ctx);
     this.fx.drawWorld(ctx, t);
 
     // ライティング
@@ -338,7 +362,7 @@ export class Renderer {
   }
 
   private updateCacheScale(dt: number): void {
-    const want = Math.min(3, Math.max(1, Math.ceil(this.dpr * this.cam.zoom * 1.15 * 2) / 2));
+    const want = Math.min(2, Math.max(1, Math.ceil(this.dpr * this.cam.zoom * 1.15 * 2) / 2));
     if (want !== this.wantScale) {
       this.wantScale = want;
       this.scaleTimer = 0.35;
@@ -375,18 +399,19 @@ export class Renderer {
       const x0 = roomX0(r.col);
       const y0 = floorY(r.floor) - ROOM_H;
       if (x0 > vis.x1 || x0 + RW < vis.x0 || y0 > vis.y1 || y0 + RH < vis.y0) continue;
+      const variant = r.id * 7 + r.floor * 3 + r.col;
       const locked = r.floor >= st.floorsOpen;
       if (locked) {
-        ctx.drawImage(this.arts.get('locked', 1), x0, y0, RW, RH);
+        ctx.drawImage(this.arts.get('locked', 1, variant), x0, y0, RW, RH);
         continue;
       }
       if (r.kind === 'facility' && r.facility) {
-        if (r.build > 0 && r.buildKind === 'new') ctx.drawImage(this.arts.get('empty', 1), x0, y0, RW, RH);
+        if (r.build > 0 && r.buildKind === 'new') ctx.drawImage(this.arts.get('empty', 1, variant), x0, y0, RW, RH);
         else ctx.drawImage(this.arts.get(r.facility, r.level), x0, y0, RW, RH);
       } else if (r.kind === 'rubble') {
-        ctx.drawImage(this.arts.get('rubble', 1), x0, y0, RW, RH);
+        ctx.drawImage(this.arts.get('rubble', 1, variant), x0, y0, RW, RH);
       } else {
-        ctx.drawImage(this.arts.get('empty', 1), x0, y0, RW, RH);
+        ctx.drawImage(this.arts.get('empty', 1, variant), x0, y0, RW, RH);
       }
       if (r.kind === 'facility' && r.build <= 0) {
         const prisoners = st.prisoners.filter((p) => p.room === r.id).map((p) => ({ x: p.x, cls: p.cls }));
@@ -627,7 +652,7 @@ export class Renderer {
           mood = 'angry';
           break;
         case 'crumble':
-          anim = 'ko';
+          anim = 'crumble';
           mood = 'dizzy';
           break;
         case 'charm':
@@ -651,6 +676,7 @@ export class Renderer {
     const ctx = this.ctx;
     const pose = this.monsterPose(st, m, tr);
     const scale = 1 + Math.min(0.18, (m.level - 1) * 0.02);
+    const bathing = m.act === 'bathe';
     let sx = 1;
     let sy = 1;
     let alpha = 1;
@@ -664,12 +690,20 @@ export class Renderer {
     // ゴーストが消えている最中はほぼ透明
     if (tr?.kind === 'vanish') alpha *= 0.18 + 0.1 * Math.sin(this.t * 5);
     else if (m.species === 'ghost') alpha *= 0.85;
-    // 影
-    const sw = 14 * SPECIES_SCALE[m.species] * scale;
-    ctx.fillStyle = 'rgba(20,10,30,0.22)';
-    ell(ctx, m.x, fy + 1, sw * sx, sw * 0.26);
-    ctx.fill();
+    // 影（入浴中は浴槽の縁に隠れるので描かない）
+    if (!bathing) {
+      const sw = 14 * SPECIES_SCALE[m.species] * scale;
+      ctx.fillStyle = 'rgba(20,10,30,0.22)';
+      ell(ctx, m.x, fy + 1, sw * sx, sw * 0.26);
+      ctx.fill();
+    }
     ctx.save();
+    if (bathing) {
+      const top = floorY(m.floor) - ROOM_H;
+      ctx.beginPath();
+      ctx.rect(m.x - 64, top, 128, ROOM_H - 3);
+      ctx.clip();
+    }
     ctx.globalAlpha = alpha;
     if (sx !== 1 || sy !== 1) {
       ctx.translate(m.x, fy);
@@ -718,6 +752,7 @@ export class Renderer {
     const ctx = this.ctx;
     let anim: Anim = 'walk';
     let mood: Mood = 'normal';
+    const bathing = g.act === 'visit' && room?.facility === 'onsen';
     if (g.act === 'visit') {
       const fac = room?.facility;
       anim = fac === 'onsen' ? 'bathe' : fac === 'kitchen' ? 'eat' : 'idle';
@@ -733,7 +768,7 @@ export class Renderer {
     } else if (g.act === 'leave') {
       mood = g.happy >= 1 ? 'happy' : 'sad';
     }
-    if (g.act !== 'visit' || room?.facility !== 'onsen') {
+    if (!bathing) {
       ctx.fillStyle = 'rgba(20,10,30,0.18)';
       ell(ctx, g.x, fy + 1, 12, 3);
       ctx.fill();
@@ -741,6 +776,12 @@ export class Renderer {
     let alpha = 1;
     if (g.warpT > 0) alpha = 0.3 + (Math.abs(g.warpT - 0.275) / 0.275) * 0.7;
     ctx.save();
+    if (bathing) {
+      const top = floorY(g.floor) - ROOM_H;
+      ctx.beginPath();
+      ctx.rect(g.x - 45, top, 90, ROOM_H - 3);
+      ctx.clip();
+    }
     ctx.globalAlpha = alpha;
     const shakeX = g.act === 'eaten' ? Math.sin(this.t * 40) * 1.5 : 0;
     drawGuest(ctx, g.x + shakeX, fy, 1, g.kind, g.variant, { anim, t: this.t + g.id * 0.37, facing: g.facing, mood, seed: g.variant });
@@ -754,6 +795,7 @@ export class Renderer {
     let mood: Mood = 'determined';
     let swing: number | undefined;
     let alpha = 1;
+    const bathing = h.state === 'bath';
     switch (h.state) {
       case 'walk':
         anim = h.sleepT > 0 ? 'rest' : 'walk';
@@ -794,10 +836,18 @@ export class Renderer {
         break;
     }
     if (h.hitT > 0 && anim !== 'down') mood = 'hurt';
-    ctx.fillStyle = 'rgba(20,10,30,0.22)';
-    ell(ctx, x, fy + 1, 12 * HERO_SCALE[h.cls], 3);
-    ctx.fill();
+    if (!bathing) {
+      ctx.fillStyle = 'rgba(20,10,30,0.22)';
+      ell(ctx, x, fy + 1, 12 * HERO_SCALE[h.cls], 3);
+      ctx.fill();
+    }
     ctx.save();
+    if (bathing) {
+      const clipBot = fy - h.lane * 0.35;
+      ctx.beginPath();
+      ctx.rect(x - 45, clipBot - ROOM_H, 90, ROOM_H);
+      ctx.clip();
+    }
     ctx.globalAlpha = alpha;
     drawHero(ctx, x, fy, 1, { cls: h.cls, variant: h.variant, boss: h.boss }, { anim, t: this.t + h.id * 0.41, facing: h.facing, mood, swing, hit: h.hitT > 0 ? h.hitT / 0.22 : 0, seed: h.variant });
     ctx.restore();
@@ -933,12 +983,13 @@ export class Renderer {
       if (r.floor >= st.floorsOpen) continue;
       const cx = roomX0(r.col) + RW / 2;
       const top = floorY(r.floor) - ROOM_H;
-      const s = this.cam.worldToScreen(cx, top + 9);
+      // 部屋上部の石スラブ中央に配置し、部屋内の象徴的な壁面アート（掛け軸・窓・富士山等）を隠さない
+      const s = this.cam.worldToScreen(cx, top - SLAB / 2);
       if (s.x < -60 || s.x > this.w + 60 || s.y < -30 || s.y > this.h + 30) continue;
       let text = '';
       let sub = '';
       let col = '#fff8e8';
-      let bg = 'rgba(30,18,40,0.72)';
+      let bg = 'rgba(26,15,36,0.82)';
       if (r.kind === 'facility' && r.facility) {
         text = FACILITIES[r.facility].name;
         if (r.build > 0) {
@@ -947,22 +998,25 @@ export class Renderer {
       } else if (r.kind === 'rubble') {
         text = '瓦礫';
         col = '#d8cfe0';
-        bg = 'rgba(30,18,40,0.55)';
+        bg = 'rgba(28,18,38,0.68)';
         if (r.build > 0) sub = '撤去中';
       } else {
         text = '空き部屋';
         col = '#cfe8c8';
-        bg = 'rgba(30,40,30,0.55)';
+        bg = 'rgba(26,38,28,0.68)';
       }
       ctx.font = `800 ${fs}px ${UI_FONT}`;
       const tw = ctx.measureText(text).width;
       const stars = r.kind === 'facility' && r.build <= 0 ? r.level : 0;
       const starW = stars > 0 ? stars * fs * 0.62 + 4 : 0;
       const w = tw + starW + 14;
-      const h = fs + 7;
+      const h = fs + 5;
       rr(ctx, s.x - w / 2, s.y - h / 2, w, h, h / 2);
       ctx.fillStyle = bg;
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255,245,220,0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
       ctx.fillStyle = col;
       ctx.fillText(text, s.x - starW / 2, s.y + 0.5);
       for (let i = 0; i < stars; i++) {
@@ -974,15 +1028,15 @@ export class Renderer {
         const slots = FACILITIES[r.facility].slots[r.level - 1] ?? 0;
         if (slots > 0) {
           const ws = st.monsters.filter((m) => m.job.kind === 'work' && m.job.room === r.id).length;
-          const pip = Math.max(3, fs * 0.3);
+          const pip = Math.max(3, fs * 0.28);
           const pw = slots * (pip * 2 + 3);
           for (let i = 0; i < slots; i++) {
             const px = s.x - pw / 2 + pip + i * (pip * 2 + 3);
-            const py = s.y + h / 2 + pip + 3;
+            const py = s.y + h / 2 + pip + 2;
             circ(ctx, px, py, pip);
-            ctx.fillStyle = i < ws ? '#7ae07a' : 'rgba(30,18,40,0.6)';
+            ctx.fillStyle = i < ws ? '#7ae07a' : 'rgba(30,18,40,0.65)';
             ctx.fill();
-            ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+            ctx.strokeStyle = 'rgba(255,255,255,0.75)';
             ctx.lineWidth = 1;
             ctx.stroke();
           }
@@ -990,11 +1044,14 @@ export class Renderer {
       }
       if (sub) {
         ctx.font = `700 ${fs * 0.85}px ${UI_FONT}`;
+        ctx.strokeStyle = 'rgba(20,10,30,0.85)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(sub, s.x, s.y + h + 1);
         ctx.fillStyle = '#ffe58a';
-        ctx.fillText(sub, s.x, s.y + h);
+        ctx.fillText(sub, s.x, s.y + h + 1);
       }
     }
-    // 封鎖された階
+    // 封鎖された階（城内の木・鉄製立て看板風）
     if (st.floorsOpen < ROOM_FLOORS) {
       for (let f = st.floorsOpen; f < ROOM_FLOORS; f++) {
         const s = this.cam.worldToScreen(CASTLE_W / 2, floorY(f) - ROOM_H / 2);
@@ -1005,20 +1062,46 @@ export class Renderer {
         const t2 = next && cost ? `${cost[0]}G・資材${cost[1]}` : '下の階を先に修復';
         const big = Math.max(12, Math.min(18, 15 * Math.sqrt(z * 1.4)));
         ctx.font = `900 ${big}px ${UI_FONT}`;
-        const w = Math.max(ctx.measureText(t1).width, 120) + 40;
-        const h = big * 2.7;
-        rr(ctx, s.x - w / 2, s.y - h / 2, w, h, 10);
-        ctx.fillStyle = next ? 'rgba(40,20,40,0.85)' : 'rgba(30,20,30,0.6)';
+        const w = Math.max(ctx.measureText(t1).width, 130) + 46;
+        const h = big * 2.75;
+        const x0 = s.x - w / 2;
+        const y0 = s.y - h / 2;
+        // 落ち影
+        rr(ctx, x0, y0 + 3, w, h, 11);
+        ctx.fillStyle = 'rgba(12,6,20,0.6)';
         ctx.fill();
-        ctx.strokeStyle = next ? '#ffd447' : 'rgba(255,255,255,0.3)';
-        ctx.lineWidth = 2;
+        // 本体
+        rr(ctx, x0, y0, w, h, 11);
+        const bg = ctx.createLinearGradient(0, y0, 0, y0 + h);
+        if (next) {
+          bg.addColorStop(0, 'rgba(54,32,58,0.94)');
+          bg.addColorStop(1, 'rgba(32,18,38,0.95)');
+        } else {
+          bg.addColorStop(0, 'rgba(38,26,42,0.72)');
+          bg.addColorStop(1, 'rgba(24,16,30,0.74)');
+        }
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = next ? '#f5c342' : 'rgba(220,210,235,0.26)';
+        ctx.lineWidth = next ? 2.2 : 1.5;
         ctx.stroke();
-        drawLock(ctx, s.x - w / 2 + 18, s.y - big * 0.4, big * 0.55, next ? '#ffd447' : '#9a90a8');
-        ctx.fillStyle = next ? '#fff4d8' : '#b8b0c0';
-        ctx.fillText(t1, s.x + 8, s.y - big * 0.45);
-        ctx.font = `700 ${big * 0.8}px ${UI_FONT}`;
+        // 四隅の小さな鋲
+        ctx.fillStyle = next ? 'rgba(255,216,106,0.7)' : 'rgba(200,190,215,0.28)';
+        for (const [rx, ry] of [
+          [x0 + 7, y0 + 7],
+          [x0 + w - 7, y0 + 7],
+          [x0 + 7, y0 + h - 7],
+          [x0 + w - 7, y0 + h - 7],
+        ]) {
+          circ(ctx, rx, ry, 1.8);
+          ctx.fill();
+        }
+        drawLock(ctx, x0 + 22, s.y - big * 0.4, big * 0.55, next ? '#ffd447' : '#9a90a8');
+        ctx.fillStyle = next ? '#fff5dc' : '#b8b0c0';
+        ctx.fillText(t1, s.x + 8, s.y - big * 0.44);
+        ctx.font = `800 ${big * 0.8}px ${UI_FONT}`;
         ctx.fillStyle = next ? '#ffd447' : '#9a90a8';
-        ctx.fillText(t2, s.x + 8, s.y + big * 0.65);
+        ctx.fillText(t2, s.x + 8, s.y + big * 0.66);
       }
     }
   }
@@ -1027,6 +1110,7 @@ export class Renderer {
     const ctx = this.ctx;
     this.heroHits = [];
     if (st.phase === 'raid' || st.heroes.length > 0) {
+      const liveHeroes: { h: Hero; sx: number; sy: number; bw: number }[] = [];
       for (const h of st.heroes) {
         if (h.state === 'gone') continue;
         const p = heroScreenPos(st, h);
@@ -1036,16 +1120,30 @@ export class Renderer {
         this.heroHits.push({ id: h.id, x: sBody.x, y: sBody.y, r: Math.max(22, 26 * this.cam.zoom) });
         if (h.state === 'down') continue;
         const bw = Math.max(30, 36 * Math.sqrt(this.cam.zoom * 1.5)) * (h.boss ? 1.4 : 1);
-        bar(ctx, s.x - bw / 2, s.y - 8, bw, 5, h.hp / h.hpMax, h.boss ? '#ff4a5a' : '#ff8a5a');
+        liveHeroes.push({ h, sx: s.x, sy: s.y, bw });
+      }
+      // 取り巻きを先に配置し、ボスを上に重ねて重なりを回避
+      liveHeroes.sort((a, b) => Number(a.h.boss) - Number(b.h.boss));
+      const placed: { x0: number; x1: number; y: number }[] = [];
+      for (const item of liveHeroes) {
+        const { h, sx, sy, bw } = item;
+        let by = sy - (h.boss ? 16 : 8);
+        const x0 = sx - bw / 2 - 2;
+        const x1 = sx + bw / 2 + 2;
+        while (placed.some((p) => p.x0 < x1 && p.x1 > x0 && Math.abs(p.y - by) < 7.5)) {
+          by -= 7.5;
+        }
+        placed.push({ x0, x1, y: by });
+        bar(ctx, sx - bw / 2, by, bw, 5, h.hp / h.hpMax, h.boss ? '#ff4a5a' : '#ff8a5a');
         if (h.boss) {
           ctx.font = `900 ${Math.max(11, 12 * Math.sqrt(this.cam.zoom * 1.5))}px ${UI_FONT}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
           ctx.lineWidth = 3.5;
           ctx.strokeStyle = 'rgba(20,10,30,0.9)';
-          ctx.strokeText(h.name, s.x, s.y - 11);
+          ctx.strokeText(h.name, sx, by - 3);
           ctx.fillStyle = '#ffd447';
-          ctx.fillText(h.name, s.x, s.y - 11);
+          ctx.fillText(h.name, sx, by - 3);
         }
       }
       for (const m of st.monsters) {
@@ -1062,12 +1160,34 @@ export class Renderer {
     const ctx = this.ctx;
     this.troubleHits = [];
     const R = Math.max(17, Math.min(27, 30 * Math.sqrt(this.cam.zoom)));
+    const margin = R + 6;
+    const minX = margin;
+    const maxX = Math.max(minX, this.w - margin);
+    const minY = margin + this.cam.insets.top;
+    const maxY = Math.max(minY, this.h - margin - this.cam.insets.bottom - 14);
+
+    type Bubble = {
+      tr: Trouble;
+      tx: number;
+      ty: number;
+      idealY: number;
+      cx: number;
+      cy: number;
+      off: boolean;
+      frac: number;
+      urgent: boolean;
+      r: number;
+    };
+    const bubbles: Bubble[] = [];
+
     for (const tr of st.troubles) {
       const m = st.monsters.find((x) => x.id === tr.monster);
       if (!m) continue;
       let wx = m.x;
       let wy = floorY(m.floor) - 4 - SPECIES_TOP[m.species] * SPECIES_SCALE[m.species] - 14;
-      if (tr.kind === 'sneeze') {
+      if (tr.kind === 'crumble') {
+        wy = floorY(m.floor) - 24;
+      } else if (tr.kind === 'sneeze') {
         const r = st.rooms[tr.target];
         if (r) {
           wx = roomX0(r.col) + RW / 2;
@@ -1078,21 +1198,74 @@ export class Renderer {
         if (o && o.floor === m.floor) wx = (m.x + o.x) / 2;
         wy = floorY(m.floor) - 70;
       }
-      let s = this.cam.worldToScreen(wx, wy);
-      s = { x: s.x, y: s.y - R * 0.6 };
-      const margin = R + 6;
-      const off = s.x < margin || s.x > this.w - margin || s.y < margin + this.cam.insets.top || s.y > this.h - margin - this.cam.insets.bottom;
-      const cx = Math.max(margin, Math.min(this.w - margin, s.x));
-      const cy = Math.max(margin + this.cam.insets.top, Math.min(this.h - margin - this.cam.insets.bottom, s.y));
+      const target = this.cam.worldToScreen(wx, wy);
+      const idealY = target.y - R * 1.25;
+      const off = target.x < minX || target.x > maxX || idealY < minY || idealY > maxY;
+      const cx = Math.max(minX, Math.min(maxX, target.x));
+      const cy = Math.max(minY, Math.min(maxY, idealY));
       const frac = Math.max(0, tr.t / tr.dur);
       const urgent = frac < 0.35;
       const pulse = 1 + Math.sin(this.t * (urgent ? 14 : 7)) * (urgent ? 0.1 : 0.06);
-      const r = R * pulse;
+      bubbles.push({ tr, tx: target.x, ty: target.y, idealY, cx, cy, off, frac, urgent, r: R * pulse });
+    }
+
+    // 同一部屋・近接キャラのトラブル吹き出し同士が重ならないよう押し分ける
+    if (bubbles.length > 1) {
+      const minDist = R * 2.35;
+      for (let pass = 0; pass < 4; pass++) {
+        for (let i = 0; i < bubbles.length; i++) {
+          for (let j = i + 1; j < bubbles.length; j++) {
+            const a = bubbles[i];
+            const b = bubbles[j];
+            const dx = b.cx - a.cx;
+            const dy = b.cy - a.cy;
+            const d = Math.hypot(dx, dy);
+            if (d >= minDist) continue;
+            const ux = d < 0.01 ? (i % 2 === 0 ? 1 : -1) : dx / d;
+            const uy = d < 0.01 ? 0 : dy / d;
+            const push = (minDist - d) * 0.52;
+            a.cx -= ux * push * 1.15;
+            b.cx += ux * push * 1.15;
+            a.cy -= uy * push * 0.7;
+            b.cy += uy * push * 0.7;
+          }
+        }
+        for (const b of bubbles) {
+          b.cx = Math.max(minX, Math.min(maxX, b.cx));
+          b.cy = Math.max(minY, Math.min(maxY, b.cy));
+        }
+      }
+    }
+
+    const kindIcon: Record<string, string> = {
+      theft: 'bag',
+      eat_guest: 'mouth',
+      eat_ally: 'mouth',
+      prank: 'brush',
+      sulk: 'cloud',
+      sneeze: 'fire',
+      arm: 'bone',
+      nibble: 'food',
+      fight: 'fist',
+      nap: '!',
+      stone: 'rock',
+      scream: 'scream',
+      scratch: 'claw',
+      vanish: 'boo',
+      bite: 'fang',
+      heads: 'heads',
+      rampage: 'horns',
+      crumble: 'bone',
+      charm: 'heart',
+    };
+
+    for (const b of bubbles) {
+      const { tr, tx, ty, idealY, cx, cy, off, frac, urgent, r } = b;
       this.troubleHits.push({ id: tr.id, x: cx, y: cy, r: r + 10 });
       ctx.save();
-      // 画面外なら方向を示す
       if (off) {
-        const ang = Math.atan2(s.y - cy, s.x - cx);
+        // 画面外なら方向を示す
+        const ang = Math.atan2(idealY - cy, tx - cx);
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(ang) * (r + 12), cy + Math.sin(ang) * (r + 12));
         ctx.lineTo(cx + Math.cos(ang + 0.5) * (r + 1), cy + Math.sin(ang + 0.5) * (r + 1));
@@ -1100,6 +1273,26 @@ export class Renderer {
         ctx.closePath();
         ctx.fillStyle = '#ff3a4a';
         ctx.fill();
+      } else {
+        // 対象キャラへ向けた小さな吹き出しの尾（分離時にも誰のトラブルか分かるように）
+        const dx = tx - cx;
+        const dy = ty - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > r * 0.7) {
+          const ang = Math.atan2(dy, dx);
+          const tip = Math.min(dist - 2, r + 15);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * tip, cy + Math.sin(ang) * tip);
+          ctx.lineTo(cx + Math.cos(ang + 0.28) * (r - 1), cy + Math.sin(ang + 0.28) * (r - 1));
+          ctx.lineTo(cx + Math.cos(ang - 0.28) * (r - 1), cy + Math.sin(ang - 0.28) * (r - 1));
+          ctx.closePath();
+          ctx.fillStyle = '#ffe8df';
+          ctx.fill();
+          ctx.strokeStyle = '#d0203a';
+          ctx.lineWidth = 2;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
       }
       // 外側のリング（残り時間）
       circ(ctx, cx, cy, r + 4);
@@ -1122,27 +1315,6 @@ export class Renderer {
       ctx.lineWidth = 2.5;
       ctx.stroke();
       ctx.translate(cx, cy);
-      const kindIcon: Record<string, string> = {
-        theft: 'bag',
-        eat_guest: 'mouth',
-        eat_ally: 'mouth',
-        prank: 'brush',
-        sulk: 'cloud',
-        sneeze: 'fire',
-        arm: 'bone',
-        nibble: 'food',
-        fight: 'fist',
-        nap: '!',
-        stone: 'rock',
-        scream: 'scream',
-        scratch: 'claw',
-        vanish: 'boo',
-        bite: 'fang',
-        heads: 'heads',
-        rampage: 'horns',
-        crumble: 'bone',
-        charm: 'heart',
-      };
       icon(ctx, kindIcon[tr.kind] ?? '!', r * 0.68, this.t);
       ctx.restore();
       // 「！」の小さなバッジ
@@ -1157,16 +1329,18 @@ export class Renderer {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('!', cx + r * 0.72, cy - r * 0.7);
-      // ラベル
+      // ラベル（リング下端に密着させ、下の魔物の顔に被らないようにする）
       const label = TROUBLE_INFO[tr.kind].title;
       const fs = Math.max(10, r * 0.46);
       ctx.font = `800 ${fs}px ${UI_FONT}`;
       const tw = ctx.measureText(label).width + 12;
-      rr(ctx, cx - tw / 2, cy + r + 6, tw, fs + 6, (fs + 6) / 2);
-      ctx.fillStyle = urgent ? 'rgba(200,20,50,0.92)' : 'rgba(30,18,40,0.85)';
+      const lh = fs + 5;
+      const ly = cy + r - 3;
+      rr(ctx, cx - tw / 2, ly, tw, lh, lh / 2);
+      ctx.fillStyle = urgent ? 'rgba(200,20,50,0.94)' : 'rgba(30,18,40,0.88)';
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(label, cx, cy + r + 9 + fs / 2);
+      ctx.fillText(label, cx, ly + lh / 2 + 0.5);
     }
   }
 
@@ -1206,49 +1380,98 @@ export class Renderer {
     return out;
   }
 
+  private glowSprite(color: string): HTMLCanvasElement {
+    let c = this.glowSprites.get(color);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const gctx = c.getContext('2d')!;
+      const g = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, rgba(color, 1));
+      g.addColorStop(1, rgba(color, 0));
+      gctx.fillStyle = g;
+      gctx.fillRect(0, 0, 64, 64);
+      this.glowSprites.set(color, c);
+    }
+    return c;
+  }
+
   private drawLighting(st: GameState | null, atmos: Atmos): void {
     const dark = Math.min(0.72, atmos.night * 0.66 + (atmos.raid ? 0.12 : 0));
     if (dark < 0.02) return;
     const lctx = this.lctx;
     const lw = this.light.width;
     const lh = this.light.height;
-    const k = lw / this.w;
+    const kx = lw / this.w;
+    const ky = lh / this.h;
+    const c = this.cam;
+    const z = c.zoom;
+    const baseRgb = atmos.raid ? '40,6,24' : '8,8,30';
+
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.globalCompositeOperation = 'source-over';
+    lctx.globalAlpha = 1;
     lctx.clearRect(0, 0, lw, lh);
-    lctx.fillStyle = atmos.raid ? `rgba(40,6,24,${dark})` : `rgba(8,8,30,${dark})`;
-    lctx.fillRect(0, 0, lw, lh);
+
+    // 空・月・星・襲撃の夕焼けを濁らせないよう、城シルエットと地面帯だけを暗マスクで覆う
+    lctx.setTransform(z * kx, 0, 0, z * ky, (c.cx() - c.x * z + c.shakeX) * kx, (c.cy() - c.y * z + c.shakeY) * ky);
+    const vis = c.visible();
+    const gx0 = vis.x0 - 200;
+    const gw = vis.x1 - vis.x0 + 400;
+    const gfade = lctx.createLinearGradient(0, -115, 0, 0);
+    gfade.addColorStop(0, `rgba(${baseRgb},0)`);
+    gfade.addColorStop(1, `rgba(${baseRgb},1)`);
+    lctx.fillStyle = gfade;
+    lctx.fillRect(gx0, -115, gw, 116);
+    lctx.fillStyle = `rgb(${baseRgb})`;
+    lctx.fillRect(gx0, 0, gw, Math.max(400, vis.y1 + 200));
+    fillCastleMask(lctx);
+
+    // 光源で暗幕を抜く（事前生成スプライトで勾配再生成を回避）
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.globalCompositeOperation = 'destination-out';
     const lights = this.collectLights(st, atmos.raid);
-    const z = this.cam.zoom;
     for (const l of lights) {
-      const s = this.cam.worldToScreen(l.x, l.y);
-      const r = l.r * z * k * (1 + Math.sin(this.t * 9 + l.x) * 0.02);
-      const x = s.x * k;
-      const y = s.y * k;
-      if (x < -r || x > lw + r || y < -r || y > lh + r) continue;
-      const g = lctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(0,0,0,${0.95 * l.a})`);
-      g.addColorStop(0.5, `rgba(0,0,0,${0.55 * l.a})`);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      lctx.fillStyle = g;
-      lctx.fillRect(x - r, y - r, r * 2, r * 2);
+      const s = c.worldToScreen(l.x, l.y);
+      const flick = 1 + Math.sin(this.t * 9 + l.x) * 0.02;
+      const rx = l.r * z * kx * flick;
+      const ry = l.r * z * ky * flick;
+      const x = s.x * kx;
+      const y = s.y * ky;
+      if (x < -rx || x > lw + rx || y < -ry || y > lh + ry) continue;
+      lctx.globalAlpha = l.a;
+      lctx.drawImage(this.maskSprite, x - rx, y - ry, rx * 2, ry * 2);
     }
+    lctx.globalAlpha = 1;
+
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = dark;
     ctx.drawImage(this.light, 0, 0, this.w, this.h);
-    // 暖色の光
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 1;
+
+    // 暖色の光（半解像度バッファへ集約して1回で加算合成）
+    const gctx = this.gctx;
+    gctx.setTransform(1, 0, 0, 1, 0, 0);
+    gctx.globalCompositeOperation = 'source-over';
+    gctx.globalAlpha = 1;
+    gctx.clearRect(0, 0, lw, lh);
+    gctx.globalCompositeOperation = 'lighter';
     for (const l of lights) {
-      const s = this.cam.worldToScreen(l.x, l.y);
-      const r = l.r * z * 0.8;
-      if (s.x < -r || s.x > this.w + r || s.y < -r || s.y > this.h + r) continue;
-      const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
-      g.addColorStop(0, rgba(l.color, 0.22 * dark * l.a));
-      g.addColorStop(1, rgba(l.color, 0));
-      ctx.fillStyle = g;
-      ctx.fillRect(s.x - r, s.y - r, r * 2, r * 2);
+      const s = c.worldToScreen(l.x, l.y);
+      const rx = l.r * z * 0.8 * kx;
+      const ry = l.r * z * 0.8 * ky;
+      const x = s.x * kx;
+      const y = s.y * ky;
+      if (x < -rx || x > lw + rx || y < -ry || y > lh + ry) continue;
+      gctx.globalAlpha = 0.22 * dark * l.a;
+      gctx.drawImage(this.glowSprite(l.color), x - rx, y - ry, rx * 2, ry * 2);
     }
+    gctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(this.glow, 0, 0, this.w, this.h);
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -1339,14 +1562,87 @@ function paintCache(box: { x0: number; y0: number; x1: number; y1: number }, s: 
   return c;
 }
 
+function makeMaskSprite(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(0,0,0,0.95)');
+  g.addColorStop(0.5, 'rgba(0,0,0,0.55)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return c;
+}
+
+/** 夜間マスク用の城シルエット（空・星・月を濁らせないため建物領域のみを塗る） */
+function fillCastleMask(ctx: CanvasRenderingContext2D): void {
+  const top = CASTLE_TOP - SLAB;
+  // 本丸・外壁・基礎上の胴体
+  ctx.fillRect(-16, top, CASTLE_W + 32, -top + 2);
+  // 左の城門縁石
+  ctx.fillRect(-24, -98, 12, 100);
+  // 右の控え壁
+  ctx.beginPath();
+  ctx.moveTo(CASTLE_W + 16, 2);
+  ctx.lineTo(CASTLE_W + 38, 2);
+  ctx.lineTo(CASTLE_W + 38, -60);
+  ctx.lineTo(CASTLE_W + 16, -150);
+  ctx.closePath();
+  ctx.fill();
+  // 外壁の垂れ幕
+  for (const f of [1, 3]) {
+    const y = floorY(f) - 108;
+    ctx.fillRect(-42, y, 26, 74);
+    ctx.fillRect(CASTLE_W + 16, y, 26, 74);
+  }
+  // 胸壁
+  ctx.fillRect(-16, top - 26, TOWER_W + 16, 26);
+  ctx.fillRect(CASTLE_W - TOWER_W, top - 26, TOWER_W + 16, 26);
+  ctx.fillRect(TOWER_W, top - 20, CASTLE_W - TOWER_W * 2, 20);
+  // 塔の屋根（左右）
+  const tBase = top - 18;
+  for (const cx of [TOWER_W / 2 - 8, CASTLE_W - TOWER_W / 2 + 8]) {
+    const w = 74;
+    const h = 128;
+    ctx.fillRect(cx - w - 8, tBase - 6, (w + 8) * 2, 8);
+    ctx.beginPath();
+    ctx.moveTo(cx - w, tBase);
+    ctx.quadraticCurveTo(cx - w * 0.4, tBase - h * 0.4, cx, tBase - h);
+    ctx.quadraticCurveTo(cx + w * 0.4, tBase - h * 0.4, cx + w, tBase);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // 中央の大屋根と尖塔
+  const mBase = top - 8;
+  const apex = mBase - 118;
+  ctx.beginPath();
+  ctx.moveTo(TOWER_W + 20, mBase);
+  ctx.lineTo(THRONE_X, apex);
+  ctx.lineTo(CASTLE_W - TOWER_W - 20, mBase);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(THRONE_X - 10, apex + 8);
+  ctx.lineTo(THRONE_X, apex - 56);
+  ctx.lineTo(THRONE_X + 10, apex + 8);
+  ctx.closePath();
+  ctx.fill();
+}
+
 function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, v: number, color: string): void {
   rr(ctx, x - 1.5, y - 1.5, w + 3, h + 3, (h + 3) / 2);
   ctx.fillStyle = 'rgba(20,10,30,0.85)';
   ctx.fill();
   const vv = Math.max(0, Math.min(1, v));
   if (vv > 0) {
-    rr(ctx, x, y, Math.max(h, w * vv), h, h / 2);
+    const fw = Math.max(h, w * vv);
+    rr(ctx, x, y, fw, h, h / 2);
     ctx.fillStyle = vv < 0.3 ? '#ff4a4a' : color;
+    ctx.fill();
+    rr(ctx, x + 0.8, y + 0.5, Math.max(0, fw - 1.6), Math.max(1, h * 0.4), h * 0.25);
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
     ctx.fill();
   }
 }

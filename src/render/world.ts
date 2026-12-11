@@ -71,16 +71,24 @@ export function drawSky(ctx: CanvasRenderingContext2D, w: number, h: number, at:
   g.addColorStop(1, at.sky[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  // 星
+  // 星（明るい星は繊細な十字のきらめき）
   const starA = Math.max(0, at.night - 0.25) / 0.75;
   if (starA > 0.01) {
     const ox = -cam.x * 0.02;
     for (const s of STARS) {
-      const tw = 0.55 + 0.45 * Math.sin(t * 2 + s.tw);
+      const tw = 0.52 + 0.48 * Math.sin(t * 2 + s.tw);
       ctx.globalAlpha = starA * tw;
-      ctx.fillStyle = '#fff8e0';
-      const sx = (((s.x * w * 1.2 + ox) % (w * 1.2)) + w * 1.2) % (w * 1.2) - w * 0.1;
-      ctx.fillRect(sx, s.y * h, s.r * 1.4, s.r * 1.4);
+      ctx.fillStyle = s.r > 1.3 ? '#fff6cc' : '#fff8e0';
+      const sx = ((((s.x * w * 1.2 + ox) % (w * 1.2)) + w * 1.2) % (w * 1.2)) - w * 0.1;
+      const sy = s.y * h;
+      const sz = s.r * 1.4;
+      ctx.fillRect(sx, sy, sz, sz);
+      if (s.r > 1.35 && tw > 0.72) {
+        const arm = s.r * 2.6 * (tw - 0.35);
+        ctx.globalAlpha = starA * (tw - 0.5) * 1.1;
+        ctx.fillRect(sx + sz / 2 - arm, sy + sz / 2 - 0.5, arm * 2, 1);
+        ctx.fillRect(sx + sz / 2 - 0.5, sy + sz / 2 - arm, 1, arm * 2);
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -98,6 +106,19 @@ export function drawSky(ctx: CanvasRenderingContext2D, w: number, h: number, at:
     circ(ctx, sx, sy, r);
     ctx.fillStyle = '#ff9a5a';
     ctx.fill();
+    // 襲撃の夜空を舞う火の粉
+    for (let i = 0; i < 20; i++) {
+      const sp = 0.045 + hash(i * 19 + 3) * 0.06;
+      const prog = (hash(i * 11 + 7) + t * sp) % 1;
+      const ex = (hash(i * 23 + 1) * 1.1 - 0.05) * w + Math.sin(t * 1.8 + i * 2.1) * 18;
+      const ey = (1 - prog) * h * 0.92;
+      const er = 1.1 + hash(i * 7 + 5) * 1.6;
+      ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.72;
+      ctx.fillStyle = i % 3 === 0 ? '#ffe48a' : '#ff864a';
+      circ(ctx, ex, ey, er);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   } else if (hr >= 5.5 && hr <= 19) {
     const p = (hr - 5.5) / 13.5;
     const sx = w * (0.08 + p * 0.84);
@@ -116,12 +137,12 @@ export function drawSky(ctx: CanvasRenderingContext2D, w: number, h: number, at:
     ctx.fill();
   }
   if (at.night > 0.35 && !at.raid) {
-    const sx = w * 0.82;
+    const sx = w * 0.13;
     const sy = h * 0.16;
     const r = Math.min(w, h) * 0.055;
     ctx.globalAlpha = Math.min(1, (at.night - 0.35) * 2);
     const gg = ctx.createRadialGradient(sx, sy, r * 0.5, sx, sy, r * 4);
-    gg.addColorStop(0, 'rgba(255,248,220,0.35)');
+    gg.addColorStop(0, 'rgba(255,248,220,0.42)');
     gg.addColorStop(1, 'rgba(255,248,220,0)');
     ctx.fillStyle = gg;
     circ(ctx, sx, sy, r * 4);
@@ -199,6 +220,7 @@ function parallax(ctx: CanvasRenderingContext2D, cam: Camera, k: number, dpr: nu
 export function drawMountains(ctx: CanvasRenderingContext2D, cam: Camera, at: Atmos, dpr: number): void {
   const tints = [0.62, 0.45, 0.28];
   const dark = at.raid ? '#2a0f22' : mix('#1e1830', '#2a3050', 1 - at.night);
+  const mistA = at.raid ? 0.24 : 0.22 - 0.08 * at.night;
   RIDGES.forEach((rg, i) => {
     parallax(ctx, cam, rg.k, dpr);
     const col = mix(dark, at.horizon, tints[i] * (at.night > 0.7 ? 0.35 : 1));
@@ -225,6 +247,17 @@ export function drawMountains(ctx: CanvasRenderingContext2D, cam: Camera, at: At
         ctx.fill();
       }
     }
+    // 空気遠近の霞帯（山の層ごとに柔らかな奥行きを出す）
+    if (i < 2) {
+      const my = rg.base - 40;
+      const mh = 260;
+      const mg = ctx.createLinearGradient(0, my, 0, my + mh);
+      mg.addColorStop(0, rgba(at.horizon, 0));
+      mg.addColorStop(0.65, rgba(at.horizon, mistA * (i === 0 ? 1 : 0.75)));
+      mg.addColorStop(1, rgba(at.horizon, 0));
+      ctx.fillStyle = mg;
+      ctx.fillRect(rg.x0, my, rg.pts.length * rg.step, mh);
+    }
   });
 }
 
@@ -235,36 +268,57 @@ const CLOUDS: { x: number; y: number; s: number; sp: number }[] = [];
   for (let i = 0; i < 9; i++) CLOUDS.push({ x: -2400 + r() * 5600, y: -1250 + r() * 700, s: 0.7 + r() * 1.1, sp: 4 + r() * 8 });
 }
 
+let cloudCache: { key: string; c: HTMLCanvasElement } | null = null;
+const CLOUD_W = 190;
+const CLOUD_H = 96;
+const CLOUD_OX = 76;
+const CLOUD_OY = 46;
+
+function cloudImage(base: string, shadeCol: string): HTMLCanvasElement {
+  const key = `${base}|${shadeCol}`;
+  if (cloudCache && cloudCache.key === key) return cloudCache.c;
+  const c = document.createElement('canvas');
+  c.width = CLOUD_W * 2;
+  c.height = CLOUD_H * 2;
+  const g = c.getContext('2d')!;
+  g.scale(2, 2);
+  g.translate(CLOUD_OX, CLOUD_OY);
+  g.fillStyle = shadeCol;
+  for (const [cx, cy, r] of [
+    [-40, 8, 26],
+    [0, 0, 36],
+    [44, 6, 28],
+    [80, 12, 20],
+  ]) {
+    circ(g, cx, cy + 6, r);
+    g.fill();
+  }
+  g.fillStyle = base;
+  for (const [cx, cy, r] of [
+    [-40, 4, 24],
+    [0, -6, 34],
+    [44, 2, 26],
+    [80, 8, 18],
+  ]) {
+    circ(g, cx, cy, r);
+    g.fill();
+  }
+  cloudCache = { key, c };
+  return c;
+}
+
 export function drawClouds(ctx: CanvasRenderingContext2D, cam: Camera, at: Atmos, t: number, dpr: number): void {
   parallax(ctx, cam, 0.12, dpr);
   const base = at.raid ? '#6a2a40' : mix('#ffffff', '#3a3a6a', at.night * 0.85);
   const shadeCol = at.raid ? '#3a1028' : mix('#c8d4ec', '#24264a', at.night * 0.85);
+  const img = cloudImage(base, shadeCol);
+  ctx.globalAlpha = 0.85;
   for (const c of CLOUDS) {
     const x = ((c.x + t * c.sp + 3000) % 6000) - 3000;
     ctx.save();
     ctx.translate(x, c.y);
     ctx.scale(c.s, c.s);
-    ctx.globalAlpha = 0.85;
-    ctx.fillStyle = shadeCol;
-    for (const [cx, cy, r] of [
-      [-40, 8, 26],
-      [0, 0, 36],
-      [44, 6, 28],
-      [80, 12, 20],
-    ]) {
-      circ(ctx, cx, cy + 6, r);
-      ctx.fill();
-    }
-    ctx.fillStyle = base;
-    for (const [cx, cy, r] of [
-      [-40, 4, 24],
-      [0, -6, 34],
-      [44, 2, 26],
-      [80, 8, 18],
-    ]) {
-      circ(ctx, cx, cy, r);
-      ctx.fill();
-    }
+    ctx.drawImage(img, -CLOUD_OX, -CLOUD_OY, CLOUD_W, CLOUD_H);
     ctx.restore();
   }
   ctx.globalAlpha = 1;
@@ -366,6 +420,41 @@ export function drawGround(ctx: CanvasRenderingContext2D, at: Atmos, t: number):
   drawSign(ctx, -230, 6, at);
   // 街灯（提灯）
   for (const lx of [-120, -300]) drawLamp(ctx, lx, 6, at, t);
+  // 昼の草花（城の両脇）
+  if (night < 0.7 && !at.raid) {
+    const flCols = ['#ffe88a', '#ff9ab8', '#b8e8ff', '#fff6dc'];
+    ctx.globalAlpha = Math.max(0, 1 - night * 1.2);
+    for (let i = 0; i < 22; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const fx = side < 0 ? -50 - hash(i * 41 + 3) * 760 : CASTLE_W + 46 + hash(i * 43 + 7) * 620;
+      const fy = 4 + (hash(i * 17) - 0.5) * 3;
+      ctx.fillStyle = flCols[i % flCols.length];
+      circ(ctx, fx, fy, 2.2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // 夕暮れ〜夜のホタル（草原や墓地のあたりをふわりと漂う）
+  if (night > 0.35 && !at.raid) {
+    const fa = Math.min(1, (night - 0.35) * 1.8);
+    for (let i = 0; i < 16; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const bx = side < 0 ? -60 - hash(i * 29 + 5) * 620 : CASTLE_W + 45 + hash(i * 31 + 11) * 520;
+      const by = -12 - hash(i * 13 + 2) * 70;
+      const fx = bx + Math.sin(t * (0.7 + hash(i * 7) * 0.6) + i * 2.3) * 16;
+      const fy = by + Math.cos(t * (0.9 + hash(i * 5) * 0.5) + i * 1.7) * 9;
+      const pulse = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + i * 1.9), 2);
+      ctx.globalAlpha = fa * pulse * 0.35;
+      ctx.fillStyle = '#d8ff7a';
+      circ(ctx, fx, fy, 6.5);
+      ctx.fill();
+      ctx.globalAlpha = fa * pulse;
+      ctx.fillStyle = '#fff9c4';
+      circ(ctx, fx, fy, 1.8);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, v: number, at: Atmos, t: number): void {

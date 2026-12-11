@@ -1285,8 +1285,15 @@ export function drawLord(ctx: CanvasRenderingContext2D, x: number, y: number, sc
   ctx.fill();
   // 脚
   if (sitting) {
-    leg(p, -6, -28, 13, 6, -1.35, '#1e1a28', '#3a2f4a');
-    leg(p, 6, -28, 13, 6, -1.25, '#1e1a28', '#3a2f4a');
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.roundRect(s * 6.5 - 3.2, -28, 6.4, 14, 3);
+      p.fill('#1e1a28', 1.4);
+      ell(ctx, s * 6.5, -24.5, 3, 2);
+      p.fill('#3a2f4a', 1);
+      ell(ctx, s * 8.2, -13.5, 4.8, 3.2, s * 0.12);
+      p.fill('#3a2f4a', 1.4);
+    }
   } else {
     leg(p, -6, -16, 15, 6, 0.06, '#1e1a28', '#3a2f4a');
     leg(p, 6, -16, 15, 6, -0.06, '#1e1a28', '#3a2f4a');

@@ -124,6 +124,7 @@ export class UI {
     this.dialogs.closeAll();
     this.closeSheet(true);
     this.setVisible(true);
+    if (this.st) this.root.dataset.phase = this.st.phase;
     this.hud.rebuild();
     this.nav.rebuild();
     this.coach.reset();
@@ -132,6 +133,7 @@ export class UI {
 
   showTitle(): void {
     this.inGame = false;
+    delete this.root.dataset.phase;
     this.dialogs.closeAll();
     this.closeSheet(true);
     this.setVisible(false);
@@ -346,6 +348,7 @@ export class UI {
 
   // ---------------------------------------------------------------- フェーズ
   onPhase(prev: Phase | null, ph: Phase): void {
+    this.root.dataset.phase = ph;
     this.hud.rebuild();
     this.nav.rebuild();
     if (ph === 'raid') {

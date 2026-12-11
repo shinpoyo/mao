@@ -3,6 +3,7 @@ import { B } from '../sim/balance';
 import { eventDef, viewEvent, type EventResult, type Speaker } from '../sim/events';
 import { nextRaid } from '../sim/state';
 import type { PendingEvent } from '../sim/types';
+import { getGuestArt, getHeroArt, getMonsterArt, getNpcArt } from './art';
 import { btn, costTag, fmt, h, ic, signed } from './dom';
 import { guestPortrait, heroPortrait, lordPortrait, monsterFace, npcPortrait } from './portraits';
 import type { UI } from './ui';
@@ -117,16 +118,32 @@ export class Dialogs {
     const def = eventDef(ev.id)!;
     const sp = def.speaker;
     let src = npcPortrait('honegawa', 72);
+    let tachieSrc: string | undefined = getNpcArt('honegawa');
     let who = SPEAKER_NAME[sp];
     if (sp === 'actor' && v.ctx.actor) {
       src = monsterFace(v.ctx.actor, 72);
+      tachieSrc = getMonsterArt(v.ctx.actor.species);
       who = v.ctx.actor.name;
-    } else if (sp === 'merchant') src = npcPortrait('merchant', 72);
-    else if (sp === 'previous') src = npcPortrait('previous', 72);
-    else if (sp === 'banker') src = npcPortrait('banker', 72);
-    else if (sp === 'guest') src = guestPortrait(ev.id === 'gourmet' ? 'witch' : 'ghost', 2, 72);
-    else if (sp === 'hero') src = heroPortrait('novice', 5, false, 72, 'sad');
-    else if (sp === 'other') src = ev.id === 'union' ? monsterFace(st.monsters[0] ?? ({} as never), 72) : npcPortrait('banker', 72);
+    } else if (sp === 'merchant') {
+      src = npcPortrait('merchant', 72);
+      tachieSrc = getNpcArt('merchant');
+    } else if (sp === 'previous') {
+      src = npcPortrait('previous', 72);
+      tachieSrc = getNpcArt('previous');
+    } else if (sp === 'banker') {
+      src = npcPortrait('banker', 72);
+      tachieSrc = getNpcArt('banker');
+    } else if (sp === 'guest') {
+      const gk = ev.id === 'gourmet' ? 'witch' : 'ghost';
+      src = guestPortrait(gk, 2, 72);
+      tachieSrc = getGuestArt(gk);
+    } else if (sp === 'hero') {
+      src = heroPortrait('novice', 5, false, 72, 'sad');
+      tachieSrc = getHeroArt('novice');
+    } else if (sp === 'other') {
+      src = ev.id === 'union' ? monsterFace(st.monsters[0] ?? ({} as never), 72) : npcPortrait('banker', 72);
+      tachieSrc = ev.id === 'union' && st.monsters[0] ? getMonsterArt(st.monsters[0].species) : getNpcArt('banker');
+    }
     if (sp === 'other' && ev.id === 'union' && st.monsters[0]) who = '魔物労働組合';
     if (sp === 'other' && ev.id === 'tax') who = '魔界税務署';
     const icon = h('div', { class: 'portrait', style: 'width:64px;height:64px;border-radius:50%' }, h('img', { src, alt: '' }));
@@ -159,7 +176,17 @@ export class Dialogs {
       }, `choice ${i === 0 ? 'red' : ''}`.trim(), { disabled: !c.enabled });
       choices.append(b);
     });
-    const el = this.frame({ kicker: who, title: v.title, icon, body: [story, choices] });
+    const body = tachieSrc
+      ? [
+          h(
+            'div',
+            { class: 'tachie-layout' },
+            h('div', { class: 'tachie-stage' }, h('img', { src: tachieSrc, alt: who })),
+            h('div', { class: 'tachie-main' }, story, choices),
+          ),
+        ]
+      : [story, choices];
+    const el = this.frame({ kicker: who, title: v.title, icon, wide: !!tachieSrc, body });
     g.audio.sfx('event');
     this.open({ el, closable: false, kind: 'event' });
     window.setTimeout(tickType, 160);
@@ -318,22 +345,22 @@ export class Dialogs {
     const meta = g.meta;
     const vol = (label: string, key: 'bgm' | 'se', def: number) => {
       const id = `vol-${key}`;
-      const input = h('input', { id, type: 'range', min: '0', max: '1', step: '0.05', value: String(meta[key] ?? def), style: 'width:100%;accent-color:#e0413f' }) as HTMLInputElement;
+      const input = h('input', { id, class: 'slider', type: 'range', min: '0', max: '1', step: '0.05', value: String(meta[key] ?? def) }) as HTMLInputElement;
       input.addEventListener('input', () => {
         meta[key] = Number(input.value);
         g.audio.setVolumes(meta.bgm ?? 0.55, meta.se ?? 0.8, !!meta.muted);
         if (key === 'se') g.audio.sfx('coin');
       });
       input.addEventListener('change', () => g.saveMetaNow());
-      return h('label', { class: 'col', for: id, style: 'gap:2px' }, h('span', { class: 'h4', text: label }), input);
+      return h('label', { class: 'col', for: id, style: 'gap:4px' }, h('span', { class: 'h4', text: label }), input);
     };
-    const hold = h('input', { id: 'hold', type: 'checkbox', style: 'width:22px;height:22px;flex:none;margin-top:2px;accent-color:#e0413f' }) as HTMLInputElement;
+    const hold = h('input', { id: 'hold', class: 'chk', type: 'checkbox' }) as HTMLInputElement;
     hold.checked = meta.pauseOnSheet ?? true;
     hold.addEventListener('change', () => {
       meta.pauseOnSheet = hold.checked;
       g.saveMetaNow();
     });
-    const labels = h('input', { id: 'labels', type: 'checkbox', style: 'width:22px;height:22px;accent-color:#e0413f' }) as HTMLInputElement;
+    const labels = h('input', { id: 'labels', class: 'chk', type: 'checkbox' }) as HTMLInputElement;
     labels.checked = g.r.showLabels;
     labels.addEventListener('change', () => (g.r.showLabels = labels.checked));
     const el = this.frame({
@@ -417,11 +444,22 @@ export class Dialogs {
       i++;
       if (i >= pages.length) next.replaceChildren('はじめる');
     };
+    const tachie = getNpcArt('honegawa');
     const el = this.frame({
       kicker: '執事ホネガワ',
       title: '魔王城へようこそ',
+      wide: !!tachie,
       icon: h('div', { class: 'portrait round', style: 'width:64px;height:64px' }, h('img', { src: npcPortrait('honegawa', 72), alt: '' })),
-      body: [story],
+      body: tachie
+        ? [
+            h(
+              'div',
+              { class: 'tachie-layout' },
+              h('div', { class: 'tachie-stage' }, h('img', { src: tachie, alt: '執事ホネガワ' })),
+              h('div', { class: 'tachie-main' }, story),
+            ),
+          ]
+        : [story],
       foot: [skip, next],
     });
     step();
