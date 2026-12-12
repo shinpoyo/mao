@@ -272,10 +272,18 @@ export function assignJob(st: GameState, monsterId: number, job: Job): CmdResult
       if (!r || r.floor >= st.floorsOpen) return ng('そこは警備できません');
     }
   }
+  const prev = m.job;
   m.job = job;
   if ((st.phase === 'day' || st.phase === 'morning') && m.act !== 'trouble' && m.act !== 'leave') decide(st, m);
   if (st.phase === 'raid' && job.kind === 'guard' && m.act !== 'ko' && m.act !== 'fight') decide(st, m);
   emit({ k: 'sfx', name: 'assign', vol: 0.5 });
+  // 牢屋の最後の看守を外したら知らせる（捕虜がいるときだけ）
+  if (prev.kind === 'work' && !(job.kind === 'work' && job.room === prev.room)) {
+    const pr = roomById(st, prev.room);
+    if (pr?.facility === 'prison' && workersOf(st, pr.id).length === 0 && st.prisoners.some((p) => p.room === pr.id)) {
+      return ok('牢屋の看守がいなくなりました。看守のいない夜が2晩続くと、捕虜が脱走します');
+    }
+  }
   return ok();
 }
 

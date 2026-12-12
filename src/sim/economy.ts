@@ -153,9 +153,20 @@ export function settle(st: GameState): DayReport {
       addGold(st, amt, '捕虜の身代金');
       notes.push(`王国から${p.name}の身代金 ${amt}G が届いた`);
       st.prisoners.splice(st.prisoners.indexOf(p), 1);
-    } else if (!room || room.kind !== 'facility' || (jailers === 0 && chance(st.rng, 0.3))) {
-      notes.push(`捕虜の${p.name}が脱走した！（看守がいない…）`);
+    } else if (!room || room.kind !== 'facility') {
+      notes.push(`捕虜の${p.name}が脱走した！（牢屋がない…）`);
       st.prisoners.splice(st.prisoners.indexOf(p), 1);
+    } else if (jailers === 0) {
+      // 猶予：看守のいない夜が1晩目なら警告だけ。2晩続くと脱走
+      p.unguarded = (p.unguarded ?? 0) + 1;
+      if (p.unguarded >= B.PRISON_GRACE_NIGHTS + 1) {
+        notes.push(`捕虜の${p.name}が脱走した！（看守のいない夜が続いた…）`);
+        st.prisoners.splice(st.prisoners.indexOf(p), 1);
+      } else {
+        notes.push(`牢屋に看守がいない！ 捕虜の${p.name}がそわそわしている。明日の夜も看守がいないと脱走します`);
+      }
+    } else {
+      p.unguarded = 0;
     }
   }
 
