@@ -1233,7 +1233,7 @@ function bat(p: Painter, variant: number): void {
   ctx.restore();
 }
 
-// ---------------------------------------------------------------- 魔王
+// ---------------------------------------------------------------- 魔王（悪ガキ覇王 v4 準拠）
 export interface LordLook {
   state: 'sit' | 'stand' | 'fight' | 'down';
   awakened: boolean;
@@ -1248,182 +1248,454 @@ export function drawLord(ctx: CanvasRenderingContext2D, x: number, y: number, sc
   const st = look.state;
   const sitting = st === 'sit';
   const down = st === 'down';
-  const cloak = look.awakened ? '#3a0f1f' : '#2a1f3d';
-  const inner = look.awakened ? '#ff3a4a' : '#c0303a';
-  const skin = '#d8cfe8';
+  const cloak = look.awakened ? '#3b0e20' : '#261c34';
+  const inner = look.awakened ? '#ff3648' : '#b82832';
+  const tunic = look.awakened ? '#4a1b30' : '#3e314a';
+  const skin = '#ecd6c8';
   if (look.awakened) {
     const r = 64 + Math.sin(t * 8) * 4;
-    const g = ctx.createRadialGradient(0, -40, 8, 0, -40, r);
+    const g = ctx.createRadialGradient(0, -38, 8, 0, -38, r);
     g.addColorStop(0, 'rgba(255,60,80,0.55)');
     g.addColorStop(1, 'rgba(255,60,80,0)');
     ctx.fillStyle = g;
-    circ(ctx, 0, -40, r);
+    circ(ctx, 0, -38, r);
     ctx.fill();
   }
   if (down) {
     ctx.translate(0, 10);
     ctx.rotate(0.25);
   }
-  const lift = sitting ? -12 : 0;
-  const breath = Math.sin(t * 1.8) * 0.8;
-  // マント（後ろ）
-  const flare = st === 'fight' ? 6 + Math.sin(t * 6) * 3 : st === 'stand' ? 3 + Math.sin(t * 3) * 1.5 : 0;
+  const lift = sitting ? -11 : 0;
+  const breath = Math.sin(t * 2.1) * 0.7;
+  // 広がる漆黒マント（赤裏地＋ギザ裾）
+  const flare = st === 'fight' ? 7 + Math.sin(t * 7) * 3 : st === 'stand' ? 3.5 + Math.sin(t * 3) * 1.5 : 1.5;
+  const hemY = sitting ? -7 : 0;
   ctx.beginPath();
-  ctx.moveTo(-10, -50 + lift);
-  ctx.quadraticCurveTo(-26 - flare, -20 + lift, -30 - flare, sitting ? -8 : 0);
-  ctx.lineTo(30 + flare, sitting ? -8 : 0);
-  ctx.quadraticCurveTo(26 + flare, -20 + lift, 10, -50 + lift);
+  ctx.moveTo(-11, -43 + lift);
+  ctx.quadraticCurveTo(-29 - flare, -22 + lift, -33 - flare, hemY - 2);
+  ctx.lineTo(-22 - flare * 0.5, hemY - 7);
+  ctx.lineTo(-14, hemY - 1);
+  ctx.lineTo(14, hemY - 1);
+  ctx.lineTo(22 + flare * 0.5, hemY - 7);
+  ctx.lineTo(33 + flare, hemY - 2);
+  ctx.quadraticCurveTo(29 + flare, -22 + lift, 11, -43 + lift);
   ctx.closePath();
-  p.fill(cloak, 2);
+  p.fill(cloak, 2.2);
+  // 真紅の裏地
   ctx.beginPath();
-  ctx.moveTo(-8, -48 + lift);
-  ctx.quadraticCurveTo(-20 - flare, -20 + lift, -24 - flare, sitting ? -9 : -2);
-  ctx.lineTo(24 + flare, sitting ? -9 : -2);
-  ctx.quadraticCurveTo(20 + flare, -20 + lift, 8, -48 + lift);
+  ctx.moveTo(-9, -41 + lift);
+  ctx.quadraticCurveTo(-23 - flare, -20 + lift, -27 - flare, hemY - 3);
+  ctx.lineTo(-17, hemY - 7);
+  ctx.lineTo(17, hemY - 7);
+  ctx.lineTo(27 + flare, hemY - 3);
+  ctx.quadraticCurveTo(23 + flare, -20 + lift, 9, -41 + lift);
   ctx.closePath();
   ctx.fillStyle = p.c(inner);
   ctx.fill();
-  // 脚
+
+  // 脚（やや短めの悪ガキ等身＋ゴツめブーツ）
   if (sitting) {
     for (const s of [-1, 1]) {
       ctx.beginPath();
-      ctx.roundRect(s * 6.5 - 3.2, -28, 6.4, 14, 3);
-      p.fill('#1e1a28', 1.4);
-      ell(ctx, s * 6.5, -24.5, 3, 2);
-      p.fill('#3a2f4a', 1);
-      ell(ctx, s * 8.2, -13.5, 4.8, 3.2, s * 0.12);
-      p.fill('#3a2f4a', 1.4);
+      ctx.roundRect(s * 6.5 - 3.4, -25, 6.8, 12, 3);
+      p.fill('#231a2c', 1.6);
+      ell(ctx, s * 8.2, -13, 5.2, 3.4, s * 0.14);
+      p.fill('#2c2136', 1.6);
     }
   } else {
-    leg(p, -6, -16, 15, 6, 0.06, '#1e1a28', '#3a2f4a');
-    leg(p, 6, -16, 15, 6, -0.06, '#1e1a28', '#3a2f4a');
+    leg(p, -6, -14, 13, 6.2, 0.12, '#231a2c', '#2c2136');
+    leg(p, 6, -14, 13, 6.2, -0.12, '#231a2c', '#2c2136');
   }
+
   ctx.save();
-  ctx.translate(0, lift + breath * 0.3);
-  // 胴（鎧）
-  ctx.beginPath();
-  ctx.moveTo(-12, -46);
-  ctx.lineTo(12, -46);
-  ctx.lineTo(10, -16);
-  ctx.lineTo(-10, -16);
-  ctx.closePath();
-  p.fill('#3a2f4a', 1.8);
-  ctx.beginPath();
-  ctx.moveTo(0, -44);
-  ctx.lineTo(6, -34);
-  ctx.lineTo(0, -24);
-  ctx.lineTo(-6, -34);
-  ctx.closePath();
-  p.fill(look.awakened ? '#ff3a4a' : '#9a5ad9', 1.2);
-  // 襟
+  ctx.translate(0, lift + breath * 0.35);
+  // 立ち襟（赤裏地つき）
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(s * 4, -46);
-    ctx.lineTo(s * 20, -62);
-    ctx.lineTo(s * 14, -44);
+    ctx.moveTo(s * 5, -39);
+    ctx.lineTo(s * 22, -55);
+    ctx.lineTo(s * 15, -36);
     ctx.closePath();
-    p.fill(cloak, 1.6);
-  }
-  // 腕
-  let armA = sitting ? -0.4 : 0.15;
-  let armB = sitting ? 0.4 : -0.15;
-  if (st === 'fight') {
-    armA = -2.5 + Math.sin(t * 10) * 0.2;
-    armB = 0.5;
-  } else if (st === 'stand') {
-    armA = -0.6 + Math.sin(t * 2) * 0.1;
-  } else if (down) {
-    armA = 0.3;
-    armB = -0.3;
-  }
-  const hand = arm(p, 11, -42, 13, 5.5, armA, '#3a2f4a', skin);
-  arm(p, -11, -42, 13, 5.5, armB, '#3a2f4a', skin);
-  if (st === 'fight') {
-    const r = 7 + Math.sin(t * 14) * 1.5;
-    const g = ctx.createRadialGradient(hand.x, hand.y - 4, 0, hand.x, hand.y - 4, r * 2);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.3, look.awakened ? '#ff5a6a' : '#c08aff');
-    g.addColorStop(1, 'rgba(160,80,255,0)');
-    ctx.fillStyle = g;
-    circ(ctx, hand.x, hand.y - 4, r * 2);
+    p.fill(cloak, 1.8);
+    ctx.beginPath();
+    ctx.moveTo(s * 7, -40);
+    ctx.lineTo(s * 18.5, -51);
+    ctx.lineTo(s * 14, -38);
+    ctx.closePath();
+    ctx.fillStyle = p.c(inner);
     ctx.fill();
   }
-  // 頭
-  const hy = -60;
-  // ツノ
+  // 胴（チュニック＋紫ダイヤ＋金バックルベルト）
+  ctx.beginPath();
+  ctx.moveTo(-11, -39);
+  ctx.lineTo(11, -39);
+  ctx.lineTo(12, -14);
+  ctx.lineTo(-12, -14);
+  ctx.closePath();
+  p.fill(tunic, 2);
+  // ベルト
+  ctx.beginPath();
+  ctx.roundRect(-11.5, -24, 23, 5.2, 1.5);
+  p.fill('#4c3426', 1.4);
+  ctx.beginPath();
+  ctx.roundRect(-3.6, -24.8, 7.2, 6.8, 1.5);
+  p.fill('#e8ba42', 1.4);
+  ctx.fillStyle = '#4c3426';
+  ctx.fillRect(-1.4, -22.8, 2.8, 2.8);
+  // 胸の紫ダイヤ紋章
+  ctx.beginPath();
+  ctx.moveTo(0, -37);
+  ctx.lineTo(5.2, -31);
+  ctx.lineTo(0, -25.5);
+  ctx.lineTo(-5.2, -31);
+  ctx.closePath();
+  p.fill(look.awakened ? '#ff3a4a' : '#8c52cc', 1.4);
+
+  // 腕（片手は腰、もう片手は紫の魔力スパークを帯びる）
+  let armA = sitting ? -0.75 + Math.sin(t * 2.2) * 0.08 : -0.85 + Math.sin(t * 2.5) * 0.1;
+  let armB = sitting ? 0.52 : 0.48;
+  if (st === 'fight') {
+    armA = -2.45 + Math.sin(t * 10) * 0.22;
+    armB = 0.55;
+  } else if (down) {
+    armA = 0.35;
+    armB = -0.35;
+  }
+  const hand = arm(p, 10, -35, 11.5, 5.2, armA, tunic, skin);
+  arm(p, -10, -35, 11.5, 5.2, armB, tunic, skin);
+  // 魔力スパーク（戦闘中は常時、待機中もときどきパチパチ光る）
+  const idleSpark = !down && Math.sin(t * 1.4) > 0.35;
+  if (st === 'fight' || idleSpark) {
+    const sc = st === 'fight' ? 1.35 : 0.78;
+    const spX = hand.x + 2;
+    const spY = hand.y - 5;
+    const g = ctx.createRadialGradient(spX, spY, 0, spX, spY, 13 * sc);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.35, look.awakened ? 'rgba(255,75,95,0.9)' : 'rgba(185,105,255,0.88)');
+    g.addColorStop(1, 'rgba(160,80,255,0)');
+    ctx.fillStyle = g;
+    circ(ctx, spX, spY, 13 * sc);
+    ctx.fill();
+    // ギザギザ紫スパーク線
+    ctx.strokeStyle = look.awakened ? '#ff8a96' : '#d69aff';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(spX - 4 * sc, spY + 2 * sc);
+    ctx.lineTo(spX - 1 * sc, spY - 6 * sc);
+    ctx.lineTo(spX + 2 * sc, spY - 3 * sc);
+    ctx.lineTo(spX + 5 * sc, spY - 10 * sc);
+    ctx.stroke();
+  }
+
+  // 頭（大きめの悪ガキ等身）
+  const hy = -51;
+  // 尖った耳
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(s * 7, hy - 8);
-    ctx.bezierCurveTo(s * 18, hy - 10, s * 22, hy - 22, s * 16, hy - 32);
-    ctx.bezierCurveTo(s * 15, hy - 22, s * 12, hy - 16, s * 3, hy - 13);
+    ctx.moveTo(s * 12, hy - 1);
+    ctx.lineTo(s * 19.5, hy - 3.5);
+    ctx.lineTo(s * 13, hy + 4.5);
     ctx.closePath();
-    p.fill('#efe6d2', 1.6);
+    p.fill(skin, 1.5);
   }
-  circ(ctx, 0, hy, 13);
-  p.fill(skin, 2);
-  // 前髪の影（フード風）
+  // でっかい縞模様のツノ
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 8, hy - 7);
+    ctx.bezierCurveTo(s * 23, hy - 9, s * 28, hy - 24, s * 20, hy - 38);
+    ctx.bezierCurveTo(s * 19, hy - 25, s * 15, hy - 17, s * 4, hy - 13);
+    ctx.closePath();
+    p.fill('#efe6d2', 1.8);
+    // ツノの縞ライン
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    for (const [bx, by, ex, ey] of [
+      [11, -13, 14, -9],
+      [16, -18, 20, -14],
+      [19, -24, 23, -21],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(s * bx, hy + by);
+      ctx.lineTo(s * ex, hy + ey);
+      ctx.stroke();
+    }
+  }
+  // 顔ベース
+  circ(ctx, 0, hy, 14);
+  p.fill(skin, 2.1);
+  // 目元の濃い影（悪ガキ覇王の迫力！）
+  ctx.save();
+  circ(ctx, 0, hy, 13.2);
+  ctx.clip();
+  const sg = ctx.createLinearGradient(0, hy - 12, 0, hy + 5);
+  sg.addColorStop(0, 'rgba(20,12,26,0.92)');
+  sg.addColorStop(0.65, 'rgba(20,12,26,0.72)');
+  sg.addColorStop(1, 'rgba(20,12,26,0)');
+  ctx.fillStyle = sg;
+  ctx.fillRect(-15, hy - 14, 30, 19);
+  ctx.restore();
+  // ボサボサ黒髪（トゲトゲシルエット）
   ctx.beginPath();
-  ctx.moveTo(-13, hy + 1);
-  ctx.quadraticCurveTo(-14, hy - 15, 0, hy - 14);
-  ctx.quadraticCurveTo(14, hy - 15, 13, hy + 1);
-  ctx.quadraticCurveTo(8, hy - 7, 3, hy - 5);
-  ctx.lineTo(0, hy - 9);
-  ctx.lineTo(-3, hy - 5);
-  ctx.quadraticCurveTo(-8, hy - 7, -13, hy + 1);
+  ctx.moveTo(-14.5, hy + 2);
+  ctx.lineTo(-17, hy - 4);
+  ctx.lineTo(-13.5, hy - 8);
+  ctx.lineTo(-16, hy - 13);
+  ctx.lineTo(-9, hy - 14);
+  ctx.lineTo(-6, hy - 19);
+  ctx.lineTo(-1, hy - 15);
+  ctx.lineTo(5, hy - 19);
+  ctx.lineTo(9, hy - 14);
+  ctx.lineTo(16, hy - 12);
+  ctx.lineTo(13.5, hy - 7);
+  ctx.lineTo(17, hy - 3);
+  ctx.lineTo(14.5, hy + 2);
+  ctx.quadraticCurveTo(10, hy - 6, 6, hy - 3);
+  ctx.lineTo(2, hy - 8);
+  ctx.lineTo(-1, hy - 2.5);
+  ctx.lineTo(-5, hy - 8);
+  ctx.quadraticCurveTo(-10, hy - 5, -14.5, hy + 2);
   ctx.closePath();
-  p.fill('#2a2236', 1.5);
-  // 王冠
+  p.fill('#191220', 1.7);
+
+  // 斜めに乗った金とルビーの王冠
+  ctx.save();
+  ctx.translate(4.5, hy - 16.5);
+  ctx.rotate(0.28);
   ctx.beginPath();
-  ctx.moveTo(-6, hy - 13);
-  ctx.lineTo(-7, hy - 21);
-  ctx.lineTo(-3, hy - 17);
-  ctx.lineTo(0, hy - 24);
-  ctx.lineTo(3, hy - 17);
-  ctx.lineTo(7, hy - 21);
-  ctx.lineTo(6, hy - 13);
+  ctx.moveTo(-6.5, 1);
+  ctx.lineTo(-8, -8);
+  ctx.lineTo(-3, -4);
+  ctx.lineTo(0, -11);
+  ctx.lineTo(3, -4);
+  ctx.lineTo(8, -8);
+  ctx.lineTo(6.5, 1);
   ctx.closePath();
-  p.fill('#ffd447', 1.4);
-  circ(ctx, 0, hy - 16, 1.6);
-  ctx.fillStyle = look.awakened ? '#ff3a4a' : '#9a5ad9';
-  ctx.fill();
-  // 目（光る）
-  const eyeCol = look.awakened ? '#ff4a5a' : '#ffd447';
+  p.fill('#f6c945', 1.5);
+  ctx.beginPath();
+  ctx.moveTo(0, -6.5);
+  ctx.lineTo(2.1, -3.5);
+  ctx.lineTo(0, -0.5);
+  ctx.lineTo(-2.1, -3.5);
+  ctx.closePath();
+  p.fill('#d83042', 0.9);
+  ctx.restore();
+
+  // 光るつり目（影の中で鋭く輝く黄色！）
+  const eyeCol = look.awakened ? '#ff4a5a' : '#ffe047';
   if (down) {
     const saved = p.mood;
     p.mood = 'dizzy';
-    eyes(p, -4.5, 4.5, hy + 1, 2.6);
+    eyes(p, -5, 5, hy + 1, 2.6);
     p.mood = saved;
   } else if (p.blink() && st === 'sit') {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = eyeCol;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-7, hy + 1);
-    ctx.lineTo(-2, hy + 1);
-    ctx.moveTo(2, hy + 1);
-    ctx.lineTo(7, hy + 1);
+    ctx.moveTo(-8, hy + 0.5);
+    ctx.lineTo(-2, hy + 1.5);
+    ctx.moveTo(2, hy + 1.5);
+    ctx.lineTo(8, hy + 0.5);
     ctx.stroke();
   } else {
     ctx.save();
     ctx.shadowColor = eyeCol;
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 7;
     for (const s of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(s * 7.5, hy - 1);
-      ctx.quadraticCurveTo(s * 4.5, hy - 3.5, s * 1.8, hy - 0.5);
-      ctx.quadraticCurveTo(s * 4.5, hy + 3, s * 7.5, hy - 1);
+      ctx.moveTo(s * 9, hy - 2.2);
+      ctx.quadraticCurveTo(s * 5, hy - 3.6, s * 1.8, hy + 0.4);
+      ctx.quadraticCurveTo(s * 5.2, hy + 4, s * 9, hy - 2.2);
       ctx.closePath();
       ctx.fillStyle = eyeCol;
       ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
     }
     ctx.restore();
   }
-  mouth(p, 0, hy + 7, 6, st === 'fight' ? 'teeth' : down ? 'wavy' : 'fang');
+  // ニヤリ牙笑い
+  if (down) {
+    mouth(p, 0, hy + 7.5, 6, 'wavy');
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(-6.5, hy + 6);
+    ctx.quadraticCurveTo(0, hy + 12.2, 6.5, hy + 6);
+    ctx.quadraticCurveTo(0, hy + 8, -6.5, hy + 6);
+    ctx.closePath();
+    p.fill('#ffffff', 1.3);
+  }
   if (p.flash > 0) {
     ctx.fillStyle = `rgba(255,255,255,${p.flash * 0.5})`;
-    circ(ctx, 0, hy, 13);
+    circ(ctx, 0, hy, 14);
     ctx.fill();
   }
   ctx.restore();
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- 執事ホネガワ（高頭身スマート執事 v3 準拠）
+function honegawaButler(p: Painter): void {
+  const ctx = p.ctx;
+  const t = p.t;
+  const panic = p.pose.anim === 'panic';
+  const bone = '#f4ede0';
+  const coat = '#2d2638';
+  const bob = panic ? Math.abs(Math.sin(t * 14)) * -3 : Math.sin(t * 1.7) * 0.5;
+
+  // スラッと長い脚（高頭身シルエット）
+  const legSway = panic ? Math.sin(t * 14) * 0.35 : 0;
+  for (const [hx, ang] of [
+    [-3.2, legSway],
+    [3.2, -legSway],
+  ] as [number, number][]) {
+    ctx.save();
+    ctx.translate(hx, -28);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(-2.1, 0);
+    ctx.lineTo(2.1, 0);
+    ctx.lineTo(1.5, 25);
+    ctx.lineTo(-1.5, 25);
+    ctx.closePath();
+    p.fill(coat, 1.5);
+    // とがった革靴
+    ctx.beginPath();
+    ctx.moveTo(-2, 24.5);
+    ctx.lineTo(5.5, 26.5);
+    ctx.lineTo(4.2, 28.5);
+    ctx.lineTo(-2.5, 28);
+    ctx.closePath();
+    p.fill('#16111c', 1.3);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(0, bob);
+  // 燕尾服の後ろ裾
+  ctx.beginPath();
+  ctx.moveTo(-7, -30);
+  ctx.lineTo(-10.5, -14);
+  ctx.lineTo(-4.5, -19);
+  ctx.lineTo(0, -25);
+  ctx.lineTo(4.5, -19);
+  ctx.lineTo(10.5, -14);
+  ctx.lineTo(7, -30);
+  ctx.closePath();
+  p.fill('#201a2a', 1.5);
+
+  // 細身の燕尾服ジャケット
+  ctx.beginPath();
+  ctx.moveTo(-8.5, -51);
+  ctx.lineTo(8.5, -51);
+  ctx.lineTo(6.2, -28);
+  ctx.lineTo(-6.2, -28);
+  ctx.closePath();
+  p.fill(coat, 1.7);
+  // 白シャツのVゾーン
+  ctx.beginPath();
+  ctx.moveTo(-3.2, -51);
+  ctx.lineTo(0, -39);
+  ctx.lineTo(3.2, -51);
+  ctx.closePath();
+  ctx.fillStyle = '#fff9ee';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // 赤い蝶ネクタイ
+  ctx.beginPath();
+  ctx.moveTo(-5, -52.5);
+  ctx.lineTo(0, -50);
+  ctx.lineTo(-5, -47.5);
+  ctx.closePath();
+  ctx.moveTo(5, -52.5);
+  ctx.lineTo(0, -50);
+  ctx.lineTo(5, -47.5);
+  ctx.closePath();
+  p.fill('#c62f3b', 1.2);
+  circ(ctx, 0, -50, 1.4);
+  p.fill('#a8202c', 0.9);
+
+  // 首の骨
+  ctx.beginPath();
+  ctx.roundRect(-2, -57, 4, 6.5, 1.5);
+  p.fill(bone, 1.2);
+
+  // 頭蓋骨（少し礼儀正しく傾けたスマートな頭）
+  ctx.save();
+  ctx.translate(0.5, -65);
+  ctx.rotate(panic ? Math.sin(t * 16) * 0.12 : 0.05);
+  ell(ctx, 0, -1, 9.5, 10.2);
+  p.fill(bone, 1.8);
+  ctx.beginPath();
+  ctx.roundRect(-5.2, 4.5, 10.4, 5.8, 2.2);
+  p.fill(bone, 1.5);
+  // 深い眼窩＋小さな黄金の瞳
+  const blinkNow = p.blink();
+  for (const ex of [-3.2, 3.8]) {
+    ell(ctx, ex, -0.5, 2.8, blinkNow ? 0.6 : 3.2);
+    ctx.fillStyle = '#1c1422';
+    ctx.fill();
+    if (!blinkNow) {
+      circ(ctx, ex + 0.3, -0.7, 1.05);
+      ctx.fillStyle = '#ffd447';
+      ctx.fill();
+    }
+  }
+  // 鼻腔
+  ctx.beginPath();
+  ctx.moveTo(0.4, 2.2);
+  ctx.lineTo(-0.9, 4.4);
+  ctx.lineTo(1.7, 4.4);
+  ctx.closePath();
+  ctx.fillStyle = INK;
+  ctx.fill();
+  // 歯並び
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.95;
+  ctx.beginPath();
+  ctx.moveTo(-4, 7.2);
+  ctx.lineTo(4, 7.2);
+  for (const tx of [-2.2, 0, 2.2]) {
+    ctx.moveTo(tx, 5.5);
+    ctx.lineTo(tx, 9.4);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // 腕＋赤い封蝋付き革台帳＆羽ペン
+  const writeBob = panic ? Math.sin(t * 22) * 0.45 : Math.sin(t * 5.2) * 0.14;
+  arm(p, -7, -48, 12, 3.2, panic ? -2.2 + writeBob : -0.45, coat, bone);
+  const rh = arm(p, 7, -48, 12, 3.2, panic ? -2.5 - writeBob : -1.05 + writeBob, coat, bone);
+  // 封蝋付き台帳
+  const bx = panic ? 1 : 5;
+  const by = panic ? -42 : -37;
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.rotate(panic ? -0.25 : -0.18);
+  ctx.beginPath();
+  ctx.roundRect(-7, -6, 14, 10, 1.5);
+  p.fill('#7e5238', 1.4);
+  ctx.beginPath();
+  ctx.rect(-5.5, -5.2, 11, 2.4);
+  ctx.fillStyle = '#f5ead2';
+  ctx.fill();
+  // 赤い封蝋スタンプ
+  circ(ctx, 2.6, -0.2, 2.4);
+  p.fill('#c82c38', 0.9);
+  ctx.restore();
+  // 羽ペン
+  ctx.save();
+  ctx.translate(rh.x, rh.y);
+  ctx.rotate(panic ? 0.5 : -0.65 + writeBob * 0.8);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-3, -8, -1, -14);
+  ctx.quadraticCurveTo(3, -8, 0, 0);
+  p.fill('#f2e6cc', 1.1);
+  ctx.restore();
+
   ctx.restore();
 }
 
@@ -1437,7 +1709,7 @@ export function drawNpc(ctx: CanvasRenderingContext2D, x: number, y: number, sca
   const p = new Painter(ctx, pose);
   switch (kind) {
     case 'honegawa':
-      skeleton(p, 1, true);
+      honegawaButler(p);
       break;
     case 'merchant':
       merchant(p);
