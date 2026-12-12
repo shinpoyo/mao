@@ -8,8 +8,8 @@ export interface Insets {
   right: number;
 }
 
-/** 城全体が収まる箱（初期表示・全体表示用） */
-export const CASTLE_BOX = { x0: -70, x1: CASTLE_W + 50, y0: floorY(THRONE_FLOOR) - THRONE_H - 170, y1: 70 };
+/** 城全体が収まる箱（初期表示・全体表示用：門前の日よけ・営業中看板から屋根の尖塔・旗・煙突まで収める） */
+export const CASTLE_BOX = { x0: -125, x1: CASTLE_W + 55, y0: floorY(THRONE_FLOOR) - THRONE_H - 224, y1: 42 };
 /** カメラが動ける範囲 */
 export const WORLD_BOX = { x0: X_OUT - 120, x1: CASTLE_W + 260, y0: floorY(THRONE_FLOOR) - THRONE_H - 420, y1: 110 };
 
@@ -29,6 +29,7 @@ export class Camera {
   shakeX = 0;
   shakeY = 0;
   private shakeT = 0;
+  private fitted = true;
   /** 追尾対象（襲撃中の先頭の勇者など） */
   follow: { x: number; y: number; zoom?: number } | null = null;
 
@@ -39,8 +40,14 @@ export class Camera {
   }
 
   setInsets(ins: Insets): void {
+    const changed =
+      ins.top !== this.insets.top ||
+      ins.bottom !== this.insets.bottom ||
+      ins.left !== this.insets.left ||
+      ins.right !== this.insets.right;
     this.insets = ins;
     this.updateLimits();
+    if (changed && this.fitted && !this.follow) this.fit(false);
   }
 
   private viewW(): number {
@@ -73,12 +80,12 @@ export class Camera {
   }
 
   fit(immediate = false): void {
-    // 横長の画面（PC）では城が小さくなりすぎるので、屋根の先と地面を少し切って部屋を大きく見せる
+    // 城の屋根・旗・煙突・玉座から門前の日よけ・営業中看板までバランスよく一望する
     const wide = this.viewW() > this.viewH() * 1.25;
-    const bh = CASTLE_BOX.y1 - CASTLE_BOX.y0;
-    this.tz = this.fitZoom() * (wide ? 1.16 : 1);
+    this.tz = this.fitZoom() * (wide ? 0.99 : 0.985);
     this.tx = (CASTLE_BOX.x0 + CASTLE_BOX.x1) / 2;
-    this.ty = (CASTLE_BOX.y0 + CASTLE_BOX.y1) / 2 + (wide ? bh * 0.05 : 0);
+    this.ty = (CASTLE_BOX.y0 + CASTLE_BOX.y1) / 2;
+    this.fitted = true;
     this.clampTarget();
     if (immediate) this.snap();
   }
@@ -90,6 +97,7 @@ export class Camera {
   }
 
   lookAt(x: number, y: number, zoom?: number, immediate = false): void {
+    this.fitted = false;
     this.tx = x;
     this.ty = y;
     if (zoom !== undefined) this.tz = Math.min(this.maxZoom, Math.max(this.minZoom, zoom));
@@ -111,6 +119,7 @@ export class Camera {
   /** ドラッグでのパン（画面ピクセル単位） */
   panBy(dxScreen: number, dyScreen: number): void {
     this.follow = null;
+    this.fitted = false;
     this.tx -= dxScreen / this.zoom;
     this.ty -= dyScreen / this.zoom;
     this.clampTarget();
@@ -120,6 +129,7 @@ export class Camera {
 
   /** 画面上の点を中心にズーム */
   zoomAt(sx: number, sy: number, factor: number, immediate = true): void {
+    this.fitted = false;
     const before = this.screenToWorld(sx, sy);
     const nz = Math.min(this.maxZoom, Math.max(this.minZoom, this.tz * factor));
     this.tz = nz;

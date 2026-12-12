@@ -1,9 +1,11 @@
-// 上のHUD：日付・時計・資源・速度。襲撃中は魔王の体力と魔力。
+// 上のHUD：魔王メダル・日付・時計・襲撃予告・資源・速度。襲撃中は魔王の体力と魔力。
 import type { Speed } from '../game/game';
 import { B } from '../sim/balance';
+import { THRONE_FLOOR, THRONE_X, floorY } from '../sim/layout';
 import { appetiteOf } from '../sim/monsters';
-import { fmtClock, todaysRaid } from '../sim/state';
+import { fmtClock, nextRaid, todaysRaid } from '../sim/state';
 import { btn, fmt, h, ic, meter } from './dom';
+import { lordPortrait } from './portraits';
 import type { UI } from './ui';
 
 type ResKey = 'gold' | 'food' | 'mat' | 'rep';
@@ -20,9 +22,11 @@ export class Hud {
   private ui: UI;
   private res = new Map<ResKey, { el: HTMLElement; val: HTMLElement; last: number; pend: number }>();
   private flushT = 0;
+  private lordBtn!: HTMLButtonElement;
   private dayEl!: HTMLElement;
   private clockEl!: HTMLElement;
   private phaseEl!: HTMLElement;
+  private raidPill!: HTMLButtonElement;
   private barEl!: HTMLElement;
   private clockIc!: HTMLElement;
   private hp: ReturnType<typeof meter> | null = null;
@@ -46,14 +50,44 @@ export class Hud {
     this.mana = null;
     const g = this.ui.g;
 
+    this.lordBtn = h(
+      'button',
+      {
+        class: 'lord-medallion',
+        type: 'button',
+        'aria-label': '魔王様を見る',
+        title: '玉座の魔王様へ移動',
+        onclick: () => {
+          g.r.cam.follow = null;
+          g.r.cam.lookAt(THRONE_X, floorY(THRONE_FLOOR) - 70, Math.max(g.r.cam.tz, Math.min(1.15, g.r.cam.fitZoom() * 1.55)));
+          this.ui.lordTalk();
+          g.audio.sfx('click');
+        },
+      },
+      h('img', { src: lordPortrait(64), alt: '魔王様' }),
+    ) as HTMLButtonElement;
+
     this.dayEl = h('span', { class: 'd' });
     const badge = h('div', { class: 'day-badge', title: '日目' }, this.dayEl, h('span', { class: 'of', text: `/${B.DAYS}日` }));
     this.clockIc = h('span', { class: 'ic sm' });
     this.clockEl = h('span');
     this.phaseEl = h('span', { class: 'phase' });
+    this.raidPill = h('button', {
+      class: 'raid-pill',
+      type: 'button',
+      title: '次の勇者襲撃と罠・防衛を確認する',
+      onclick: () => {
+        if (this.ui.st?.phase !== 'raid') this.ui.openTab('traps');
+      },
+    }) as HTMLButtonElement;
     this.barEl = h('i');
-    const clock = h('div', { class: 'clock' }, h('div', { class: 'clock-top' }, this.clockIc, this.clockEl, this.phaseEl), h('div', { class: 'daybar' }, this.barEl));
-    const left = h('div', { class: 'hud-left' }, badge, clock);
+    const clock = h(
+      'div',
+      { class: 'clock' },
+      h('div', { class: 'clock-top' }, this.clockIc, this.clockEl, this.phaseEl, this.raidPill),
+      h('div', { class: 'daybar' }, this.barEl),
+    );
+    const left = h('div', { class: 'hud-left' }, this.lordBtn, badge, clock);
 
     let center: HTMLElement;
     if (st.phase === 'raid') {
@@ -157,16 +191,17 @@ export class Hud {
     }
     this.dayEl.textContent = `${st.day}日目`;
     const raidToday = !!todaysRaid(st);
+    const nr = nextRaid(st);
     let label = '';
     let prog = 0;
     let icon = 'sun';
     switch (st.phase) {
       case 'morning':
-        label = raidToday ? '今夜 勇者襲来' : '朝礼';
+        label = '朝礼';
         prog = 0;
         break;
       case 'day':
-        label = raidToday ? (st.clock >= 16 * 60 ? 'まもなく襲来' : '18時 襲来') : '営業中';
+        label = '営業中';
         prog = (st.clock - B.DAY_START) / (B.DAY_END - B.DAY_START);
         break;
       case 'raid':
@@ -184,15 +219,29 @@ export class Hud {
         break;
     }
     const held = this.ui.g.sheetPaused();
-    if (held) label = '一時停止中';
+    if (held) label = '一時停止';
     this.clockEl.textContent = fmtClock(st.clock);
     if (this.phaseEl.textContent !== label) this.phaseEl.textContent = label;
-    this.phaseEl.style.color = raidToday && (st.phase === 'day' || st.phase === 'morning') ? '#ff9a8a' : '';
     if (this.clockIc.dataset.k !== icon) {
       this.clockIc.dataset.k = icon;
       this.clockIc.replaceChildren(ic(icon, 'sm'));
     }
     this.barEl.style.width = `${Math.max(0, Math.min(1, prog)) * 100}%`;
+
+    // 魔王様メダルの状態演出（襲撃中／HP低下）
+    this.lordBtn.classList.toggle('raid', st.phase === 'raid');
+    this.lordBtn.classList.toggle('danger', st.lordHp < st.lordHpMax * 0.45);
+
+    // 次の襲撃カウントダウン（襲撃中・夜は非表示）
+    const showRaidPill = (st.phase === 'morning' || st.phase === 'day') && !!nr;
+    this.raidPill.style.display = showRaidPill ? '' : 'none';
+    if (showRaidPill && nr) {
+      const daysLeft = nr.day - st.day;
+      const urgent = raidToday || daysLeft <= 0;
+      const pillText = urgent ? (st.phase === 'day' && st.clock >= 16 * 60 ? 'まもなく襲来' : '今夜 襲来') : `襲撃あと${daysLeft}日`;
+      if (this.raidPill.textContent !== pillText) this.raidPill.textContent = pillText;
+      this.raidPill.classList.toggle('urgent', urgent);
+    }
 
     for (const b of this.speedBtns) b.classList.toggle('on', Number(b.dataset.s) === this.ui.g.speed);
 

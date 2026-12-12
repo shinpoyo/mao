@@ -1247,9 +1247,25 @@ function cobweb(ctx: CanvasRenderingContext2D, right: boolean, size = 22): void 
 
 function artEmpty(ctx: CanvasRenderingContext2D, variant = 0): void {
   const v = ((variant % 3) + 3) % 3;
-  bricks(ctx, 0, 0, RW, FLOOR_TOP, '#6b6276', 101 + v * 37, 26, 13, 0.08);
-  ceilingBeam(ctx, '#3e3850');
-  floorBoards(ctx, '#6a5a50', 101 + v * 29);
+  bricks(ctx, 0, 0, RW, FLOOR_TOP, '#6c6078', 101 + v * 37, 26, 13, 0.09);
+  // 奥行きを作るゴシック石アーチのくぼみ
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(RW / 2 - 26, FLOOR_TOP);
+  ctx.lineTo(RW / 2 - 26, 44);
+  ctx.quadraticCurveTo(RW / 2 - 26, 18, RW / 2, 16);
+  ctx.quadraticCurveTo(RW / 2 + 26, 18, RW / 2 + 26, 44);
+  ctx.lineTo(RW / 2 + 26, FLOOR_TOP);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(26,18,38,0.34)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(42,29,46,0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+  ceilingBeam(ctx, '#3a304c');
+  floorBoards(ctx, '#725d50', 101 + v * 29);
+  sconce(ctx, v === 1 ? 26 : RW - 26, 36);
   if (v === 0) {
     crate(ctx, 24, FLOOR_TOP, 18);
     crate(ctx, 40, FLOOR_TOP, 14);
@@ -1267,6 +1283,7 @@ function artEmpty(ctx: CanvasRenderingContext2D, variant = 0): void {
     cobweb(ctx, false, 16);
     cobweb(ctx, true, 18);
   }
+  vignette(ctx, 0.26);
 }
 
 function artRubble(ctx: CanvasRenderingContext2D, dark: boolean, variant = 0): void {

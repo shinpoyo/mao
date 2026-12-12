@@ -380,16 +380,41 @@ export function drawGround(ctx: CanvasRenderingContext2D, at: Atmos, t: number):
     ctx.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9);
     ctx.stroke();
   }
-  // 道
-  const road = at.raid ? '#5a4a3a' : mix('#c9a878', '#4a3e48', night);
+  // 石畳の参道（キービジュアル準拠の手描き石畳）
+  const road = at.raid ? '#5a4a3a' : mix('#c9ad84', '#4a3e48', night);
   ctx.fillStyle = road;
   ctx.beginPath();
-  ctx.moveTo(X_OUT - 900, 4);
-  ctx.lineTo(-20, 4);
-  ctx.lineTo(-20, 12);
-  ctx.lineTo(X_OUT - 900, 12);
+  ctx.moveTo(X_OUT - 900, 3);
+  ctx.lineTo(-18, 3);
+  ctx.lineTo(-18, 13);
+  ctx.lineTo(X_OUT - 900, 13);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(42,29,46,0.52)';
+  ctx.lineWidth = 1.3;
+  for (let rx = -38; rx > X_OUT - 900; rx -= 22) {
+    const rw = 16 + (hash(rx * 7) - 0.5) * 4;
+    const tone = (hash(rx * 13) - 0.5) * 0.14;
+    ctx.fillStyle = shade(road, tone);
+    ctx.beginPath();
+    ctx.roundRect(rx, 4, rw, 7.5, 2.5);
+    ctx.fill();
+    ctx.stroke();
+  }
+  // 城の基礎まわりの草むら（ジオラマの接地感）
+  ctx.fillStyle = grass;
+  ctx.strokeStyle = 'rgba(30,20,35,0.65)';
+  ctx.lineWidth = 1.4;
+  for (const gx of [-32, -52, CASTLE_W + 24, CASTLE_W + 42, CASTLE_W + 64]) {
+    ctx.beginPath();
+    ctx.moveTo(gx - 8, 6);
+    ctx.quadraticCurveTo(gx - 5, -6, gx - 2, 2);
+    ctx.quadraticCurveTo(gx + 1, -10, gx + 4, 2);
+    ctx.quadraticCurveTo(gx + 7, -5, gx + 9, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
   // 木
   for (const tr of TREES) drawTree(ctx, tr.x, 6, tr.s, tr.v, at, t);
   // 墓地（右側）
@@ -511,22 +536,35 @@ function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number
 }
 
 function drawSign(ctx: CanvasRenderingContext2D, x: number, y: number, at: Atmos): void {
-  const wood = mix('#a0703a', '#3a2a2a', at.night * 0.8);
+  const wood = mix('#a8743c', '#3c2b2c', at.night * 0.8);
   ctx.save();
   ctx.translate(x, y);
-  ctx.fillStyle = wood;
+  ctx.fillStyle = shade(wood, -0.15);
   ctx.strokeStyle = 'rgba(30,20,35,0.9)';
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.roundRect(-3, -54, 6, 54, 2);
+  ctx.roundRect(-3.5, -62, 7, 62, 2);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = wood;
   ctx.beginPath();
-  ctx.moveTo(-34, -60);
+  ctx.moveTo(-36, -60);
   ctx.lineTo(28, -60);
-  ctx.lineTo(40, -48);
+  ctx.lineTo(41, -48);
   ctx.lineTo(28, -36);
-  ctx.lineTo(-34, -36);
+  ctx.lineTo(-36, -36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // 小さな木の屋根
+  ctx.fillStyle = shade(wood, -0.28);
+  ctx.beginPath();
+  ctx.moveTo(-40, -59);
+  ctx.lineTo(-2, -69);
+  ctx.lineTo(36, -59);
+  ctx.lineTo(32, -55);
+  ctx.lineTo(-2, -63);
+  ctx.lineTo(-36, -55);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -545,23 +583,39 @@ function drawLamp(ctx: CanvasRenderingContext2D, x: number, y: number, at: Atmos
   ctx.strokeStyle = 'rgba(30,20,35,0.9)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(-2, -60, 4, 60, 1);
+  ctx.roundRect(-2, -62, 4, 62, 1);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(0, -60);
-  ctx.quadraticCurveTo(14, -66, 16, -58);
+  ctx.moveTo(0, -62);
+  ctx.quadraticCurveTo(14, -68, 16, -60);
   ctx.stroke();
-  const glow = 0.6 + Math.sin(t * 7 + x) * 0.06;
-  ell(ctx, 16, -50, 7, 9);
-  ctx.fillStyle = mix('#c0303a', '#ff8a5a', at.night * glow);
+  const glow = 0.65 + Math.sin(t * 7 + x) * 0.08;
+  const sway = Math.sin(t * 2.3 + x * 0.05) * 0.06;
+  ctx.save();
+  ctx.translate(16, -60);
+  ctx.rotate(sway);
+  // 柔らかな灯りハロー
+  const halo = ctx.createRadialGradient(0, 10, 2, 0, 10, 24);
+  halo.addColorStop(0, `rgba(255,190,96,${(0.24 + at.night * 0.45) * glow})`);
+  halo.addColorStop(1, 'rgba(255,150,70,0)');
+  ctx.fillStyle = halo;
+  circ(ctx, 0, 10, 24);
+  ctx.fill();
+  ell(ctx, 0, 10, 7, 9);
+  ctx.fillStyle = mix('#d63a3e', '#ff9a52', Math.min(1, (0.3 + at.night * 0.7) * glow));
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = 'rgba(255,248,210,0.55)';
+  ell(ctx, -1.6, 8.5, 2.2, 3.8);
+  ctx.fill();
+  ctx.restore();
   ctx.restore();
 }
 
 /** 背景の灯り（ライティング用） */
 export const OUTDOOR_LIGHTS: { x: number; y: number; r: number }[] = [
-  { x: -104, y: -44, r: 70 },
-  { x: -284, y: -44, r: 70 },
+  { x: -26, y: -74, r: 82 },
+  { x: -104, y: -48, r: 78 },
+  { x: -284, y: -48, r: 78 },
 ];

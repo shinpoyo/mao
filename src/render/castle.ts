@@ -215,6 +215,21 @@ function paintThroneRoom(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
   ctx.stroke();
   emblem(ctx, wx, wy, 8, '#2a1d2e', '#ffd447');
+  // ステンドグラスから玉座へ斜めに差し込む光の帯
+  ctx.save();
+  const ray = ctx.createLinearGradient(wx, wy, wx, y1 - 8);
+  ray.addColorStop(0, 'rgba(255,222,138,0.22)');
+  ray.addColorStop(0.55, 'rgba(196,136,255,0.09)');
+  ray.addColorStop(1, 'rgba(255,222,138,0)');
+  ctx.fillStyle = ray;
+  ctx.beginPath();
+  ctx.moveTo(wx - 34, wy + 12);
+  ctx.lineTo(wx + 34, wy + 12);
+  ctx.lineTo(wx + 88, y1 - 8);
+  ctx.lineTo(wx - 88, y1 - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
   // カーテン
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -477,6 +492,30 @@ function outerWall(ctx: CanvasRenderingContext2D, x: number, side: 0 | 1): void 
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.strokeRect(x, top, 16, -top);
+  // 外壁に絡む絵本調のツタ（城の年季と手描き感）
+  ctx.save();
+  ctx.lineCap = 'round';
+  const vx = side === 0 ? x + 2 : x + 14;
+  for (const vy of [-215, -495]) {
+    ctx.strokeStyle = '#2d6836';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(vx, vy);
+    ctx.quadraticCurveTo(vx + (side === 0 ? -6 : 6), vy + 24, vx + (side === 0 ? 4 : -4), vy + 48);
+    ctx.quadraticCurveTo(vx + (side === 0 ? -5 : 5), vy + 68, vx + (side === 0 ? -1 : 1), vy + 88);
+    ctx.stroke();
+    for (let i = 0; i < 7; i++) {
+      const ly = vy + 8 + i * 12;
+      const lx = vx + (i % 2 === 0 ? -4.5 : 4.5);
+      ell(ctx, lx, ly, 4.4, 2.7, i % 2 === 0 ? -0.42 : 0.42);
+      ctx.fillStyle = i % 3 === 0 ? '#74b85e' : '#4e964c';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
   // 控え壁（左側は1Fに城門があるため右側のみに設ける）
   if (side === 1) {
     ctx.beginPath();
@@ -488,6 +527,8 @@ function outerWall(ctx: CanvasRenderingContext2D, x: number, side: 0 | 1): void 
     ctx.closePath();
     ctx.fillStyle = STONE_DARK;
     ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
 }
@@ -507,21 +548,24 @@ function gateBack(ctx: CanvasRenderingContext2D): void {
   ctx.restore();
 }
 
-/** 城門の手前枠と落とし格子（通過するキャラクターの上に描く） */
-export function drawGateFront(ctx: CanvasRenderingContext2D): void {
+/** 城門の手前枠・落とし格子・昼営業の赤白日よけ＆掛け看板（通過するキャラクターの上に描く） */
+export function drawGateFront(ctx: CanvasRenderingContext2D, phase: string = 'day', t = 0): void {
   const h = 92;
-  // 上がった落とし格子
+  const raid = phase === 'raid';
+  const openBiz = phase === 'day';
+  const drop = raid ? 14 : 0;
+  // 落とし格子（襲撃時は少し下がって物々しい）
   ctx.fillStyle = '#4a4a54';
   for (let x = -16; x <= 2; x += 6) {
-    ctx.fillRect(x, -h + 2, 2.4, 18);
+    ctx.fillRect(x, -h + 2, 2.4, 18 + drop);
   }
-  ctx.fillRect(-18, -h + 10, 22, 2.4);
-  ctx.fillRect(-18, -h + 18, 22, 2.4);
+  ctx.fillRect(-18, -h + 10 + drop * 0.5, 22, 2.4);
+  ctx.fillRect(-18, -h + 18 + drop, 22, 2.4);
   for (let x = -16; x <= 2; x += 6) {
     ctx.beginPath();
-    ctx.moveTo(x - 1, -h + 20);
-    ctx.lineTo(x + 1.2, -h + 25);
-    ctx.lineTo(x + 3.4, -h + 20);
+    ctx.moveTo(x - 1, -h + 20 + drop);
+    ctx.lineTo(x + 1.2, -h + 25 + drop);
+    ctx.lineTo(x + 3.4, -h + 20 + drop);
     ctx.closePath();
     ctx.fill();
   }
@@ -548,6 +592,166 @@ export function drawGateFront(ctx: CanvasRenderingContext2D): void {
     ctx.lineTo(-16, y);
     ctx.stroke();
   }
+
+  // 昼・朝の祝祭三角フラッグ（城門の上から外の提灯柱へ、看板の上をアーチ状に渡す）
+  if (openBiz || phase === 'morning') {
+    const xA = -114;
+    const yA = -62;
+    const xB = -20;
+    const yB = -114;
+    const sag = 10 + Math.sin(t * 2.4) * 1.4;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xA, yA);
+    ctx.quadraticCurveTo((xA + xB) / 2, (yA + yB) / 2 + sag, xB, yB);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    const flagCols = ['#e6443d', '#ffd447', '#48b896', '#ff8c42', '#7d6ae6'];
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const u0 = (i + 0.12) / (n + 0.1);
+      const u1 = (i + 0.88) / (n + 0.1);
+      const um = (u0 + u1) / 2;
+      const pt = (u: number) => {
+        const inv = 1 - u;
+        return {
+          x: inv * inv * xA + 2 * inv * u * ((xA + xB) / 2) + u * u * xB,
+          y: inv * inv * yA + 2 * inv * u * ((yA + yB) / 2 + sag) + u * u * yB,
+        };
+      };
+      const p0 = pt(u0);
+      const p1 = pt(u1);
+      const pm = pt(um);
+      const flutter = Math.sin(t * 4.5 + i * 1.1) * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(pm.x + flutter, pm.y + 11);
+      ctx.closePath();
+      ctx.fillStyle = flagCols[i % flagCols.length];
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 赤白ストライプのミニ日よけ（オーニング：キービジュアルと統一！）
+  ctx.save();
+  const awX = -46;
+  const awY = -h - 16;
+  const awW = 50;
+  const awH = 16;
+  const stripes = 5;
+  const sw = awW / stripes;
+  // 日よけ下の落ち影
+  ctx.fillStyle = 'rgba(18,10,28,0.28)';
+  ctx.fillRect(awX + 2, awY + awH, awW - 2, 5);
+  for (let i = 0; i < stripes; i++) {
+    const sx = awX + i * sw;
+    const isRed = i % 2 === 0;
+    ctx.beginPath();
+    ctx.moveTo(sx + (stripes - i) * 0.9, awY);
+    ctx.lineTo(sx + sw + (stripes - i - 1) * 0.9, awY);
+    ctx.lineTo(sx + sw, awY + awH);
+    ctx.arc(sx + sw / 2, awY + awH, sw / 2, 0, Math.PI, false);
+    ctx.closePath();
+    ctx.fillStyle = raid ? (isRed ? '#8f1b2c' : '#d8c4b0') : isRed ? '#d9383a' : '#fff5e0';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 門の上の小さな石ガーゴイル飾り（空にシルエットが抜ける位置）
+  ctx.save();
+  ctx.translate(-30, -h - 16);
+  ctx.beginPath();
+  ctx.moveTo(-6, 0);
+  ctx.lineTo(-10, -9);
+  ctx.lineTo(-5, -14);
+  ctx.lineTo(-1, -11);
+  ctx.lineTo(4, -16);
+  ctx.lineTo(9, -10);
+  ctx.lineTo(6, 0);
+  ctx.closePath();
+  ctx.fillStyle = STONE_LIGHT;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  circ(ctx, -4, -9.5, 1.5);
+  ctx.fillStyle = raid ? '#ff3a4a' : '#ffd447';
+  ctx.fill();
+  ctx.restore();
+
+  // 揺れる木製「営業中／仕込中／迎撃中／閉店」掛け看板（日よけ・提灯と重ならない位置）
+  ctx.save();
+  const sx = -58;
+  const sy = -h + 7;
+  const sway = Math.sin(t * 2.2) * (raid ? 0.09 : 0.04);
+  // 鉄のブラケット棒
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-24, sy);
+  ctx.lineTo(sx - 12, sy);
+  ctx.stroke();
+  ctx.translate(sx, sy);
+  ctx.rotate(sway);
+  // 吊り鎖
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-11, 0);
+  ctx.lineTo(-11, 6);
+  ctx.moveTo(11, 0);
+  ctx.lineTo(11, 6);
+  ctx.stroke();
+  // 看板プレート
+  rr(ctx, -22, 6, 44, 21, 5);
+  ctx.fillStyle = raid ? '#8c172a' : openBiz ? '#f8e6be' : phase === 'morning' ? '#e5d4b2' : '#3a3248';
+  ctx.fill();
+  ctx.strokeStyle = raid ? '#ff6a6a' : INK;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  rr(ctx, -19.5, 8.5, 39, 16, 3);
+  ctx.strokeStyle = raid ? 'rgba(255,212,102,0.65)' : openBiz ? 'rgba(184,54,48,0.55)' : 'rgba(42,29,46,0.3)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const signText = raid ? '迎撃中' : openBiz ? '営業中' : phase === 'morning' ? '仕込中' : '閉店';
+  ctx.font = '900 11px "M PLUS Rounded 1c", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = raid ? '#ffe8a8' : openBiz ? '#a8222a' : phase === 'morning' ? '#4e3828' : '#b8b0c8';
+  ctx.fillText(signText, 0, 17);
+  ctx.restore();
+
+  // 日よけの端に吊るされた小さな丸提灯
+  ctx.save();
+  const lx = -26;
+  const ly = -h + 2;
+  ctx.translate(lx, ly);
+  ctx.rotate(Math.sin(t * 2.8 + 1) * 0.06);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, 6);
+  ctx.stroke();
+  ell(ctx, 0, 12, 5.5, 6.5);
+  ctx.fillStyle = raid ? '#ff4646' : openBiz ? '#ffae42' : '#d67844';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,250,210,0.65)';
+  ell(ctx, -1.2, 11, 2, 3);
+  ctx.fill();
+  ctx.restore();
 }
 
 function battlement(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, low = false): void {
@@ -836,6 +1040,70 @@ export function throneLights(raid: boolean): { x: number; y: number; r: number; 
     { x: THRONE_X + 112, y: y1 - 50, r: 110, color: c },
     { x: THRONE_X, y: CASTLE_TOP + 46, r: 70, color: '#ffcf8a' },
   ];
+}
+
+/** 昼営業中の屋根煙突のけむり＆温泉湯気（城全体のライブ感演出） */
+export function drawCastleSmoke(ctx: CanvasRenderingContext2D, hasKitchen: boolean, hasOnsen: boolean, active: boolean, t: number): void {
+  const baseY = CASTLE_TOP - SLAB - 36;
+  // 食堂の小さなレンガ煙突（左屋根の斜面にしっかり載せる）
+  if (hasKitchen) {
+    const cx = TOWER_W + 96;
+    ctx.save();
+    ctx.fillStyle = '#7b494e';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(cx - 9, baseY - 38, 18, 40, 2);
+    ctx.fill();
+    ctx.stroke();
+    // レンガ目地
+    ctx.strokeStyle = 'rgba(42,29,46,0.42)';
+    ctx.lineWidth = 1;
+    for (let by = baseY - 30; by < baseY - 2; by += 8) {
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, by);
+      ctx.lineTo(cx + 8, by);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#3d3042';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(cx - 12, baseY - 43, 24, 7, 2);
+    ctx.fill();
+    ctx.stroke();
+    if (active) {
+      for (let i = 0; i < 4; i++) {
+        const p = (t * 0.32 + i * 0.25) % 1;
+        const px = cx + Math.sin(t * 1.4 + i * 1.9) * (6 + p * 12) + p * 14;
+        const py = baseY - 47 - p * 54;
+        const r = 5 + p * 10;
+        ctx.globalAlpha = Math.sin(p * Math.PI) * 0.42;
+        ctx.fillStyle = '#fff5e4';
+        circ(ctx, px, py, r);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+  // 温泉の湯気抜き（右屋根）
+  if (hasOnsen && active) {
+    const ox = CASTLE_W - TOWER_W - 96;
+    ctx.save();
+    for (let i = 0; i < 5; i++) {
+      const p = (t * 0.28 + i * 0.2) % 1;
+      const px = ox + Math.sin(t * 1.1 + i * 2.3) * (8 + p * 10);
+      const py = baseY - 12 - p * 60;
+      const r = 6 + p * 13;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.28;
+      ctx.fillStyle = '#eef8ff';
+      circ(ctx, px, py, r);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
 }
 
 export { FLOOR_H };

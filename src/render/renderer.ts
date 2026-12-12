@@ -26,6 +26,7 @@ import {
   CASTLE_TOP,
   FRAME_BOX,
   drawBraziers,
+  drawCastleSmoke,
   drawFlags,
   drawGateFront,
   drawTowerLamps,
@@ -302,6 +303,11 @@ export class Renderer {
     drawTowerLamps(ctx, t);
     drawBraziers(ctx, t, raid);
     if (this.frame) ctx.drawImage(this.frame, FRAME_BOX.x0, FRAME_BOX.y0, FRAME_BOX.x1 - FRAME_BOX.x0, FRAME_BOX.y1 - FRAME_BOX.y0);
+    if (st) {
+      const hasKitchen = st.rooms.some((r) => r.facility === 'kitchen' && r.build <= 0);
+      const hasOnsen = st.rooms.some((r) => r.facility === 'onsen' && r.build <= 0);
+      drawCastleSmoke(ctx, hasKitchen, hasOnsen, st.phase === 'day' || st.phase === 'morning', t);
+    }
     drawFlags(ctx, t, raid);
     if (st) this.drawSynergies(st);
 
@@ -310,7 +316,7 @@ export class Renderer {
       this.drawCharacters(st);
       for (const r of st.rooms) if (r.floor < st.floorsOpen) drawRoomFront(ctx, r, roomX0(r.col), floorY(r.floor) - ROOM_H, t);
     }
-    drawGateFront(ctx);
+    drawGateFront(ctx, st?.phase ?? 'day', t);
     this.fx.drawWorld(ctx, t);
 
     // ライティング
@@ -693,7 +699,7 @@ export class Renderer {
     // 影（入浴中は浴槽の縁に隠れるので描かない）
     if (!bathing) {
       const sw = 14 * SPECIES_SCALE[m.species] * scale;
-      ctx.fillStyle = 'rgba(20,10,30,0.22)';
+      ctx.fillStyle = 'rgba(20,10,30,0.32)';
       ell(ctx, m.x, fy + 1, sw * sx, sw * 0.26);
       ctx.fill();
     }
@@ -837,7 +843,7 @@ export class Renderer {
     }
     if (h.hitT > 0 && anim !== 'down') mood = 'hurt';
     if (!bathing) {
-      ctx.fillStyle = 'rgba(20,10,30,0.22)';
+      ctx.fillStyle = 'rgba(20,10,30,0.32)';
       ell(ctx, x, fy + 1, 12 * HERO_SCALE[h.cls], 3);
       ctx.fill();
     }
@@ -892,12 +898,16 @@ export class Renderer {
     const state = raid && st.phase === 'raid' ? raid.lordState : 'sit';
     const awakened = !!raid?.awakened && st.phase === 'raid';
     const hit = raid && raid.lordHitT > 0 ? raid.lordHitT / 0.25 : 0;
-    // 執事ホネガワ
+    // 執事ホネガワ（高頭身スマート執事）
+    const hx = state === 'sit' ? THRONE_X + 76 : CASTLE_W - TOWER_W - 26;
+    ctx.fillStyle = 'rgba(20,10,30,0.34)';
+    ell(ctx, hx, y1 - 1, 14, 3.4);
+    ctx.fill();
     if (state === 'sit') {
-      drawNpc(ctx, THRONE_X + 74, y1 - 4, 1.0, 'honegawa', { anim: 'idle', t: this.t, facing: -1 });
+      drawNpc(ctx, hx, y1 - 3, 1.0, 'honegawa', { anim: 'idle', t: this.t, facing: -1 });
     } else {
-      drawNpc(ctx, CASTLE_W - TOWER_W - 26, y1 - 4, 1.0, 'honegawa', { anim: 'panic', t: this.t, facing: -1, mood: 'shock' });
-      drawEmote(ctx, 'sweat', CASTLE_W - TOWER_W - 26, y1 - 44, 1, this.t);
+      drawNpc(ctx, hx, y1 - 3, 1.0, 'honegawa', { anim: 'panic', t: this.t, facing: -1, mood: 'shock' });
+      drawEmote(ctx, 'sweat', hx, y1 - 78, 1, this.t);
     }
     let lx = THRONE_X;
     let ly = y1 - 6;
@@ -908,8 +918,8 @@ export class Renderer {
       ly = y1 - 2;
       lx = THRONE_X + facing * 18;
     }
-    ctx.fillStyle = 'rgba(20,10,30,0.25)';
-    ell(ctx, lx, y1 - 1, 30, 5);
+    ctx.fillStyle = 'rgba(20,10,30,0.36)';
+    ell(ctx, lx, y1 - 1, 30, 5.2);
     ctx.fill();
     drawLord(ctx, lx, ly, 1.08, { state, awakened }, { anim: 'idle', t: this.t, facing, hit });
   }
