@@ -13,9 +13,12 @@
 - `npm run typecheck`／`npm run balance`：型の確認／バランスの確認
 
 ## 公開
-- `main` に入ると `.github/workflows/deploy-pages.yml` が `npm ci` → `npm run build` → `dist/` を GitHub Pages に公開する
-- サイト側（`shinpoyo.github.io`）にも `mao/index.html` のコピーがあり、同じ https://shinpoyo.com/mao/ を取り合っている。どちらを使うかは改善案 A で決める。それまでは、両方を直す必要がないか確認してから作業する
-- 2026-12-11 時点で、牢屋の修正と作業履歴は `ccr-eb9517fe-l2r2mg` ブランチにだけあり、`main` には入っていない
+- ゲームの元のコード・変更の履歴・作業履歴は、このリポジトリに置く。サイトのリポジトリ（`shinpoyo/shinpoyo.github.io`）には、書き出したファイルだけが置かれる
+- `main` に入ると `.github/workflows/deliver.yml` が、テスト → 書き出し → サイトの `mao/` にコミット、まで自動で行い、https://shinpoyo.com/mao/ に公開される（中身はサイト側の `deliver-game.yml`）。サイト側を手で直す必要はない
+- 書き出し方は直下の `game.json`（install・test・build・output・files・env）
+- プルリクエストでも同じワークフローがテストと書き出しを確かめる（サイトには届けない）
+- 手元での確かめ方：サイトのリポジトリを横に置き、`python3 ../shinpoyo.github.io/_tools/deliver_game.py . --test --no-place`
+- サイトに届けるには、このリポジトリの秘密の値 `SITE_DEPLOY_KEY`（サイトに書き込める鍵）が要る。ないときは、テストと書き出しだけして終わる
 
 ## shinpoyo の作品づくりの決まり（全リポジトリ共通）
 
